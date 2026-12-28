@@ -42,7 +42,7 @@ npm run dev          # 启动 server.js，默认 http://localhost:3000
 
 ### 新增技能
 
-1. 建议先使用内置的 [`skill-creator`](./skills/skill-creator/) 技能按规范创建与评估新技能。
+1. 按本文件与 [spec.md §2](./docs/spec.md) 的六字段规范创建与评估新技能。
 2. 在 `skills/<name>/` 下创建目录，命名使用小写中划线（`kebab-case`），目录名须与 frontmatter `name` 字段一致，例如 `python-testing/`。
 3. 编写 `SKILL.md`（正文 + 前置元数据，见下节）。**文件必须使用 Unix 换行符（LF，`\n`），禁止使用 Windows CRLF（`\r\n`）**。
 4. 可选：补充 `scripts/`、`references/`、`assets/`、`agents/` 等资源。
@@ -64,7 +64,7 @@ name: <kebab-case 技能名，与目录名一致>
 description: <中文完整描述，默认展示语言>
 en_description: <英文原文描述，处理技能时保留>
 zh_displayName: <中文一句话简介>
-category: <14 大稳定领域之一，中文稳定键（当前活跃 13 类，「桌面与客户端」暂无技能）>
+category: <14 大稳定领域之一，中文稳定键（当前活跃 12 类，「文档与内容」「桌面与客户端」暂无技能）>
 en_category: <对应英文分类名，英文态展示>
 # 以下为可选字段（平台/工具元数据），原样保留即可：
 # version / compatibility / license / author / homepage
@@ -74,7 +74,7 @@ en_category: <对应英文分类名，英文态展示>
 ---
 ```
 
-**分类键（14 大领域，当前活跃 13 类，「桌面与客户端」暂无技能）**：`品牌与设计` / `文档与内容` / `数据分析与可视化` / `前端开发` / `后端与平台` / `移动端开发` / `WordPress 与 CMS` / `工程实践与质量` / `文件与格式处理` / `自动化与集成` / `AI 与智能体` / `音视频与多媒体` / `桌面与客户端` / `安全`（英文映射与「其他」违规类说明见 [spec.md §2.1](./docs/spec.md)）。
+**分类键（14 大领域，当前活跃 12 类，「文档与内容」「桌面与客户端」暂无技能）**：`品牌与设计` / `文档与内容` / `数据分析与可视化` / `前端开发` / `后端与平台` / `移动端开发` / `WordPress 与 CMS` / `工程实践与质量` / `文件与格式处理` / `自动化与集成` / `AI 与智能体` / `音视频与多媒体` / `桌面与客户端` / `安全`（英文映射与「其他」违规类说明见 [spec.md §2.1](./docs/spec.md)）。
 
 **关键约束**：
 - `zh_displayName` 是一句话摘要，`description` 是完整中文描述；`en_description` 为英文原文描述（默认展示中文，英文态展示英文）。

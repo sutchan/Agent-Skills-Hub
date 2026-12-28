@@ -2,11 +2,11 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![版本](https://img.shields.io/badge/version-v1.21.7-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
+[![版本](https://img.shields.io/badge/version-v1.21.8-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
 
 > 其他语言：[English](README.en.md)
 
-**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 覆盖 13 个分类、169 个技能（含 1 个隐藏），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
+**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 覆盖 12 个分类、60 个技能（含 1 个隐藏），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
 
 ## ✨ 特性
 
@@ -15,17 +15,17 @@
 - 🌐 **三语界面**：简体中文（默认）→ 繁体中文 → 英语一键循环切换；技能描述中英共存，英文原文存于 `en_description`
 - 📦 **一键安装**：复制 `skills/<name>/` 目录，或用 [skills-manager](https://github.com/xingkongliang/skills-manager) 批量管理
 - 🧩 **标准化规范**：基于 `SKILL.md`（`name`/`description`/`category` 等），技能靠 `description` 自动触发
-- 📈 **分类占比环形图**：13 个分类的数量/占比实算可视化，点击扇区或图例直接筛选
+- 📈 **分类占比环形图**：12 个分类的数量/占比实算可视化，点击扇区或图例直接筛选
 - 🧭 **可维护前端**：全站 DOM id 统一 kebab-case（便于调试/无障碍/e2e），页脚展示 `vX.Y.Z · build yymmddhhmm`（版本号链接 Releases，构建号点击可复制环境信息）
-- 📊 **纯静态站点**：`output: "export"` 纯静态导出，已对接 EdgeOne Pages 自动部署（CI），部署简单
+- 📊 **纯静态站点**：由 `scripts/build-static.mjs` 生成 `out/`，CI 自动构建并部署（Vercel / EdgeOne Pages）
 
 ## 📊 规模
 
 | 指标 | 数值 |
 |---|---|
-| 技能总数 | 169（含 1 个隐藏） |
-| 可见技能 | 168 |
-| 分类 | 13 类（契约 14 大领域，「桌面与客户端」暂无技能） |
+| 技能总数 | 60（含 1 个隐藏） |
+| 可见技能 | 59 |
+| 分类 | 12 类（契约 14 大领域，「文档与内容」「桌面与客户端」暂无技能） |
 | 许可证 | 整体 MIT（各技能许可证见其目录） |
 
 ## 🚀 快速开始
@@ -130,14 +130,14 @@ cd Agent-Skills-Hub
 
 ## 贡献指南
 
-- 新增技能：使用内置 [`skill-creator`](skills/skill-creator/) 技能按规范创建与评估。
+- 新增技能：按 [贡献指南](.github/CONTRIBUTING.md) 的六字段规范创建与评估。
 - 目录命名用小写中划线（`kebab-case`），且与 frontmatter `name` 一致。
 - `SKILL.md` 必备字段：`name`、`description`(中)、`en_description`(英)、`zh_displayName`、`category`、`en_category`。
 - 详细规范见 [CONTRIBUTING.md](.github/CONTRIBUTING.md)。
 
 ## 许可证
 
-各技能许可证见其目录内 `LICENSE` 文件（如 [`skill-creator/LICENSE.txt`](skills/skill-creator/LICENSE.txt)）。项目整体采用 [MIT](LICENSE) 协议。
+各技能许可证见其目录内 `LICENSE` 文件（如 [`pdf/LICENSE.txt`](skills/pdf/LICENSE.txt)）。项目整体采用 [MIT](LICENSE) 协议。
 
 ## 相关文档
 

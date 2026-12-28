@@ -1,6 +1,6 @@
 # AI 协作指引（AGENTS）
 
-> 路径：`docs/AGENTS.md` · 版本：1.21.7
+> 路径：`docs/AGENTS.md` · 版本：1.21.8
 > 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 
 ---
@@ -33,7 +33,7 @@
 
 ## 与本仓库技能的关系
 
-仓库 `skills/` 下的 `skill-creator` 等技能提供创建/评估能力，其 `SKILL.md` 含逐步指令，涉及相关工作流可调用。
+新增或评估技能按 [CONTRIBUTING.md](../.github/CONTRIBUTING.md) 与 [spec.md §2](spec.md) 的六字段契约执行。
 
 ---
 

@@ -1,8 +1,13 @@
 ---
-name: prototype
-description: Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
+name: prototype-2
+description: |-
+  构建一次性可运行原型以回答具体设计或逻辑问题；在需要验证状态模型、交互逻辑或界面形态时使用。
+en_description: |-
+  Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a UI should look like.
+zh_displayName: 一次性原型
+category: 工程实践与质量
+en_category: Engineering Practice & Quality
 ---
-
 # Prototype
 
 A prototype is **throwaway code that answers a question**. The question decides the shape.

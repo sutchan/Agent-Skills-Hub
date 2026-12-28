@@ -1,13 +1,12 @@
 ---
 name: dart-use-pattern-matching
-description: >-
-  Applies Dart 3 pattern matching, switch expressions, and destructuring
-  idiomatically to validate data schemas, handle algebraic data types, and
-  decompose control flow. Use when refactoring complex if-else chains,
-  parsing polymorphic JSON or API responses, destructuring Lists, URI/path
-  segments, String.split() tokens, Records, or Maps, or enforcing exhaustiveness
-  on sealed classes. Don't use for simple boolean conditions, single-variable
-  type promotion (use `is`), or basic collection filtering.
+description: |-
+  在合适处使用 switch 表达式与模式匹配。
+en_description: |-
+  Applies Dart 3 pattern matching, switch expressions, and destructuring idiomatically to validate data schemas, handle algebraic data types, and decompose control flow. Use when refactoring complex if-else chains, parsing polymorphic JSON or API responses, destructuring Lists, URI/path segments, String.split() tokens, Records, or Maps, or enforcing exhaustiveness on sealed classes. Don't use for simple boolean conditions, single-variable type promotion (use `is`), or basic collection filtering.
+zh_displayName: Dart 模式匹配
+category: 移动端开发
+en_category: Mobile Dev
 metadata:
   model: models/gemini-3.1-pro-preview
   last_modified: Fri, 13 Nov 2026 02:48:00 GMT

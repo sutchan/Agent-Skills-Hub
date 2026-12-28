@@ -2,11 +2,11 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![Version](https://img.shields.io/badge/version-v1.21.7-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
+[![Version](https://img.shields.io/badge/version-v1.21.8-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
 
 > Other languages: [中文文档](README.md)
 
-**A centrally managed, browsable, and searchable catalog of AI agent skills** — spanning 13 categories with 169 skills (1 hidden), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
+**A centrally managed, browsable, and searchable catalog of AI agent skills** — spanning 12 categories with 60 skills (1 hidden), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
 
 ## ✨ Features
 
@@ -15,17 +15,17 @@
 - 🌐 **Trilingual UI**: Simplified Chinese (default) → Traditional Chinese → English in one click; skill data keeps Chinese + English descriptions, with English originals in `en_description`
 - 📦 **One-click install**: copy `skills/<name>/`, or use [skills-manager](https://github.com/xingkongliang/skills-manager) for batch management
 - 🧩 **Standardized spec**: based on `SKILL.md` (`name`/`description`/`category`, etc.); skills auto-trigger via `description`
-- 📈 **Category donut chart**: real counts / shares for all 13 categories; click a slice or legend item to filter
+- 📈 **Category donut chart**: real counts / shares for all 12 categories; click a slice or legend item to filter
 - 🧭 **Maintainable front end**: all DOM ids are kebab-case (debugging / a11y / e2e), footer shows `vX.Y.Z · build yymmddhhmm` (version links to Releases; clicking the build id copies the environment info)
-- 📊 **Pure static site**: `output: "export"` static export, wired for EdgeOne Pages auto-deploy via CI — easy to deploy
+- 📊 **Pure static site**: `scripts/build-static.mjs` emits `out/`, built and deployed automatically by CI (Vercel / EdgeOne Pages)
 
 ## 📊 Scale
 
 | Metric | Value |
 |---|---|
-| Total skills | 169 (1 hidden) |
-| Visible skills | 168 |
-| Categories | 13 (14-domain taxonomy; "Desktop & Clients" currently empty) |
+| Total skills | 60 (1 hidden) |
+| Visible skills | 59 |
+| Categories | 12 (14-domain taxonomy; "Docs & Content" and "Desktop & Client" currently empty) |
 | License | MIT overall (per-skill licenses in each dir) |
 
 ## 🚀 Quick Start
@@ -126,14 +126,14 @@ cd Agent-Skills-Hub
 
 ## Contributing
 
-- New skills: use the built-in [`skill-creator`](skills/skill-creator/) skill to create and evaluate per guidelines.
+- New skills: follow the six-field frontmatter spec in [CONTRIBUTING.md](.github/CONTRIBUTING.md) to create and evaluate them.
 - Name skill directories in `kebab-case`, matching the frontmatter `name`.
 - `SKILL.md` required fields: `name`, `description` (zh), `en_description` (en), `zh_displayName`, `category`, `en_category`.
 - Details in [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 
-Per-skill licenses are in each directory's `LICENSE` file (e.g. [`skill-creator/LICENSE.txt`](skills/skill-creator/LICENSE.txt)). The project itself is [MIT](LICENSE).
+Per-skill licenses are in each directory's `LICENSE` file (e.g. [`pdf/LICENSE.txt`](skills/pdf/LICENSE.txt)). The project itself is [MIT](LICENSE).
 
 ## Related Documents
 

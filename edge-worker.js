@@ -12,23 +12,12 @@
 // 内联精确白名单（生成区，勿手工编辑）：权威源 data/skills-data.json，
 // 由 scripts/sync-inline-data.mjs 生成；部署到 EdgeOne 控制台时须同步本文件最新内容。
 const SKILL_NAMES_INLINE = [
-  "ad-creative", "ads-creative", "agent-browser", "agent-development", "ai-avatar-video", "ai-image-generation", "ai-music", "ai-research-reproduction", "ai-video-generation", "ai-video-generation-runcomfy",
-  "analyze-project", "architecture-blueprint-generator", "bailian-web-search", "banner-creator", "banner-design", "better-auth-best-practices", "blueprint", "brainstorming", "brand-guidelines", "brand-operation",
-  "brand-review", "browser-automation", "bun", "canvas-design", "capcut", "captions-and-clipping", "chrome-webstore-release-blueprint", "clean-architecture", "clean-code", "clerk-nextjs-patterns",
-  "cloudbase", "code-review", "code-review-and-quality", "codebase-design", "coding-standards", "compliance", "convex-suggest", "dart-add-unit-test", "dart-build-cli-app", "dart-collect-coverage",
-  "dart-fix-runtime-errors", "dart-flutter-patterns", "dart-generate-test-mocks", "dart-migrate-to-checks-package", "dart-resolve-package-conflicts", "dart-run-static-analysis", "dart-use-pattern-matching", "data-visualization", "debugging-and-error-recovery", "descript",
-  "dev-builder", "diagnosing-bugs", "discover-brand", "disk-cleaner", "documentation", "docx", "domain-modeling", "douyin-video", "douyin-video-summary", "drama-analyzer",
-  "drama-creator", "drama-planner", "drama-workflow", "dramatic", "eve", "executing-plans", "fastify-best-practices", "favicon", "figma-code-connect", "figma-design-to-code",
-  "figma-generate-design", "figma-generate-library", "figma-implement-design", "figma-use", "find-skills", "fix-errors", "fix-sentry-issues", "flutter-add-integration-test", "flutter-add-widget-preview", "flutter-add-widget-test",
-  "flutter-apply-architecture-best-practices", "flutter-build-responsive-layout", "flutter-dart-code-review", "flutter-fix-layout-issues", "flutter-implement-json-serialization", "flutter-setup-declarative-routing", "flutter-setup-localization", "flutter-use-http-package", "flux-kontext", "football-data",
-  "frontend-design", "git-cleanup", "google-agents-cli-adk-code", "google-agents-cli-deploy", "google-agents-cli-workflow", "google-mobile-ads-banner", "grill-me", "grill-with-docs", "grilling", "handoff",
-  "html-design-prototypes", "html-prototype", "hyperframes", "hyperframes-core", "hyperframes-creative", "image-to-video", "implement-spec", "improve-codebase-architecture", "insforge-cli", "insforge-debug",
-  "instagram-api", "lark-meeting", "limrun-android-emulator", "limrun-detox-testing", "limrun-ios-simulator", "limrun-xcode", "limrun-xcode-bazel", "logo-animation", "logo-creator", "logo-designer",
-  "luma", "manage-skills", "manga-drama", "marketing-plan", "mcp-vods", "muapi-3d-logo-animation", "muapi-logo-creator", "nestjs-best-practices", "netease-music-cli", "next-best-practices",
-  "nextjs-app-router-patterns", "nextjs-code-review", "nextjs-react-typescript", "nodejs-backend-patterns", "opus-clip", "orca-cli", "pdf", "planning-with-files", "playwright-cli", "pptx",
-  "prototype", "receiving-code-review", "redesign-existing-projects", "remotion-best-practices", "requesting-code-review", "review-animations", "rust-best-practices", "rust-patterns", "rust-skills", "security-review",
-  "short-drama-storyboard", "short-drama-video-prompts", "short-drama-write", "skill-creator", "stripe-best-practices", "systematic-debugging", "test-driven-development", "to-spec", "ui-animation", "ui-ux-pro-max",
-  "video-editing", "webapp-testing", "wp-abilities-audit", "wp-abilities-verify", "wp-patterns", "wp-playground", "wp-plugin-directory-guidelines", "writing-plans", "wordpress-pro",
+  "ad-creative", "ads-creative", "agent-browser", "bailian-web-search", "brainstorming", "clerk-nextjs-patterns", "code-review", "code-review-and-quality", "convex-suggest", "dart-use-pattern-matching",
+  "debugging-and-error-recovery", "domain-modeling", "eve", "executing-plans", "figma-design-to-code", "figma-generate-design", "figma-generate-library", "figma-use", "find-skills", "flutter-add-widget-preview",
+  "flutter-setup-localization", "football-data", "google-agents-cli-deploy", "google-agents-cli-workflow", "google-mobile-ads-banner", "grilling", "handoff", "implement-spec", "improve-codebase-architecture", "limrun-android-emulator",
+  "limrun-detox-testing", "limrun-ios-simulator", "limrun-xcode", "limrun-xcode-bazel", "logo-animation", "logo-designer", "manage-skills", "marketing-plan", "orca-cli", "pdf",
+  "planning-with-files", "playwright-cli", "pptx", "prototype", "receiving-code-review", "remotion-best-practices", "requesting-code-review", "review-animations", "short-drama-storyboard", "short-drama-video-prompts",
+  "short-drama-write", "stripe-best-practices", "test-driven-development", "ui-animation", "ui-ux-pro-max", "wp-abilities-verify", "writing-plans", "wordpress-pro", "prototype-2", "vercel-react-native-skills",
 ];
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;

@@ -1,6 +1,6 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.7
+> 路径：`docs/spec.md` · 版本：1.21.8
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 > ⚠️ 本 spec 反映**截至 v1.21.0 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
@@ -42,7 +42,7 @@
 
 ### 2.1 14 大领域（稳定分类键）
 
-分类键契约固化于 [CONTRIBUTING.md](.github/CONTRIBUTING.md)；运行数据固化于 `src/index.html` 内联数据（`categories` / `categoryEn`，由 `npm run sync:data` 从 `skills[].category` 派生注入，**当前 13 键活跃**，「桌面与客户端」暂无技能）。历史上由 `tools/lib/taxonomy.mjs` 维护，该文件**已移除**。未知分类会被归为末位「其他」类（**属违规，须为零**）。
+分类键契约固化于 [CONTRIBUTING.md](.github/CONTRIBUTING.md)；运行数据固化于 `src/index.html` 内联数据（`categories` / `categoryEn`，由 `npm run sync:data` 从 `skills[].category` 派生注入，**当前 12 键活跃**，「文档与内容」「桌面与客户端」暂无技能）。历史上由 `tools/lib/taxonomy.mjs` 维护，该文件**已移除**。未知分类会被归为末位「其他」类（**属违规，须为零**）。
 
 | 中文键 | 英文 |
 |---|---|
@@ -122,7 +122,7 @@ type SkillsData = {
 
 ### 3.4 一致性规则
 
-- `category` 必须是 **14 大稳定中文分类键**之一（当前活跃 13 键）；`en_category` 为对应英文名；未知分类归「其他」类（须为零）。
+- `category` 必须是 **14 大稳定中文分类键**之一（当前活跃 12 键）；`en_category` 为对应英文名；未知分类归「其他」类（须为零）。
 - **中英共存**：每技能同时提供中文 `description` 与英文 `en_description`。
 - **改技能展示的同步流程**：① 手工编辑 `data/skills-data.json`（+ 需要时 `skills-metrics.json`）；② 运行 `npm run sync:data` **自动**重建 `src/index.html` 内联 `window.SKILLS_DATA`。
 - **`skills-votes.json` 已删除**（v1.16.18 结构清理）：历史上为空 `{}` 且无写入方，已从仓库移除；投票/收藏真源为本地 `data/kv-store.json`（运行时生成、已停止 git 跟踪）/ 生产 Vercel Blob（`kv-store.json` 对象，v1.16.25 起）。`src/index.html` 中 `a.download = "skills-votes.json"` 仅为导出文件名，与已删文件无关。
@@ -199,7 +199,7 @@ type SkillsData = {
 - **8.2 无 `SKILL.md`→`data` 生成器**：`data/skills-data.json` 由外部 skills-manager 基于 §2 六字段 frontmatter 生成并手工提交仓库；仓库内不保留反向生成脚本，**属已确认设计取舍**（非 bug）。新增/修改技能须先满足 §2 契约（`validate-skills.mjs` 软门禁提示缺失字段），再经 skills-manager 落 `data/`。注意与 §3 的 `skills-metrics.json` 区分：后者**有**脚本（`npm run sync:metrics`）按磁盘实算生成，不依赖 skills-manager。
 - **8.3 `live_page.html`（已失效）**：该并行快照文件已从仓库移除，本条仅存档；`npm run sync:data` 现只更新 `src/index.html`（唯一站点本体）、`public/data/skills-data.json`（发布副本）与两处白名单清单，若未来恢复快照文件需重新评估同步策略。
 - **8.4 过期引用残留（v1.16.18 部分清理）**：`src/index.html` 头注释与 og 注释、`.gitignore` 幽灵规则已清理；历史 CHANGELOG 中旧双轨版本号（1.20.x / 2026-08 的 1.16.x 与现行体系重名）仅存档不动。
-- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件内联 169 个技能名白名单并改为 fail-判定，**重新部署需在控制台粘贴最新文件**（生产主路径已是 Vercel Functions + Blob，边缘方案仅作回退参考）。
+- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件改为内联技能名白名单 + fail-closed（当前 v1.21.8 为 60 个技能名，由 `npm run sync:data` 派生），**重新部署需在控制台粘贴最新文件**（生产主路径已是 Vercel Functions + Blob，边缘方案仅作回退参考）。
 - **8.6 投票/收藏未引入内存缓存（有意取舍）**：`server/blob-store.js` 每次写请求走「读-改-写」全量覆盖，理论上可加内存缓存降低 Blob 读放大；但 Vercel Blob 无原子自增，缓存会让并发写互相覆盖、造成计数丢失（数据正确性优先于读性能），故**保持无缓存**。当前写入量级（展示型投票/收藏）下该取舍可接受；若未来写入量显著上升，需改用支持原子自增的存储而非加缓存。
 
 **历史已修复（记录备查，勿再标为问题）**：

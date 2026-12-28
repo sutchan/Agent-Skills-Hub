@@ -1,16 +1,17 @@
 ---
 name: vercel-react-native-skills
-description:
-  React Native and Expo best practices for building performant mobile apps. Use
-  when building React Native components, optimizing list performance,
-  implementing animations, or working with native modules. Triggers on tasks
-  involving React Native, Expo, mobile performance, or native platform APIs.
+description: |-
+  React Native 与 Expo 应用最佳实践：涵盖列表性能、动画、导航、UI 模式、状态管理与原生模块优化，用于构建高性能移动应用。
+en_description: |-
+  React Native and Expo best practices for building performant mobile apps. Use when building React Native components, optimizing list performance, implementing animations, or working with native modules. Triggers on tasks involving React Native, Expo, mobile performance, or native platform APIs.
+zh_displayName: React Native 与 Expo 最佳实践
+category: 移动端开发
+en_category: Mobile Dev
 license: MIT
 metadata:
   author: vercel
   version: '1.0.0'
 ---
-
 # React Native Skills
 
 Comprehensive best practices for React Native and Expo applications. Contains

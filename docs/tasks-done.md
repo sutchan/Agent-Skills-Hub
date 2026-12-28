@@ -781,3 +781,19 @@
 | 3 | 版本同步与时间戳 | P1 | ✅ 已完成 | v1.21.4 → v1.21.5；时间戳 2026-11-24 11:34:27 UTC+8 |
 
 > **剩余未完成项**：#1 缺真实技能素材；#2/#5 需平台侧操作（EdgeOne 控制台或切换 Vercel，即 CI/CD 评审中 P0-2「平台统一」）；#4 需授权安装 opencc-js。四项均保留在 `docs/tasks.md`，未编造完成结果。
+
+---
+
+## 迭代四十：skills 同步后的文档与口径对齐（v1.21.8，2026-12-28 23:58 UTC+8）
+
+> 来源：用户指令「更新项目里的文档」。审查基准：`package.json` v1.21.8 与磁盘/数据层实算（60 技能 / 59 可见 / 12 活跃分类 / 1 隐藏 `agent-browser`）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 版本展示位统一至 v1.21.8 | P1 | ✅ 已完成 | `README.md` / `README.en.md` 徽章、`docs/AGENTS.md` / `docs/project.md` / `docs/spec.md` / `prototype/DESIGN.md` / `prototype/COMPONENTS.md` 版本头、`src/index.html` 头注释与 `app-version` meta；`node tools/check-version.mjs` 校验通过 |
+| 2 | 规模数字与分类口径对齐 | P1 | ✅ 已完成 | 双语 README 169→60 / 168→59 / 13→12（「文档与内容」「桌面与客户端」暂无技能）；`docs/spec.md` §2.1、`.github/CONTRIBUTING.md`、`docs/tasks.md` 同步修正 |
+| 3 | 修复失效引用与陈旧描述 | P2 | ✅ 已完成 | 移除已不存在的 `skills/skill-creator/` 链接（README 双语、`docs/AGENTS.md`、`.github/CONTRIBUTING.md`），许可证示例改为 `skills/pdf/LICENSE.txt`；README 双语「`output: export`」改为实际 `scripts/build-static.mjs` → `out/` |
+| 4 | 未完成任务复核与时间戳 | P1 | ✅ 已完成 | 复核 #1/#4 阻塞项并按当前 60 技能 / 59 条数据更新备注；时间戳 2026-12-28 23:58 UTC+8 |
+| 5 | 技能契约与数据链路收尾 | P0 | ✅ 已完成 | 60 个 `SKILL.md` 补齐 §2 六字段并统一 LF，`validate-skills` / `check-skill-yaml` 全通过；修复 `prototype-2` 名称不一致与 `vercel-react-native-skills` 描述解析；清理 `.hyperframes.staged-*` 暂存目录；`data/skills-data.json` 收敛 169→60 并收录 2 个新技能，`sync:metrics` / `sync:data` / `CATEGORY_TW` 与 36 项单测全绿 |
+
+> **剩余未完成项**：`docs/tasks.md` 4 项（#1 桌面与客户端素材、#2/#5 EdgeOne 部署与生产 API 404、#4 繁体化授权），均需外部条件，未编造结果。

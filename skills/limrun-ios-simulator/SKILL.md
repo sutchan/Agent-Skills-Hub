@@ -1,10 +1,15 @@
 ---
 name: limrun-ios-simulator
-description: "Drive an app on a Limrun cloud iOS simulator: launch, tap, type, read the accessibility tree, screenshot, record video, read app logs and syslog, check CPU and memory, reach local servers or a private tunnel, route traffic through a proxy and trust its CA, block domains, mock the camera, set the clipboard and user defaults, post notifications, grant permissions without prompts, wipe the keychain, save simulator state, rotate, and run timed action chains. Use after any build when the user wants to see, test, or interact with their app on a simulator, or says 'launch on simulator', 'show me a screenshot', 'tap', 'run the UI test', 'record a video', 'read the logs', 'how much memory does it use', 'reach my local server from the simulator', 'route traffic through my proxy', 'mock the camera', 'grant camera access', 'simulate Face ID', 'change the language', or 'rotate to landscape'. To build the app first, use limrun-bazel (Bazel workspaces) or limrun-xcode (xcodebuild projects)."
+description: |-
+  驱动运行在 Limrun 云端 iOS 模拟器上的应用：启动、点击、输入、读取无障碍元素树、读取应用日志与模拟器系统日志、截图、录屏、将应用连接到本机服务、模拟摄像头、设置剪贴板，并运行定时动作链。
+en_description: |-
+  Drive an app on a Limrun cloud iOS simulator: launch, tap, type, read the accessibility tree, screenshot, record video, read app logs and syslog, check CPU and memory, reach local servers or a private tunnel, route traffic through a proxy and trust its CA, block domains, mock the camera, set the clipboard and user defaults, post notifications, grant permissions without prompts, wipe the keychain, save simulator state, rotate, and run timed action chains. Use after any build when the user wants to see, test, or interact with their app on a simulator, or says 'launch on simulator', 'show me a screenshot', 'tap', 'run the UI test', 'record a video', 'read the logs', 'how much memory does it use', 'reach my local server from the simulator', 'route traffic through my proxy', 'mock the camera', 'grant camera access', 'simulate Face ID', 'change the language', or 'rotate to landscape'. To build the app first, use limrun-bazel (Bazel workspaces) or limrun-xcode (xcodebuild projects).
+zh_displayName: Limrun iOS 模拟器
+category: 移动端开发
+en_category: Mobile Dev
 user-invocable: true
 effort: high
 ---
-
 # Limrun iOS Simulator
 
 Interact with an app running on a Limrun cloud iOS simulator, from any

@@ -1,8 +1,13 @@
 ---
 name: executing-plans
-description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available
+description: |-
+  当你有一份书面实现计划，需要在独立会话中执行并带评审检查点时使用
+en_description: |-
+  Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available
+zh_displayName: 执行计划
+category: 工程实践与质量
+en_category: Engineering Practice & Quality
 ---
-
 # Executing Plans
 
 Execute the plan yourself, task by task, in this session: no implementer

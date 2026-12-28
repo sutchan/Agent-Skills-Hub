@@ -1,8 +1,13 @@
 ---
 name: find-skills
-description: Helps users discover and install agent skills. Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability.
+description: |-
+  帮助用户发现并安装可用的 agent 技能。当用户问“我该怎么做 X”“找一个做 X 的技能”“有没有能做…的技能”或表达想要扩展能力时，使用本技能来寻找可能以可安装技能形式存在的功能。
+en_description: |-
+  Helps users discover and install agent skills. Use when the user asks to find or install a skill, or asks whether one exists for a task. Skip ordinary how-to questions that need no new capability.
+zh_displayName: 技能发现与安装
+category: 工程实践与质量
+en_category: Engineering Practice & Quality
 ---
-
 # Find Skills
 
 This skill helps you discover and install skills from the open agent skills ecosystem.

@@ -7,7 +7,9 @@
 ### chore: 同步 skills 目录内容
 
 - 通过 FreeFileSync 同步 `skills/` 目录：新增 81 个文件、更新 569 个文件、移除 1178 个过期文件、重命名 26 个文件
-- 网站主体、CI 配置、文档与构建脚本保持不变，仅同步技能集合
+- 网站主体、CI 配置与构建脚本保持不变；技能集合收敛为 60 个技能（59 可见 / 1 隐藏）、12 个活跃分类，并重建 `data` / 内联数据 / SEO 资产 / 技能名白名单
+- 同步更新项目文档至 v1.21.8：双语 README 规模数字与失效链接、`docs/spec.md` 分类口径、`docs/tasks.md` 复核备注、`docs/AGENTS.md` / `docs/project.md` / `prototype/*` 版本头、`.github/CONTRIBUTING.md` 分类与技能创建指引
+- 对齐 §2 六字段 frontmatter 契约：60 个 `SKILL.md` 补齐中英描述/中文名/分类并统一 LF，修复 `prototype-2` 名称与 `vercel-react-native-skills` 描述解析缺陷，清理 `.hyperframes.staged-*` 同步残留；`CATEGORY_TW` 与 12 个活跃分类一一对应，`npm run sync:metrics` / `sync:data` 全链路一致
 - 版本号同步升级至 v1.21.8
 
 ## [1.21.7] - 2026-11-24
