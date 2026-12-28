@@ -1,13 +1,7 @@
 ---
 name: remotion-best-practices
-description: |-
-  Remotion 技能的总入口与最佳实践路由。在创建程序化视频、React 视频动画时使用。
-en_description: |-
-  Router for all Remotion skills
-zh_displayName: "Remotion 最佳实践"
-category: "音视频与多媒体"
-en_category: "Media & Multimedia"
-version: 4.0.541
+description: Router for all Remotion skills
+version: 4.0.543
 ---
 
 ## Preserve user changes
@@ -36,9 +30,12 @@ For static maps, animated routes and markers, geographic explainers, Mapbox, Map
 
 For achieving multimedia tasks in the browser, such as trimming, cropping videos, or getting metadata from them, load [Remotion Multimedia](./remotion-multimedia/REFERENCE.md)
 
-## Improving Interactivity
+For video matting, background removal, or placing content behind a subject,
+load [Remotion Markup](./remotion-markup/REFERENCE.md).
 
-By structuring the Remotion markup well, we can allow users to interactively change things in the Studio and write back to code. If relevant: [Interactivity Best Practices](./remotion-interactivity/REFERENCE.md)
+## Interactivity
+
+New markup is editable in Studio by default. When writing or restructuring markup, load [Interactivity Best Practices](./remotion-interactivity/REFERENCE.md).
 
 ## Open the preview
 

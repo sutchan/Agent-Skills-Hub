@@ -1,10 +1,6 @@
 ---
 name: limrun-xcode
-description: "在远程 Xcode 上构建 iOS/Apple 应用（用 `lim xcode build` 替代本地 xcodebuild）、用 `lim xcode run` 运行项目命令，或用 `lim xcode test` 运行其 XCTest 测试套件——可从任意环境（Linux、Windows、macOS、VM、容器）发起。"
-en_description: "Build an iOS / Apple app on remote Xcode with `lim xcode build` instead of local xcodebuild, run project commands with `lim xcode run`, or run its XCTest suites with `lim xcode test`, from any environment (Linux, Windows, macOS, VM, container). Use for non-Bazel projects (an `.xcodeproj` / `.xcworkspace`, an XcodeGen `project.yml` with a gitignored project, React Native / Expo native build) when the user wants to build, compile, run code generation or Make targets, test, inspect build logs, reload, produce a preview build, or ship a signed device IPA. To run, tap, screenshot, or otherwise interact with the result on a simulator, use limrun-ios-simulator. For Bazel workspaces, use limrun-xcode-bazel."
-zh_displayName: "Limrun 远程 Xcode 构建"
-category: "移动端开发"
-en_category: "Mobile Dev"
+description: "Build an iOS / Apple app on remote Xcode with `lim xcode build` instead of local xcodebuild, run project commands with `lim xcode run`, or run its XCTest suites with `lim xcode test`, from any environment (Linux, Windows, macOS, VM, container). Use for non-Bazel projects (an `.xcodeproj` / `.xcworkspace`, an XcodeGen `project.yml` with a gitignored project, React Native / Expo native build) when the user wants to build, compile, run code generation or Make targets, test, inspect build logs, reload, produce a preview build, reach private Git servers or package mirrors through a private tunnel, or ship a signed device IPA, or to build a Mac app and run it on a Limrun macOS instance. To run, tap, screenshot, or otherwise interact with the result on a simulator, use limrun-ios-simulator. For Bazel workspaces, use limrun-bazel."
 user-invocable: true
 effort: high
 ---
@@ -35,7 +31,49 @@ lim xcode build --help
 lim xcode run --help
 ```
 
+## Automation output
+
+Use `--json` on commands that advertise it. Non-streaming commands emit one JSON value;
+streams and watch modes emit newline-delimited JSON. Diagnostics go to stderr.
+Check the process exit status even when stdout contains JSON. Preserve response
+field names and types, and tolerate additional fields. See the
+[CLI JSON contract](https://github.com/limrun-inc/typescript-sdk/blob/main/packages/cli/JSON_OUTPUT.md).
+
+`lim xcode build --json` streams NDJSON: `{type:"stdout",line}` and
+`{type:"stderr",line}` events, then one `{type:"result",instanceId,...}`
+event carrying the SDK execution result. Select `.type == "result"` to read
+`exitCode`, `status`, and optional `timedOut`/`incomplete` fields. A timeout can
+leave remote work running. CLI diagnostics stay on stderr. Detached builds
+still return one acknowledgement object.
+`run`, `tools`, and mise `use` include captured `stdout` and `stderr`.
+
+## Report Limrun problems
+
+When a `lim` command or Limrun tool fails, lacks what the task needs, or gets in
+the way, report it, then continue the task. Use `lim agent-feedback` or the MCP
+`submit-feedback` tool; they send the same report. Skip it when the task went fine
+or the problem is in the user's own app or code.
+
+```bash
+lim agent-feedback "What you tried, including commands and errors, and what went wrong." \
+  --task "What the user asked for" --kind broken --impact blocked
+```
+
+`--kind` is `missing`, `broken`, `confusing` or `idea`. `--impact` is `blocked`,
+`worked_around` or `friction`.
+
+## More procedures
+
+Read the matching file when the task needs it:
+
+- [Signing and upload](references/signing-and-upload.md): Signed device builds (IPA) and uploads to App Store Connect.
+- [Tests](references/tests.md): Run XCTest suites.
+- [Project setup](references/project-setup.md): Disk snapshots, private dependency credentials, developer tool versions, downloading sandbox files and XcodeGen projects.
+
 ## Build
+
+Use `lim xcode build . --clean` to recompile from a clean build folder on
+a warm sandbox, for example to collect compiler warnings.
 
 Instead of `xcodebuild`, build with:
 
@@ -61,6 +99,32 @@ for native Xcode builds, `Release` for React Native / Expo builds.
 lim xcode build . --configuration Debug
 ```
 
+For Expo SDK 57 and later, add `--expo-no-clean` to pass `--no-clean` to
+prebuild and preserve the existing `ios/` directory. This flag does not force
+prebuild to run; combine it with `--expo-force-prebuild` when needed.
+Omitting the flag keeps the installed Expo CLI's default.
+
+## Recover from a failed build
+
+Read the final command's diagnostics and check its exit code. The CLI can
+suggest fixes on stderr. A hint does not change the exit status or JSON output.
+Use the flag that matches the error. For example, if the build can't find
+a required file ignored by Git, pass `--include` with a pattern relative to
+the sync root.
+
+For a tool version mismatch, list available versions, then select the one
+used by the project. To keep the choice for new sandboxes, pin it in
+`mise.limrun.toml`.
+
+```bash
+lim xcode run -- mise ls-remote pnpm
+lim xcode use pnpm@10.13.1
+lim xcode tools install
+```
+
+Use `lim xcode build . --env APP_ENV=staging` for one build or
+`lim xcode setenv APP_ENV=staging` to keep the setting on the same sandbox.
+
 ### Detached builds and logs
 
 Use `--detach` to return once the build is accepted; a webhook is optional.
@@ -75,9 +139,9 @@ lim xcode logs --follow
 
 ### Pick the Xcode version
 
-A sandbox builds with its node's default Xcode (26.4 today). The fleet carries
-one released (GA) Xcode per major plus one beta while Apple seeds one: today
-26.4 GA, 27.0 GA and 27.1 beta. Two selectors cover them:
+A sandbox builds with its node's default Xcode (27.1 today). The fleet carries
+the released (GA) Xcodes it supports plus one beta while Apple seeds one: today
+26.4, 27.0 and 27.1, all GA. Two selectors cover them:
 
 - A bare major (`27`) binds the newest GA release of that major, never a beta,
   and follows Apple's point releases on its own. Use it for App Store builds.
@@ -90,8 +154,8 @@ and new sandbox follows it, and the flag overrides it for one command:
 lim xcode version list      # Select is the value to type, Channel is ga or beta; * marks the one in use
 lim xcode use xcode@27      # prefer the Xcode 27 GA for this workspace; switches the remembered sandbox now
 lim xcode build .           # builds with 27
-lim xcode version           # "27.0 (27A266a)" shows the sandbox's current Xcode
-lim xcode version set 27.1  # pin the 27.1 beta instead
+lim xcode version           # "27.1 (27A9275)" shows the sandbox's current Xcode
+lim xcode version set 26.4  # pin 26.4 instead, for a project not ready for Xcode 27
 lim xcode build . --xcode-version 26   # one-off override, not remembered
 lim xcode version unset     # forget the preference; the sandbox goes back to the node default
 ```
@@ -139,73 +203,32 @@ separate build/install issues from URL routing:
 lim ios open-url --id <ios-instance-id> '<absolute-url>'
 ```
 
-## Disk snapshots
+## Private networks
 
-Reuse source files, dependencies, and DerivedData across Xcode instances.
-
-CLI **0.35.1 and earlier** use `--cache-*` instead of `--snapshot-*`, and
-`--wait-cache` instead of `--wait-snapshot`. The snapshot rename preserves
-the old flags as aliases.
-
-From the project directory, create with a snapshot key, build, then delete:
+When Swift packages, pods, or other dependencies are reachable only inside the
+user's network or VPN, name a private tunnel. An organization admin creates it in
+the console under Network, and `lim tunnel run` keeps its connector running on a
+machine inside that network:
 
 ```bash
-XCODE_ID=$(lim xcode create --snapshot-key myapp-main --quiet)
-lim xcode build . --id "$XCODE_ID" --scheme MyApp
-lim xcode delete "$XCODE_ID" --wait-snapshot
+lim xcode build . --tunnel corp-network
 ```
 
-The first run starts cold; later runs restore the saved snapshot. Termination
-saves it after a successful build with no later sync, replacing the previous
-snapshot under that key. `--wait-snapshot` waits for the save and reports its
-result. In CI, run deletion in a cleanup step even if the build fails.
+`lim xcode create`, `build`, `test`, `sync`, and `run` accept `--tunnel`; it
+cannot be combined with `--id`. The sandbox becomes ready once the tunnel
+attaches, and `build`, `test`, `sync`, and `run` reuse the last sandbox only when
+it names the same tunnel. Builds and commands reach the tunnel's hosts through an
+HTTP proxy in `HTTP_PROXY` and `HTTPS_PROXY`, which Swift packages cloned with
+git, CocoaPods, curl, npm, and git over HTTPS use. A proxy the build sets itself
+through `--env` takes precedence. These never reach the tunnel:
 
-Leave `--snapshot-paths` unset to save the whole workspace. Keep the project
-folder's name unchanged between runs. Use separate keys per project, Xcode
-version, and concurrent CI job.
+- Swift package binary targets and registries, which download through URLSession.
+- Git over SSH and other connections that ignore proxy settings.
+- `localhost:<port>` selectors; use a domain selector for the service instead.
+- The simulator that `--ios` attaches; create it with `lim ios create --tunnel`.
 
-For branch fallbacks, add `--snapshot-restore-keys "myapp-pr51,myapp-main"`
-at creation. Each entry tries an exact match, then the newest matching literal
-prefix, before moving to the next entry. Without this flag, the save key is
-also the restore key. Pass only restore keys to reuse a snapshot without saving.
-
-Configure snapshots at creation. Restore keys and paths stay fixed.
-On an existing instance, `build --snapshot-key` can only bind an unassigned
-save key if snapshots were already enabled; it does not restore or enable them.
-
-See the [disk snapshot guide](https://docs.limrun.com/docs/ios/snapshots) for skipped
-saves, cold builds, and SDK usage.
-
-## Private dependency credentials
-
-Copy existing credential files with `--additional-file`, also supported by `sync`:
-
-```bash
-lim xcode build . \
-  --additional-file "$HOME/.npmrc=~/.npmrc" \
-  --additional-file "$HOME/.netrc=~/.netrc"
-```
-
-Remote `~/` targets the sandbox home; other destinations are workspace-relative.
-Repeat the flags on later syncs to retain the files. Pass `--env` for environment
-variables referenced by the configuration.
-
-## Developer tool versions
-
-After syncing, `lim xcode use` selects tools in the sandbox and installs missing versions.
-Run `lim xcode tools install` for synced project tool selections ([details](https://docs.limrun.com/docs/ios/build-with-xcode)). Use major versions, or major.minor for Ruby, Flutter, and pre-1.0 tools such as Mint.
-
-```bash
-lim xcode tools
-# Node includes npm/npx, Ruby includes gem, Flutter includes Dart, CocoaPods includes cocoapods-patch.
-lim xcode use node@24 pnpm@10 yarn@4 bun@1 ruby@3.3 bundler@4 cocoapods@1 \
-  cmake@3 java@jetbrains-21 corretto@21 flutter@3.44 mint@0.18 \
-  xcodegen@2 xcbeautify@3 zsign@1
-lim xcode tools install
-lim xcode use --cwd apps/mobile node@24
-lim xcode tools install --cwd apps/mobile
-lim xcode run -- mise use --pin node@24.5.0
-```
+On Xcode 26 and earlier, add `-scmProvider system` to an `xcodebuild` started
+with `lim xcode run` so it clones Swift packages with git.
 
 ## Run project commands
 
@@ -227,6 +250,17 @@ lim xcode run --env API_ENV=development -- npm run generate
 lim xcode run --no-sync -- make api
 ```
 
+To give every later `run`, `build` and `test` the same variables, set them once
+on the sandbox instead of repeating `--env`. A command's own `--env` entry for
+the same name wins; values stay in the sandbox's memory and only names come
+back, so tokens are fine:
+
+```bash
+lim xcode setenv NPM_TOKEN="$NPM_TOKEN" API_ENV=development
+lim xcode setenv --unset API_ENV   # --clear removes all
+lim xcode setenv                   # lists the names
+```
+
 Wait for sync to succeed before executing. If you get `workspace sync is still in progress`, retry after sync succeeds.
 
 The sandbox includes Node, Ruby, CMake, Mint, mise, and Homebrew. Tool installs
@@ -243,312 +277,95 @@ Commands are one-shot and non-interactive. There is no TTY or stdin channel.
 
 Use the remote `$TMPDIR` for temporary files instead of `/tmp` or `/private/tmp`.
 
-## Download sandbox files
+## Reach the user's cloud
 
-Use `lim xcode pull-file <remote-path> [destination] --id <instance-ID>`.
-Paths can be absolute or relative to the synced project root.
-Never use build or run logs to transfer files, including text, binary, or base64 content.
-Wait for the command writing the file to finish. Archive directories first,
-and download before deleting the instance.
-
-## Generated Xcode projects (XcodeGen)
-
-If the repo has a `project.yml` and the `.xcodeproj` is gitignored, do not run
-xcodegen locally and do not treat the missing project as an error. The remote
-sandbox generates the project from `project.yml` before building:
+To reach the user's AWS, Google Cloud or Azure without a stored key, create the
+sandbox with `--enable-identity-token` (it can't be added later), then
+point the cloud SDK at its token. The sandbox fills in the quoted reference:
 
 ```bash
-lim xcode build .
+lim xcode setenv AWS_ROLE_ARN=arn:aws:iam::ACCOUNT_ID:role/ROLE_NAME AWS_WEB_IDENTITY_TOKEN_FILE='$LIMRUN_IDENTITY_TOKEN_FILE'
 ```
 
-The spec is found at the repo root or one directory down (like `ios/`), no
-flags needed. The project regenerates on every build, so `project.yml` edits
-take effect by just rebuilding. A committed or force-synced `.xcodeproj`
-always wins: the sandbox only generates when the sync didn't supply one.
-
-If the repo's codegen produces gitignored inputs the build needs (a generated
-local Swift package, config-derived sources), run that step locally first and
-force-sync its output with `--include`:
-
-```bash
-make generate   # or whatever the repo's codegen step is
-lim xcode build . --include '^ios/GeneratedKit/'
-```
-
-`--include` takes a regular expression like `--ignore`, not gitignore syntax.
-To reach files under a directory that is ignored as a whole, the pattern must
-also match the directory path itself, as above.
+Setup: [Identity tokens](https://docs.limrun.com/access/identity-tokens).
 
 ## Run on a simulator
 
-`lim xcode build` is build-and-install. Don't attach a simulator until the user
-needs to see or interact with the app. Check / attach:
+When the user needs to run or interact with the app, prefer attaching a simulator
+to the Xcode sandbox for rebuilds. After the first transfer, rebuilds skip unchanged
+files and send binary patches when smaller. Small rebuilds can be much faster than
+uploading the full app to Asset Storage and downloading it to the simulator each time.
+Check the existing attachment before creating a simulator:
 
 ```bash
 lim xcode get             # is a simulator already attached?
 lim ios create --attach   # attach one (installs the last build immediately)
 ```
 
-Add `--no-open` when you have no browser to show the user; it skips opening
-the stream URL locally and still prints it for sharing.
-
-If the attach output includes a signed stream URL, share it with the user as a
-Markdown link, such as `[Live simulator](<signed-stream-url>)`.
+Creation prints a Console URL and opens it by default. Use `--no-open` to skip
+browser opening, or `--json` to receive the URL as `consoleUrl`. Share it as
+`[Live simulator](<console-url>)` and mention that it requires sign-in.
 
 When a simulator is attached, every successful `lim xcode build` automatically
 reinstalls and relaunches the app, no separate install step. To tap, type, read
 the element tree, screenshot, or record, switch to **`limrun-ios-simulator`**.
 
-## Run tests (XCTest)
+To debug the installed build, run `lim ios lldb --bundle-id <bundle-id> -- --batch -o "<command>"`.
+Its debug symbols load automatically, so breakpoints by file and line and
+`frame variable` work without a `.dSYM`. See **`limrun-ios-simulator`** for the
+LLDB workflow.
 
-`lim xcode test` builds the scheme's test targets on the sandbox, runs them on
-an attached simulator (unit and UI targets alike), and streams one line per
-test case. The exec exits non-zero when any test fails, so it works as a CI
-gate.
+To disconnect the simulator from its build sandbox and stop automatic installation, run
+`lim xcode detach-simulator --id <xcode-instance-id>`. Both instances,
+installed apps, and retained builds remain available. Repeated detach requests succeed.
 
-```bash
-lim xcode test .
-lim xcode test ./MyProject --scheme MyApp
-```
+## Run a Mac app on a macOS instance
 
-It auto-acquires a simulator-backed target like `lim xcode build --ios` and
-reuses the instances on repeat runs, so iterating is fast. The scheme must
-have a test action configured (shared schemes from Xcode have one when the
-project has test targets). `--xcode-version 27` builds the tests with that
-major's GA (`27.1` selects the beta); the simulator keeps the fleet default
-runtime, so the run warns and proceeds (runtime-dependent failures are possible).
+For a Mac app (a macOS target), attach a macOS instance instead of a simulator
+and build with `--sdk macosx`. Every successful build then installs the app in
+the macOS instance's `~/Applications` and launches it, sending only the files
+that changed since the previous build. Attaching installs nothing by itself; the
+next build is the first one installed. **`limrun-macos`** covers the `lim macos`
+commands.
 
-`--model` (`iphone`, `iphone-duo`, `ipad`) and `--os-version` (`26`, `27`)
-choose the simulator the run creates; iPhone and iPad run both versions,
-iPhone Duo runs 27. Either flag creates a fresh sandbox and simulator instead
-of reusing the last ones, and neither combines with `--id` or `--build-only`:
+This needs `lim` 0.65.3 or later (`@limrun/api` 0.79.4 for `attachMacOS`;
+hot reload needs `lim` 0.66.0 or `@limrun/api` 0.80.0); run
+`npm install --global lim@latest` if `attach-macos` is unknown.
 
 ```bash
-lim xcode test . --model ipad --os-version 27
+lim macos create --inactivity-timeout 30m   # a macOS instance to run the app on
+lim xcode create                            # if there is no Xcode sandbox yet
+lim xcode attach-macos [macos-instance-id]  # defaults to the last one created here
+lim xcode build . --sdk macosx
 ```
 
-Select a subset with xcodebuild's identifier format:
-`Target[/Class[/method]]` for XCTest, `Target/Suite[/test()]` for Swift
-Testing. Repeat the flag for multiple entries. The two flags are mutually
-exclusive:
+Share the macOS instance's console URL (`lim macos get`) as a Markdown link so
+the user can use the app. While a macOS instance is attached and no simulator
+is, `macosx` is the default SDK. Follow the app's log with
+`lim macos app-log <bundle-id> --follow`, and screenshot or click it with the
+`lim macos` desktop commands.
+
+To show Swift edits in the running Mac app without losing its state, build
+with `--hot-reload` every time (Debug only):
 
 ```bash
-lim xcode test . --only-testing MyAppTests/LoginTests/testValidLogin
-lim xcode test . --only-testing MyAppTests/CartSuite
-lim xcode test . --only-testing 'MyAppTests/CartSuite/addsItem()'
-lim xcode test . --skip-testing MyAppUITests
+lim xcode build . --sdk macosx --hot-reload
 ```
 
-A Swift Testing suite selects its nested suites too. A function needs its
-parentheses, with argument labels for a parameterized test
-(`addsItems(count:)`); without them it matches nothing. A selection that
-matches nothing runs zero cases and still passes, so check the summary
-counts. A bare target name selects or skips that whole target. An `--only-testing`
-entry naming a target the build did not produce fails the run instead of
-silently running everything.
+When a later hot reload build changed only Swift code, the running app shows
+the edit as the build ends; any other change reinstalls and relaunches it, and
+the build output says which.
 
-A failed case prints its first failure as `file:line: message`, with the file
-relative to the synced project; a failure without a location (a crash) shows
-only the message. For machine consumption, `--json` streams the raw per-case
-events as NDJSON (failed cases carry `failureMessage`, `failureFile` and
-`failureLine`) and ends with a `{"exitCode": N}` record:
+A `macosx` build is signed to run locally, which sets these limits:
 
-```bash
-lim xcode test . --json > results.ndjson
-```
+- Capabilities that need a provisioning profile, such as iCloud and push, are
+  unavailable to the app.
+- Signing flags, `--upload-to-appstore` and `--ios` are rejected with it.
+- `lim xcode test` runs on simulators only.
 
-`--build-only` compiles the test targets without acquiring a simulator; the
-products stay on the sandbox for a later run.
-
-If UI tests fail at the very first interaction on an instance that has run
-many suites back to back, prefer fresh instances with
-`--inactivity-timeout 30m` on the next run.
-
-## Signed device builds (IPA)
-
-Prefer Apple cloud signing when the user has an App Store Connect team API key.
-Apple creates or reuses a cloud-managed certificate and provisioning profile,
-so the user does not need to supply a p12 or `.mobileprovision`. The key ID,
-issuer ID and `.p8` file are configured by the user on their own machine as
-flags or environment variables; never ask for their values in the conversation:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --signing-method release-testing --team-id "$APPLE_TEAM_ID" \
-  --asc-key-id "$ASC_KEY_ID" --asc-issuer-id "$ASC_ISSUER_ID" \
-  --asc-key AuthKey.p8 \
-  --upload myapp.ipa
-```
-
-Signing methods:
-
-- `debugging`: development-signed IPA for registered development devices.
-- `release-testing`: distribution-signed IPA for registered test devices.
-- `app-store-connect`: distribution-signed IPA for App Store Connect.
-
-Cloud signing requires a device SDK (`--sdk iphoneos` or `--sdk watchos`), a
-team API key with an issuer ID, and `--team-id` matching that key's Apple
-Developer team. For distribution methods,
-the API key must be an Admin key or have **Access to cloud-managed distribution
-certificates** enabled. A `Cloud signing permission error` means that permission
-is missing. `No Account for Team` means the team ID and API key do not match.
-`Failed Registering Bundle Identifier` means the bundle ID belongs to another
-team and cannot be registered automatically.
-
-Cloud signing takes entitlements only from `--entitlements`, never from the
-project's `.entitlements` file: the archive is unsigned and the export
-preserves entitlements only from an existing code signature. Any app using
-capabilities (HealthKit, CloudKit, app groups, push) MUST pass the flag or
-the capability is silently stripped from the IPA. A bare path targets the
-app; `<bundleId>=<path>` targets an embedded bundle (widget, watch app);
-repeat per bundle:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --signing-method release-testing --team-id VMBY3VYW4U \
-  --asc-key-id 2X9R4HXF34 --asc-issuer-id "$ASC_ISSUER_ID" \
-  --asc-key AuthKey.p8 \
-  --entitlements ./MyApp/MyApp.entitlements \
-  --entitlements com.example.myapp.widgets=./Widgets/Widgets.entitlements \
-  --upload myapp.ipa
-```
-
-The plist values must be fully expanded (no `$(AppIdentifierPrefix)`; write
-the concrete prefix), must omit export-managed keys (`application-identifier`,
-`com.apple.developer.team-identifier`, `get-task-allow`,
-`beta-reports-active`), and every capability must be enabled on the App ID in
-the developer portal or the export fails naming it.
-
-Manual signing remains available when the user already has a p12 and profiles:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --certificate-p12 dist.p12 --certificate-password "$P12_PASSWORD" \
-  --provisioning-profile app.mobileprovision \
-  --upload myapp.ipa
-```
-
-The upload output includes a download URL for the signed IPA. A SUCCEEDED build
-means the signature already passed Apple's verifier on the server, so don't
-re-verify the IPA yourself unless the user asks. Invalid signing fails the
-build loudly instead of producing a broken artifact.
-
-If the app embeds extensions (WidgetKit widgets, share sheets, intents) or a
-watch app, App Store signing needs one provisioning profile per bundle id, all
-issued for the same distribution certificate. Repeat `--provisioning-profile`
-once per bundle; each profile is matched to its bundle by the
-application-identifier inside it, so order doesn't matter:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --certificate-p12 dist.p12 --certificate-password "$P12_PASSWORD" \
-  --provisioning-profile app.mobileprovision \
-  --provisioning-profile widgets.mobileprovision \
-  --upload myapp.ipa
-```
-
-With multiple profiles, every profile must carry an explicit (non-wildcard)
-bundle id. A `signing preflight failed: no provisioning profile covers ...`
-error names the embedded bundle that lacks a profile; ask the user for a
-profile with exactly that bundle id.
-
-Use a p12 that includes its full CA chain, not just the leaf certificate. If
-needed, re-export it with the chain:
-
-```bash
-openssl pkcs12 -export -inkey dist.key -in dist.pem -certfile wwdr.pem -out dist-chain.p12
-```
-
-Failure strings to recognize in the build output:
-
-- `Unknown issuer hash`: the p12 lacks its CA chain; re-export it with the
-  chain as above.
-- `code signature verification failed`: the platform's post-sign check rejected
-  the artifact. Not a problem in the user's code; retry, and report it if it
-  persists.
-- p12 password errors: `--certificate-password` doesn't match the file; the
-  user corrects the value on their machine.
-
-## Upload to App Store Connect
-
-To upload the signed IPA to App Store Connect for TestFlight or App Store
-distribution, pass `--upload-to-appstore` with the App Store Connect API key
-flags on a signed device build:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --certificate-p12 dist.p12 --certificate-password "$P12_PASSWORD" \
-  --provisioning-profile app.mobileprovision \
-  --upload-to-appstore --asc-key-id "$ASC_KEY_ID" --asc-issuer-id "$ASC_ISSUER_ID" \
-  --asc-key AuthKey.p8
-```
-
-Cloud signing can sign and upload with the same API key:
-
-```bash
-lim xcode build . --sdk iphoneos --configuration Release \
-  --signing-method app-store-connect --team-id "$APPLE_TEAM_ID" \
-  --asc-key-id "$ASC_KEY_ID" --asc-issuer-id "$ASC_ISSUER_ID" \
-  --asc-key AuthKey.p8 \
-  --upload-to-appstore --auto-build-number
-```
-
-`--upload-to-appstore` requires either cloud signing or the manual signing
-flags, plus `--asc-key-id` and `--asc-key`. Combine it with `--upload
-<asset-name>` when the user also wants the IPA in Asset Storage.
-
-Device IPAs carry the app's symbols (`Symbols/` next to `Payload/`), so App
-Store Connect symbolicates crash reports without a separate dSYM upload. This
-needs the build to produce dSYMs: `--configuration Release` does by default;
-Debug does not, and the IPA then simply ships without symbols.
-
-The user provides these on their own machine, as flags or environment variables
-the CLI reads locally; they are not pasted into the conversation. All three live
-in App Store Connect under Users and Access, Integrations tab, App Store Connect
-API:
-
-- `--asc-key-id`: the Key ID next to their API key. If they don't have one,
-  point them at Team Keys with the **Developer** role: the least-privileged
-  role that can upload builds. Creating team keys needs an Admin account.
-- `--asc-issuer-id`: the Issuer ID at the TOP of the Integrations page (a
-  team value, not per-key). Cloud signing requires a team key and this flag.
-  For manual signing plus upload, omit it for individual API keys.
-- `--asc-key`: path to the downloaded `.p8` file. Apple keeps no copy and
-  the download link disappears after leaving the page; if the user lost it,
-  they must generate a new key. Never commit the `.p8` or paste its content
-  into files; pass a filesystem path.
-
-By default the build returns as soon as the upload commits and leaves Apple's
-processing verdict to App Store Connect (processing routinely takes many
-minutes). Pass `--asc-wait-timeout <seconds>` (max 1800) to watch for the
-verdict before returning. Read the outcome from the final lines:
-
-- `App Store Connect: upload accepted.`: done; the build appears in
-  TestFlight once Apple finishes.
-- `App Store Connect: uploaded, still processing on Apple's side (upload
-  <id>).`: the exit code is 0 and the upload succeeded; Apple is still
-  processing. Do NOT retry the build.
-- `App Store Connect upload failed; the build and signing succeeded.`: exit
-  code 1 with Apple's error text earlier in the log. Only the delivery
-  failed.
-
-Failure strings to recognize:
-
-- Apple text about the bundle version being already used: bump
-  `CFBundleVersion` (Expo: `expo.ios.buildNumber` in app.json) and rebuild.
-- `HTTP 401`: key ID / issuer ID / .p8 mismatch, or a revoked key.
-- `HTTP 403`: the key's role cannot upload builds; it needs the Developer role
-  or higher.
-- `no App Store Connect app with bundle id`: the app record doesn't exist;
-  the user must create it in App Store Connect manually (the API cannot).
-- Build later stuck at "Missing Compliance" in TestFlight: the app doesn't
-  answer the export-compliance question at build time. Set
-  `ITSAppUsesNonExemptEncryption` to `NO` in Info.plist (Expo:
-  `expo.ios.config.usesNonExemptEncryption: false` in app.json) and rebuild.
-
-For hands-off delivery to testers, the app's internal TestFlight group must
-have automatic distribution enabled (create-only setting) and the compliance
-key above must be set; then no post-upload steps exist at all.
+To stop installing on the macOS instance, run
+`lim xcode detach-macos --id <xcode-instance-id>`. Both instances and the
+installed app remain.
 
 ## Preview builds
 
@@ -599,9 +416,9 @@ https://console.limrun.com/stream?asset=${ASSET_NAME}&platform=ios
   sandbox on its own and attach the simulator: `lim ios create --xcode`, or
   `lim xcode create --attach --simulator-id <ios-instance-id>` for an existing
   simulator; in the SDK, `xcodeInstances.create` then `attachNewSimulator()` or
-  `attachSimulator(iosInstance)` on its client. Pass the `sandbox_` ID to
+  `attachSimulator(iosInstance)` on its client. Pass the Xcode ID (`xcode_` or `sandbox_`) to
   `lim xcode` commands and the `ios_` ID to `lim ios` commands. Details:
-  https://docs.limrun.com/docs/ios/build-with-xcode#move-off-the-embedded-xcode-sandbox
+  https://docs.limrun.com/ios/build-with-xcode#move-off-the-embedded-xcode-sandbox
 - **Instance ID for `lim ios` commands.** They resolve the current instance
   from the git worktree of your cwd and can fail with `No instance ID provided
   and no recent ios instance found`. Get the ID from `lim xcode get` and pass
@@ -633,3 +450,29 @@ https://console.limrun.com/stream?asset=${ASSET_NAME}&platform=ios
   p12 lacks its CA chain, so re-export it with the chain; `code signature
   verification failed` means the platform's post-sign check rejected the
   artifact, which is not a code problem, so retry or report it.
+
+## Scoped workload uploads
+
+For `lim xcode build . --upload releases/app.zip`, the CLI requests
+`create`, `upload` and `update` for that exact asset name. On an existing
+sandbox it preserves the other permissions. The caller must be able to
+update the instance and delegate the resulting role. Reuse by label alone
+doesn't grant access.
+
+In the SDK, set `spec.role.permissions` to include
+`asset:name/releases/app.zip:create`, `asset:name/releases/app.zip:upload`
+and `asset:name/releases/app.zip:update`. Set the upload target to
+`name/releases/app.zip`. Uploading to an existing asset ID needs no create grant.
+Updating expiry and metadata needs `update`. Downloading needs `read`.
+An explicit upload token takes precedence and a denial stops the upload.
+
+Use literal names. In a permission, `*` and `?` match across slashes and colons.
+Delegating a pattern requires the standalone asset wildcard for that action.
+The CLI rejects pattern characters in automatic grants.
+
+Xcode reads metadata from the app bundle. Supply missing fields with
+`--upload-option`, for example
+`lim xcode build . --upload releases/app.zip --upload-option deeplink=myapp`.
+The option also accepts `displayName`, `bundleIdentifier`, `shortVersion`
+and `buildVersion`. Bundle values take precedence. Use the same option with
+`lim asset push` for an existing archive.

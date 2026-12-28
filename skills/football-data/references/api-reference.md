@@ -28,7 +28,7 @@
 | get_competitions | x | | |
 | get_event_xg | | x | |
 | get_event_players_statistics (with xG) | | x | |
-| get_season_leaders | | | x |
+| get_season_leaders | x | | |
 | get_missing_players | | | x |
 
 **Top 5 leagues** (Understat): EPL, La Liga, Bundesliga, Serie A, Ligue 1.
@@ -44,7 +44,7 @@
 | Understat | xG per match, xG per shot, player xG/xA | Top 5 (EPL, La Liga, Bundesliga, Serie A, Ligue 1) |
 | FPL | Top scorers, injuries, player stats, ownership | Premier League only |
 | Transfermarkt | Market values, transfer history | Any player (requires tm_player_id) |
-| football-data.co.uk | Head-to-head history, historical results + match stats | 11 European domestic leagues, 1993+ |
+| football-data.co.uk | Head-to-head history, historical results + match stats | 12 European domestic leagues, 1993+; Liga MX, 2012+ |
 | ClubElo | Team strength (Elo rating), fixture-difficulty control, match forecasts | European clubs |
 
 ## Commands (Detailed)
@@ -59,9 +59,9 @@ Returns `data.competition` and `data.season`:
 ```
 
 ### get_competitions
-List available competitions with current season info. No params. Works for all leagues.
+List available competitions. No params, no request. Works for all leagues.
 
-Returns `data.competitions[]` with `id`, `name`, `code`, `current_season`.
+Returns `data.competitions[]` with `id`, `name`, `category` (country) and `type`. For a competition's current season call `get_current_season`.
 
 ### get_competition_seasons
 Get available seasons for a competition.
@@ -88,10 +88,10 @@ Returns `data.standings[].entries[]`:
 ```
 
 ### get_season_leaders
-Get top scorers/leaders for a season. **Premier League only** (via FPL).
-- `season_id` (str, required): Season slug (must be `premier-league-*`)
+Get top scorers for a season: any league, past seasons included. The Premier League season in progress comes from FPL; everything else from ESPN.
+- `season_id` (str, required): Season slug (e.g. `bundesliga-2025`, `world-cup-2026`)
 
-Returns `data.leaders[]` with nested `player.name`, `team.name`, goals, assists, played_matches.
+Returns `data.leaders[]` with nested `player.name`, `team.name`, goals, assists, played_matches, plus `data.source` and, from ESPN, `data.assist_leaders[]`.
 
 ### get_season_teams
 Get teams in a season.
@@ -103,6 +103,22 @@ Search for a team by name across all leagues. Uses fuzzy matching.
 - `competition_id` (str, optional): Limit to one league
 
 Returns `data.results[]` with `team`, `competition`, `season` for each match.
+
+### get_player_status
+One player's club, season, latest match, next match and injury listing in one call.
+- `player_name` (str, required): Full name, or the name on the shirt ("Haaland", "Vinicius Junior")
+- `timezone` (str, optional): IANA zone for the days and times. Defaults to "America/New_York".
+
+Returns:
+- `data.summary`: the answer in words.
+- `data.player`, `data.team` (club and league) and `data.other_players` (others the name can mean; the summary names those with exactly the asked name).
+- `data.last_game`: the club's latest match. `played` says whether the player was in it, with `role` ("Started" or "Sub") and `stats`; it is null when ESPN's list of the player's latest matches does not reach back to it or could not be read. `data.last_played` is the player's own latest match, for club or country, when it is another one.
+- `data.next_game`: the club's next match, or the one being played.
+- `data.club_conflict`: null, unless ESPN's player page names one club while the search and this season's league numbers name another. Then `team`, `last_game` and `next_game` are null and the injury list is not checked; `club_conflict` gives both (`player_page`, `season_stats`), and the season's numbers are for the `season_stats` club.
+- `data.club_unconfirmed`: null, unless the season could not be read and ESPN's search names another club in the same league as the player page's club. Then `team`, `last_game` and `next_game` are null and the injury list is not checked; it gives both (`player_page`, `search`), and neither is confirmed. A search naming a national team (another league) does not count.
+- `data.season_stats`: `for_team` (this season's competitive matches for the club, added up; null when the league's own totals could not be read or disagree with ESPN's list, and for Brazilian clubs, whose cups it covers in part: `cups_incomplete`), `competitions` and `league` (league totals). Null when the season could not be read.
+- `data.injury` and `data.injury_checked`: the player's listing in Fantasy Premier League, among his own club's players only. It covers Premier League players only: when `injury_checked` is false (not listed for his club, two listings fit, or the list could not be read), nothing says whether the player is fit.
+- `data.unavailable`: sources that could not be read, in this order: "player page", "season stats", "league totals", "team schedule", "team fixtures", "injury list". What they would have said is left out, never told as an absence. The lookup stops after 20 seconds, and the summary names any source that had not answered.
 
 ### search_player
 Search for a football player by name.
@@ -159,14 +175,14 @@ Event `type` values: `goal`, `penalty_goal`, `own_goal`, `penalty_missed` (misse
 
 ### get_team_schedule
 Get schedule for a specific team (past results + upcoming fixtures).
-- `team_id` (str, required): ESPN team ID
+- `team_id` (str, required): ESPN team ID, or the team's name ("Flamengo"). `name_note` says how a shared ("Liverpool") or short ("Tottenham") name was read and what else it can mean; the men's side is taken over a women's side of the same name, and within a competition, gender words are set aside in a women's competition ("Arsenal Women" in the WSL is Arsenal) and a name that is not exact but still says a side ("Women", "Ladies", "B", "II", "U21", "Jong") is no team, so "Arsenal Women" in the Premier League is an error listing the candidates. A name that fits several teams ("Inter"), or that teams in two covered competitions share ("Santos"), is an error whose message lists the candidates (name, id, league). A search that fails says so.
 - `league_slug` (str, optional): League hint
 - `season_year` (str, optional): Season year filter
 - `competition_id` (str, optional): Filter to a single competition
 
 ### get_head_to_head
 Head-to-head history between two teams via football-data.co.uk (free CSV).
-**European domestic leagues only** (see coverage below). Returns an informative
+**European domestic leagues and Liga MX** (see coverage below). Returns an informative
 message for other leagues (MLS, Brazil, Champions League, Euros, World Cup).
 - `team_id` (str, required): First team ESPN ID
 - `team_id_2` (str, required): Second team ESPN ID
@@ -176,7 +192,8 @@ message for other leagues (MLS, Brazil, Champions League, Euros, World Cup).
 Returns `data.events[]` (per meeting: `date`, `home_team`/`away_team`, `home_score`/
 `away_score`, `result` H/D/A, and a `stats` block with shots/SoT/corners when the
 source has them) plus `data.summary` (`total_meetings`, per-team `wins`+`goals`,
-`draws`). Only counts meetings played in a shared division; ESPN stays the fixture
+`draws`, and a `note` that names the league and the seasons counted: it is not the all-time
+record). Only counts meetings played in a shared division; ESPN stays the fixture
 authority for live/recent scores.
 
 Each entry in `data.teams[]` carries a `resolved` flag plus `matched_as` (the
@@ -185,7 +202,10 @@ that could not be matched is reported as such — `total_meetings: 0` with an
 unresolved club means "we could not look this pair up", not "they never met".
 
 Coverage: Premier League, Championship, La Liga, Serie A, Serie B, Bundesliga, Ligue 1,
-Eredivisie, Primeira Liga, Scottish Premiership, Belgian Pro League, Turkish Super Lig.
+Eredivisie, Primeira Liga, Scottish Premiership, Belgian Pro League, Turkish Super Lig,
+Liga MX. Liga MX is read from football-data.co.uk's all-seasons "extra leagues" file
+(`new/MEX.csv`, 2012/2013 onward; results only, no shots/corners), where one season
+(`2026/2027`) spans that year's Apertura and Clausura and turns over in July.
 
 ### get_team_strength
 Team strength via ClubElo Elo rating (free CSV). **European clubs only** — a
@@ -201,7 +221,9 @@ Returns `data.teams[]` with `elo`, `rank`, `country`, `level`, `as_of`, `matched
 and a `resolved` flag. With two teams also returns `elo_difference` (team1 − team2)
 and `favorite`. Team names are matched to ClubElo's labels (country-scoped, reserve
 teams excluded); teams that cannot be confidently matched are reported, not guessed.
-Coverage: the same 11 European domestic leagues as `get_head_to_head`.
+Coverage: the same European domestic leagues as `get_head_to_head`. **Liga MX** clubs
+are rated by local Elo directly (ClubElo has no Mexican data), with
+`fallback_reason` saying so rather than reporting an outage.
 
 **Local-Elo fallback.** When ClubElo is unreachable the command does not fail: it
 returns ratings computed here from the football-data.co.uk result CSVs (the same
@@ -230,7 +252,9 @@ that division's own history for the given Elo gap, with the `sample` it rests on
 ### get_match_forecast
 ClubElo win/draw/loss + scoreline forecast for a team's upcoming fixtures (free CSV).
 **ClubElo forecasts only ~a week ahead** — empty between matchdays or off-season.
-European clubs only.
+European clubs only; for a Liga MX team the message points to `get_team_strength`
+(home as `team_id`, away as `team_id_2`), whose `outcome_probabilities` is the
+equivalent W/D/L.
 - `team_id` (str, required): Team ESPN ID
 - `team_id_2` (str, optional): Opponent ESPN ID → filters to fixtures against that team
 - `league_slug` (str, optional): League hint; inferred from the team when omitted
@@ -264,11 +288,24 @@ Get transfer history for specific players via Transfermarkt.
 - `tm_player_ids` (list, required): Transfermarkt player IDs
 
 ### get_player_season_stats
-Get player season stats via ESPN.
+Get a player's season totals and recent matches via ESPN.
 - `player_id` (str, required): ESPN athlete ID
 - `league_slug` (str, optional): sports-skills league slug (`serie-a-brazil`, `premier-league`, …) or ESPN code (`bra.1`, `eng.1`). Defaults to the Premier League.
 
-The gamelog only carries the player's most recent matches (about five), across competitions; filter by `event_id` against a schedule when you need one competition.
+Returns:
+- `season_totals`: `competitions[]` (`competition`, `league` code, `team_id`, `stats` keyed by ESPN names: `starts`, `totalGoals`, `goalAssists`, `totalShots`, `shotsOnTarget`, `foulsCommitted`, `foulsSuffered`, `offsides`, `yellowCards`, `redCards`) from ESPN's overview, and `all_competitions`, their sum. National-team competitions count when ESPN lists them.
+- `league_totals`: `{league, season, stats}` for the requested league's current season, from `sports.core.api.espn.com/v2/sports/soccer/leagues/{league}/seasons/{season}/types/1/athletes/{id}/statistics`: `appearances`, `starts`, `subIns`, `subOuts`, `minutes`, `totalGoals`, `goalAssists`, `totalShots`, `shotsOnTarget`, `penaltyKickGoals`, `headedGoals`, `shotAssists`, passes, fouls, offsides and cards. `null` with a `warnings` entry when ESPN has none; the call still answers.
+- `matches`: ESPN's last ~5 matches across competitions, each with `event_id`, `game_date`, `competition`, `opponent`, `opponent_name`, `home_away`, `result`, `score`, `link` and `stats` (`appearances`, `totalGoals`, ...). Use `get_player_game_log` for every match in one league.
+
+### get_player_game_log
+Get one player's matches in one league and season via ESPN's athlete gamelog (`site.web.api.espn.com/apis/common/v3/sports/soccer/{league}/athletes/{id}/gamelog`). Unlike `get_player_season_stats`, every one of the named league's matches is returned, dated. ESPN splits a soccer season between the log without a season and `?season=N` (a Brazilian player's Serie A matches are in the first, their Libertadores matches in the second), so both are read, merged by event id, and only matches whose ESPN league code is the requested one are kept.
+- `player_id` (str, required): ESPN athlete ID
+- `league_slug` (str, required): sports-skills league slug (`premier-league`, …) or ESPN code (`usa.1`, `usa.nwsl`, `eng.w.1`). There is no default league.
+- `season` (int, optional): Season year as ESPN files it (`2026` for MLS 2026, `2026` for the 2026-27 WSL). Without it, the season the unseasoned log names is used. Always two requests.
+- `season_type` (str, optional): `regular` (default), `postseason` (conference or league playoffs), `preseason` or `all`. A cup inside a league's log (e.g. `2026 NWSL Challenge Cup`) has `season_type` `other` and appears only with `all`.
+- `sort_by`, `descending`, `limit`, `fields` (optional): Row shaping, as in the other game logs.
+
+Returns `games[]`, oldest first: `game_id`, `game_date`, `team_abbreviation`, `opponent`, `opponent_id`, `opponent_name`, `home_away`, `result` (`W`/`D`/`L`), `team_score`, `opponent_score`, `season_type`, `note`, `competition`, `empty_stat_line` (every stat is 0: how ESPN lists a match the player sat out on the bench; a warning counts them) and `stats` keyed by ESPN's stat names (`totalGoals`, `goalAssists`, `totalShots`, `shotsOnTarget`, `foulsCommitted`, `foulsSuffered`, `offsides`, `yellowCards`, `redCards`). Cavan Sullivan (384397) has 31 regular-season and 3 playoff rows in MLS 2025.
 
 ### get_player_profile
 Get player profile via FPL and/or Transfermarkt.

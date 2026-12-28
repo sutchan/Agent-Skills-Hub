@@ -1,10 +1,6 @@
 ---
 name: limrun-android-emulator
-description: "驱动运行在 Limrun 云端安卓模拟器上的应用：安装 APK、启动与终止应用并附带崩溃报告、点击、输入、读取 UI 元素树、截图、录屏、注入麦克风音频、限制网络带宽、读取应用日志、执行 shell 命令、传输文件，并通过本机隧道转发应用网络目标（支持 HTTP 检测与 HAR 抓包）、信任自定义 CA 证书，以及经由 CLI 隧道使用 adb 获取完整 logcat 与交互工具。在构建完成后（使用 limrun-gradle 或任意构建器）使用——当用户想在模拟器上查看、测试或操作应用，或说「给我看截图」「点一下」「在模拟器上运行」「看 logcat」「录屏」「检查网络流量」或「从模拟器访问我的本地服务」时调用。需先用 limrun-gradle 构建 APK 或 AAB。"
-en_description: "Drive an app running on a Limrun cloud Android emulator: install an APK, launch and terminate apps with crash reports, tap, type, read the UI element tree, screenshot, record video, inject microphone audio, shape network bandwidth, read app logs, run shell commands, transfer files, tunnel the app's network destinations through your machine with HTTP inspection and HAR capture, reach a private network through a private tunnel, send all traffic through the user's proxy, trust a custom CA certificate, and use adb over the CLI's tunnel for full logcat and interactive tools. Use after a build (from limrun-gradle or any builder) when the user wants to see, test, or interact with their app on an emulator, or says 'show me a screenshot', 'tap', 'run it on the emulator', 'check logcat', 'record a video', 'inspect network traffic', 'route all traffic through my proxy', or 'reach my local server from the emulator'. To build the APK or AAB first, use limrun-gradle."
-zh_displayName: "Limrun 安卓模拟器"
-category: "移动端开发"
-en_category: "Mobile Dev"
+description: "Drive an app on a Limrun cloud Android emulator: install an APK, launch and terminate apps with crash reports, tap, type, read the UI tree, screenshot, record video, inject microphone audio, shape bandwidth, read app logs, check CPU and memory, estimate battery use, run shell commands, transfer files, tunnel and inspect the app's network traffic with HAR capture, reach a private network, route traffic through a proxy and trust its CA, block domains, and use adb over the CLI's tunnel. Use after a build (from limrun-gradle or any builder) when the user wants to see, test, or interact with their app on an emulator, or says 'show me a screenshot', 'tap', 'run it on the emulator', 'check logcat', 'how much CPU or memory does my app use', 'how much battery does my app drain', 'record a video', 'inspect network traffic', 'route all traffic through my proxy', 'block this site', or 'reach my local server from the emulator'. To build the APK or AAB first, use limrun-gradle."
 user-invocable: true
 effort: high
 ---
@@ -19,6 +15,11 @@ driving the running emulator.
 
 Never use a local emulator, a local Android SDK, or Android Studio.
 
+To disconnect the emulator from its build sandbox and stop automatic installation, run
+`lim gradle detach-emulator --id <gradle-instance-id>`. Both instances,
+installed apps, and retained builds remain available. Repeated detach requests succeed.
+
+
 ## Auth and CLI
 
 Install if needed: `npm install --global lim`. Auth is `lim login` or
@@ -26,31 +27,98 @@ Install if needed: `npm install --global lim`. Auth is `lim login` or
 the commands in this skill are verified, but if a flag errors or you need one
 not shown here, check `lim android <subcommand> --help` instead of guessing.
 
+## Automation output
+
+Use `--json` on commands that advertise it. Finite commands emit one JSON value;
+streams and watch modes emit newline-delimited JSON. Diagnostics go to stderr.
+Check the process exit status even when stdout contains JSON. Preserve response
+field names and types, and tolerate additional fields. See the
+[CLI JSON contract](https://github.com/limrun-inc/typescript-sdk/blob/main/packages/cli/JSON_OUTPUT.md).
+Device action results include `ok`, the resolved `instanceId`, and action details,
+such as `x`/`y` for taps and app identifiers for launch/terminate. Text entry
+reports `textLength` without echoing input. Optional selectors and display
+overrides appear when supplied.
+
+`lim android create --json` returns the instance resource even with the default
+background ADB tunnel. Use `--no-connect` to skip the tunnel, not to fix JSON.
+Read the instance ID from `.metadata.id`.
+
+## Report Limrun problems
+
+When a `lim` command or Limrun tool fails, lacks what the task needs, or gets in
+the way, report it, then continue the task. Use `lim agent-feedback` or the MCP
+`submit-feedback` tool; they send the same report. Skip it when the task went fine
+or the problem is in the user's own app or code.
+
+```bash
+lim agent-feedback "What you tried, including commands and errors, and what went wrong." \
+  --task "What the user asked for" --kind broken --impact blocked
+```
+
+`--kind` is `missing`, `broken`, `confusing` or `idea`. `--impact` is `blocked`,
+`worked_around` or `friction`.
+
+## More procedures
+
+Read the matching file when the task needs it:
+
+- [Network and traffic](references/network.md): Shape bandwidth, tunnel app traffic, reach private services, proxy or block traffic, and trust a CA certificate.
+- [Device tools](references/device.md): App performance and janky frames, memory reports and heap dumps, battery estimate, full logcat and interactive adb, and simulating the microphone.
+
+## Choose a proxy at creation
+
+Use `lim android create --proxy managed` for a residential exit when the
+organization has access. Add `--proxy-country DE` only for a managed exit
+when the user requests Germany. Omit the country for a nearby exit.
+A saved proxy named `managed` takes precedence. In that case use
+`--residential-proxy` for Limrun's exit.
+
+For the user's provider, choose a name from `lim proxy list` and pass
+`--proxy NAME`. The saved domains determine which sites use the proxy.
+Choose either a proxy or a private tunnel for an instance.
+
+Managed and saved `--all-traffic` proxies carry TCP to public IPv4
+addresses. DNS still leaves from Limrun. Other UDP and IPv6 are unavailable.
+
+The proxy choice stays fixed for the instance. For per-instance sessions,
+use `{instance}` in the session part of the username secret if the provider
+supports it. If create returns `ProxyFailed`, read `error.message` in
+`--json` output or run `lim android get ID` if you have an ID. Check the
+saved credentials and whether the provider allows `CONNECT limrun.com:443`.
+Never print secret values or silently retry without the requested proxy.
+
 ## Installing an app
 
 You can build with Limrun's remote Gradle service and have the APK installed
 on a fresh emulator automatically, or install a pre-built local APK or a URL.
-One default to know first: `lim android create` opens an ADB tunnel
-(`--connect`) and a browser tab with the live stream (`--open`) unless told
-otherwise. As an agent, pass `--no-open` always, and `--no-connect` unless you
-need adb right away.
+`lim android create` starts an ADB tunnel by default. Pass `--no-connect`
+unless you need adb right away. Pass `--no-open` to skip opening the Console URL.
 
 ### Build and install
 
-Upload the APK built by **limrun-gradle** as a named asset, then create an
-emulator with it pre-installed:
+For APKs built with **limrun-gradle**, prefer attaching the emulator to the
+Gradle sandbox. After the first transfer, rebuilds reuse the previous APK and
+send a binary patch when smaller. Small rebuilds can be much faster than uploading
+the full APK to Asset Storage and downloading it to the emulator each time.
+
+Build once, create an emulator if needed, then attach it. Attachment installs the
+latest retained APK, and later successful APK builds install automatically:
 
 ```bash
-lim gradle build . --upload myapp.apk
-lim android create --install-asset myapp.apk --no-open --no-connect
+lim gradle build .
+lim android create --no-open --no-connect
+lim gradle attach-emulator <android-instance-id> --id <gradle-instance-id>
 ```
 
+Reuse an existing emulator when one is already running. Use Asset Storage when
+you need a reusable APK for other instances.
+
 Create blocks until the instance is ready to drive; no boot wait is needed.
-The create output includes a signed stream URL; share it with the user as a
-Markdown link, like `[Live emulator](<signed-stream-url>)`. If you have a
-browser the user can see, open the URL there and tell them. Create also
-prints a console URL: it opens the same live view but requires a console
-login, so prefer the signed stream URL for sharing.
+Share the Console URL from create output as `[Live emulator](<console-url>)`
+and mention that it requires sign-in. Creation opens the Console URL by
+default. Pass `--no-open` when you have no browser to show the user. With
+`--json`, creation returns `consoleUrl` without opening a browser. Signed
+stream URLs are omitted.
 
 Signed links open the shared device workspace without login. Full instance tokens
 show Inspect, Connect, and the logs, events, and network inspector. Stream-only
@@ -69,14 +137,23 @@ Create a new emulator, then install a local file or a URL:
 
 ```bash
 lim android create --no-open --no-connect
-lim android install-app ./app-debug.apk
-lim android install-app https://example.com/app.apk
+lim android install ./app-debug.apk
+lim android install --asset-name releases/app.apk
+lim android install https://example.com/app.apk
 ```
+
+Run `lim android install ./app-debug.apk --json` for the final result on stdout.
+Local installs show progress automatically in an interactive terminal.
+In scripts, CI or JSON mode, add `--progress` to follow updates on stderr.
+`--quiet` suppresses progress. At 100%, storage has accepted the upload.
+Wait for exit code 0 before launching the app.
 
 A local path is uploaded to Limrun Asset Storage first; a URL is fetched by
 the instance itself, which is much faster for large APKs than uploading from
-your machine. `install-app` returns as soon as the app is sent; the install
-finishes in the background within seconds. Newly installed apps land in the
+your machine. Local uploads and `--asset-name` install by name after the CLI
+adds a missing asset read grant to the instance role. Existing grants are
+preserved; the caller must be allowed to delegate the updated role.
+`install` waits for the instance to report the installation result. Newly installed apps land in the
 app drawer, not the home screen, so don't look for their icon; just launch
 the app with `lim android launch-app <package> --detach` (without `--detach`
 it blocks watching the app until it exits), or confirm with
@@ -125,7 +202,12 @@ lim android terminate-app com.example.app                        # stop it, e.g.
 Without `--detach`, `launch-app` blocks watching the app: when it crashes,
 ANRs, or is stopped, the command prints the exit reason, crash details with
 the stack trace, and a recent app log tail, then returns. That report is the
-way to see why an app died without adb; for logs while the app is running,
+way to see why an app died without adb. While the app runs, `lim` 0.88.0 or later
+also prints each time the main thread hangs for 1 second or more, with its stack
+and CPU time. Read the stack for the app's own frames: they name the line that
+blocks, or the lock the thread waits for. CPU close to the hang's length means
+the app kept its main thread busy, near zero means it waited. In TypeScript,
+`launchApp` and `monitorApp` take `onHang`. For logs while the app is running,
 use `lim android app-log` (below). There is no `list-apps`; discover package
 names with `lim android adb-shell -- pm list packages`, or take the
 application ID from the build.
@@ -152,31 +234,6 @@ lim android pull-file /sdcard/Download/out.json ./out.json
 
 They run with the same permissions the adb shell user has, and `adb-shell`
 exits with the command's exit code.
-
-## Full logcat and interactive adb over the tunnel
-
-Full-device logcat and anything interactive (Android Studio, scrcpy,
-streaming) go through plain `adb` over the CLI's tunnel. Start the tunnel in
-a background shell and keep it alive:
-
-```bash
-lim android connect        # prints "Tunnel started on 127.0.0.1:<port>."
-```
-
-`connect` runs `adb connect` for you (use `--adb-path` if adb isn't on PATH).
-The printed `127.0.0.1:<port>` is the device serial; pass it with `-s` to
-every adb call (`adb devices` also lists it):
-
-```bash
-SERIAL=127.0.0.1:<port>
-adb -s $SERIAL logcat -d | tail -100    # dump recent full-device logs, don't stream into context
-```
-
-The tunnel lives and dies with the process that started it: when that shell
-exits, `adb devices` shows the serial as `offline` while the instance keeps
-running. Just run `lim android connect` again to get a new tunnel (the port
-changes each time). Stale offline serials are harmless; `adb disconnect`
-clears them.
 
 ## Testing changes
 
@@ -289,148 +346,6 @@ screenshot resolution, so read tap coordinates from screenshots, never from
 video frames. For UI changes, include a demo video in the pull request so the
 user can see it.
 
-## Simulate the microphone with an audio file
-
-For voice-driven flows (assistants, speech-to-text, audio calls), play a local
-audio file as the emulator's microphone. The app hears the audio through its
-normal capture pipeline:
-
-```bash
-lim android play-on-microphone ./fixtures/command.wav          # loops by default
-lim android play-on-microphone ./fixtures/command.mp3 --once
-```
-
-WAV and MP3 work. The file is pushed over adb, so this command needs a local
-`adb` binary (`--adb-path` if it's not on PATH) and opens its own short-lived
-tunnel. Camera injection is iOS-only; for camera-driven test flows use
-**limrun-ios-simulator**.
-
-## Shape network bandwidth
-
-Test slow-network behavior by capping the instance's Wi-Fi bandwidth:
-
-```bash
-lim android set-wifi-bandwidth --down-kbps 1000 --up-kbps 500
-lim android set-wifi-bandwidth --down-kbps 0 --up-kbps 0       # 0 clears the limit
-```
-
-## Tunnel the app's traffic through your machine
-
-When the app must reach a service only your machine can reach (a local dev
-server, a VPN-only staging API), or you need to see its HTTP traffic, start a
-destination tunnel. Only the destinations you select are rerouted through
-the machine running `lim`; everything else leaves the instance directly.
-
-```bash
-lim android tunnel --selector localhost:8080 --detach --id <android-instance-id>
-```
-
-- An exact selector (`localhost:port` or `IP:port`, port >= 1024) becomes a
-  listener on the emulator, also reachable as `10.0.2.2:<port>`; the app's
-  connections to it land on your machine and are dialed there.
-- Domain selectors (`api.example.com`, `"*.corp.example"`) are intercepted
-  on the emulator and dialed from your machine, so your DNS and VPN apply.
-  Apps that resolve DNS themselves over HTTPS bypass domain interception.
-- Start the tunnel **before** launching the app: connections opened earlier
-  keep their original route. One tunnel per instance; a second start fails.
-
-As an agent, always pass `--detach`: it returns once the tunnel is READY and
-keeps it alive in a background process. Manage it with:
-
-```bash
-lim android tunnel status --id <android-instance-id>   # state, per-selector binds, last dial failure
-lim android tunnel stop --id <android-instance-id>
-```
-
-### Inspect HTTP traffic, capture HAR, persist a network log
-
-Inspection is on by default: every HTTP and HTTPS request through the tunnel
-is decoded, printed as one summary line per request (in the tunnel log file
-when detached), and shown live in the console's network panel.
-
-```bash
-lim android tunnel --selector "*.api.example" --har ./traffic.har --detach   # write HAR 1.2 with bodies
-lim android tunnel --selector "*.api.example" --persist --detach             # network log survives the instance
-```
-
-`--persist` uploads a body-inclusive network log as a session artifact when
-the tunnel stops or the instance terminates; it appears on the instance's
-session page in the console with a HAR download (default lifetime 3 days,
-`--ttl <seconds>` up to 30 days). HTTPS is decoded with an emulator-trusted
-CA, so **apps with certificate pinning fail through inspected domain
-selectors**: leave the pinned host out of the selectors or pass
-`--no-inspect` to relay bytes opaquely (no summaries, HAR, or persistence).
-
-## Reach services in a private network through a private tunnel
-
-An organization can run a private tunnel: a connector inside its network,
-created by an admin with `lim tunnel create` or in the console (Network) and
-run with `lim tunnel run`, that serves every instance naming it. When the user names one, pass it at
-create time instead of starting a tunnel yourself:
-
-```bash
-lim android create --tunnel <tunnel-name>
-```
-
-The app reaches the tunnel's selectors at the addresses they name, and exact
-selectors are also reachable as `10.0.2.2:<port>`. Selectors resolve on the
-connector's machine, not on yours. Android instances attach only when every
-exact selector uses port 1024 or higher. The tunnel takes the instance's one
-destination tunnel, so do not start or stop `lim android tunnel` on it.
-
-Creation checks the tunnel and fails when it is not usable:
-
-- `tunnel <name> does not exist`: the name is wrong or the tunnel was not
-  created. Ask the user for the right name.
-- `tunnel <name> is offline`: no connector is running. Ask the user to
-  start it.
-- `did not attach within 30s`: the connector cannot attach the instance, or
-  an exact selector uses a port below 1024. Ask the user to check the
-  connector's output, or to move the service to a port of 1024 or higher.
-
-Retrying the create in a loop does not help in any of these cases.
-
-The tunnel's token belongs on the connector's machine. Never ask the user to
-paste it into the conversation.
-
-## Send all device traffic through a proxy
-
-Tunnels carry only declared destinations; there is no catch-all selector. When
-the user wants all traffic to leave through their proxy (for example a
-recording proxy), point the emulator's global HTTP proxy at a proxy the tunnel
-reaches. Tunnel inspection passes requests meant for the proxy through as
-sent. Use a port other than 8080 for a `localhost` proxy; the
-emulator already uses 8080.
-
-```bash
-lim android tunnel --selector localhost:3128 --detach --id <android-instance-id>
-lim android proxy set localhost:3128 --id <android-instance-id>
-# later, before stopping the tunnel:
-lim android proxy clear --id <android-instance-id>
-```
-
-With a private tunnel whose selector is the proxy, only `lim android proxy set`
-is needed. A proxy elsewhere in the user's network works the same way:
-`--selector proxy.example.internal` and `lim android proxy set
-proxy.example.internal:3128`. While the proxy is set and the tunnel is down,
-Chrome's requests fail instead of going direct. To read HTTPS in the proxy,
-trust its CA (below).
-
-## Trust a CA certificate
-
-Add a PEM CA certificate to the emulator's trust stores, for example the root
-of a private CA that signs the user's test servers:
-
-```bash
-lim android ca add ./my-ca.pem --id <android-instance-id>
-```
-
-Apps, WebViews, and Chrome trust it on their next connection, with no
-restart, for the life of the instance. Only one CA certificate per file;
-leaf certificates are rejected. Apps that pin certificates still reject it.
-To look at the app's HTTP and HTTPS traffic, use tunnel inspection (above)
-instead: it needs no CA of the user's own.
-
 ## Preview URL for humans
 
 Upload the APK to Limrun Asset Storage and return a preview URL for the user
@@ -440,7 +355,7 @@ to open and test the app manually in the browser:
 export ASSET_NAME=myapp.apk   # can be any name
 lim asset push ./app-debug.apk -n ${ASSET_NAME}
 
-echo "https://console.limrun.com/preview?asset=${ASSET_NAME}&platform=android"
+echo "https://console.limrun.com/stream?asset=${ASSET_NAME}&platform=android"
 ```
 
 Opening the link in the Limrun console provisions an emulator and starts
@@ -472,9 +387,8 @@ lim android delete <android-instance-id>
   ARM command-line binaries are not supported under translation.
 - **Selectors match exactly.** `tap-element --text` and `find-element --text`
   need the full, exact string from `element-tree`; substrings match nothing.
-- **`install-app` returns before the install finishes.** The app lands a few
-  seconds later; verify with `find-element` or `pm list packages` before
-  launching. Prefer `install-app <URL>` or `create --install-asset` over raw
+- **Verify the installed app.** Use `find-element` or `pm list packages` to
+  confirm the package name before launching. Prefer `install <URL>` or `create --install-asset` over raw
   `adb install`: a big APK over `adb install` streams with zero progress
   output and looks hung for minutes, and killing it mid-stream corrupts the
   install.
@@ -492,3 +406,42 @@ lim android delete <android-instance-id>
   instance" above; pass `--id` when in doubt.
 - **Build errors are the build skill's job.** If the APK isn't building, the
   failure is upstream; go back to **limrun-gradle**.
+
+## Use a stored credential
+
+Bind a secret by name to a single shell command. Use `set` to reuse the binding
+on this instance and `--unset` to remove it.
+
+```bash
+lim android adb-shell --env-from-secret API_TOKEN=testing/api-token -- sh -c 'test -n "$API_TOKEN"'
+lim android set env-from-secret API_TOKEN=testing/api-token
+lim android set env-from-secret --unset API_TOKEN
+```
+
+The workload needs read permission on the secret. The CLI delegates it when
+authorized. With CLI 0.78.2 or later, create a new secret from a file with
+`lim secret create testing/api-token --file ./token`. If the name already
+exists, the CLI leaves its value unchanged. Avoid printing the environment.
+
+## Persisted session captures
+
+Captures can be persisted to Limrun storage so they survive instance
+termination (default 3-day TTL, `--persist-ttl` up to 30 days). Start them at
+create time, or persist an ad-hoc recording with `record start --persist`:
+
+```bash
+lim android create --record --app-logs com.example.app --events --persist-ttl 24h
+lim android record start --persist --persist-ttl 24h
+```
+
+`--record` persists the full session video, `--app-logs <packageName>` a
+timestamped JSONL logcat capture of that app, and `--events` a JSONL log of
+coalesced user actions (taps, drags, commands). Captures run until stopped or
+the instance terminates. List them any time, even after termination; `--json`
+includes a short-lived `downloadUrl` per entry:
+
+```bash
+lim android recordings --id <instance-ID> --json
+lim android app-logs --id <instance-ID> --json
+lim android events --id <instance-ID> --json
+```

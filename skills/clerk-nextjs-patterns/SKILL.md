@@ -1,16 +1,12 @@
 ---
 name: clerk-nextjs-patterns
-description: "高级 Next.js 模式——middleware、Server Actions、缓存等，帮助在 Clerk + Next.js 应用中落地稳健的认证与集成模式。"
-en_description: "Advanced Next.js patterns - middleware, Server Actions, caching with Clerk."
-zh_displayName: "Clerk 认证模式"
-category: "安全"
-en_category: "Security"
+description: Advanced Next.js patterns - middleware, Server Actions, caching with Clerk.
 license: MIT
 allowed-tools: WebFetch
-compatibility: Requires NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. For manual JWT verification (standalone API servers without Clerk middleware), additionally requires CLERK_JWT_KEY or CLERK_PEM_PUBLIC_KEY.
+compatibility: 'Requires NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY. For manual JWT verification (standalone API servers without Clerk middleware), additionally requires CLERK_JWT_KEY or CLERK_PEM_PUBLIC_KEY. On instances with 3072-bit signing keys, CLERK_JWT_KEY needs @clerk/backend 3.36.0+ (Core 2: 2.35.0+).'
 metadata:
   author: clerk
-  version: 2.2.0
+  version: 2.2.1
 ---
 
 # Next.js Patterns
@@ -24,7 +20,7 @@ For basic setup, see `clerk-setup` skill.
 ## What Do You Need?
 
 | Task | Reference |
-|------|-----------|
+| --- | --- |
 | Server vs client auth (`auth()` vs hooks) | references/server-vs-client.md |
 | Protect routes (check in each page, handler, and Server Function) | references/middleware-strategies.md |
 | Protect Server Actions | references/server-actions.md |
@@ -35,7 +31,7 @@ For basic setup, see `clerk-setup` skill.
 ## References
 
 | Reference | Description |
-|-----------|-------------|
+| --- | --- |
 | `references/server-vs-client.md` | `await auth()` vs hooks |
 | `references/middleware-strategies.md` | `auth.protect()` in each resource, bare `clerkMiddleware()` in `proxy.ts` (Next.js <=15: `middleware.ts`) |
 | `references/server-actions.md` | Protect mutations |
@@ -45,12 +41,14 @@ For basic setup, see `clerk-setup` skill.
 ## Mental Model
 
 Server vs Client = different auth APIs:
+
 - **Server**: `await auth()` from `@clerk/nextjs/server` (async!)
 - **Client**: `useAuth()` hook from `@clerk/nextjs` (sync)
 
 Never mix them. Server Components use server imports, Client Components use hooks.
 
 Key properties from `auth()`:
+
 - `isAuthenticated` — boolean, replaces the `!!userId` pattern
 - `sessionStatus` — `'active'` | `'pending'`, for detecting incomplete session tasks
 - `userId`, `orgId`, `orgSlug`, `has()`, `protect()` — unchanged
@@ -65,7 +63,7 @@ import { auth } from '@clerk/nextjs/server'
 import { Suspense } from 'react'
 
 async function Greeting() {
-  const { isAuthenticated, userId } = await auth()  // MUST await!
+  const { isAuthenticated, userId } = await auth() // MUST await!
   if (!isAuthenticated) return <p>Not signed in</p>
   return <p>Hello {userId}</p>
 }
@@ -93,11 +91,15 @@ export default function Page() {
 import { Show } from '@clerk/nextjs'
 import { Suspense } from 'react'
 
-<Suspense>
-  <Show when="signed-in" fallback={<p>Please sign in</p>}>
-    <Dashboard />
-  </Show>
-</Suspense>
+export function AuthenticatedDashboard() {
+  return (
+    <Suspense>
+      <Show when="signed-in" fallback={<p>Please sign in</p>}>
+        <Dashboard />
+      </Show>
+    </Suspense>
+  )
+}
 ```
 
 **Authorization checks (B2B)** (wrap in `<Suspense>` the same way when rendered in a Server Component):
@@ -150,14 +152,15 @@ Use `next build --debug-prerender` to list every failing route. A plain `next bu
 ## Common Pitfalls
 
 | Symptom | Cause | Fix |
-|---------|-------|-----|
+| --- | --- | --- |
 | `undefined` userId in Server Component | Missing `await` | `await auth()` not `auth()` |
-| Auth not working on API routes | Missing matcher | Add `'/(api|trpc)(.*)'` to `proxy.ts` (Next.js <=15: `middleware.ts`) |
+| Auth not working on API routes | Missing matcher | Add `'/api(.*)'` and `'/trpc(.*)'` to `proxy.ts` (Next.js <=15: `middleware.ts`) |
 | `next build` fails with "uncached or runtime data during prerendering" | `auth()`, `currentUser()`, or server `<Show>` outside `<Suspense>` | Wrap the auth-dependent UI in `<Suspense>` (see [Cache Components](#cache-components)) |
 | Cache returns wrong user's data | `userId` not part of the cache key | Pass `userId` into the `'use cache'` function as an argument |
 | Mutations bypass auth | Unprotected Server Action | Check `auth()` at start of action |
 | Protected page returns 200, not 307, while signed out | The redirect happened after streaming started (e.g. under a `loading.tsx`) | Confirm the body redirects to sign-in and has no protected data. Keep the check in the page |
 | Wrong HTTP error code | Confused 401/403 | 401 = not signed in, 403 = no permission |
+| Every user looks signed out, `token-invalid-signature` in logs | `clerkMiddleware({ jwtKey })` on an instance with a 3072-bit key, and the resolved `@clerk/backend` is older than 3.36.0 (Core 2: 2.35.0) | Update to `@clerk/nextjs` 7.11.0+ (Core 2: 6.39.11+). Refreshing the lockfile is enough within the semver range. Or remove `jwtKey` to verify with the secret key |
 
 ## Session Tokens & Custom JWTs
 
@@ -252,6 +255,10 @@ try {
 }
 ```
 
+Signing key size differs per instance, and newer instances use 3072-bit keys. `jwtKey` accepts them from `@clerk/backend` 3.36.0. Older versions reject every token on those instances with `token-invalid-signature`. This snippet imports `@clerk/backend` directly, so bump that dependency to `^3.36.0`, or pass `secretKey: process.env.CLERK_SECRET_KEY` instead of `jwtKey`. That works on every version but fetches the JWKS over the network.
+
+> **Core 2 ONLY (skip if current SDK):** bump the direct `@clerk/backend` to `^2.35.0`. `@clerk/backend` 1.x has no such release: move to `^2.35.0` or later, or use `secretKey`.
+
 **Using `jsonwebtoken`** (when you can't use `@clerk/backend`):
 
 ```typescript
@@ -271,6 +278,7 @@ try {
 ```
 
 Token sources:
+
 - **Same-origin requests**: `__session` cookie (Clerk sets this automatically)
 - **Cross-origin / mobile / API-to-API**: `Authorization: Bearer <token>` header
 

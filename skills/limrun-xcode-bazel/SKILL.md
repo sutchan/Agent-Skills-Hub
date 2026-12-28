@@ -1,14 +1,10 @@
 ---
 name: limrun-xcode-bazel
-description: 在 Limrun 远程构建执行（RBE）上构建基于 Bazel 的 iOS/macOS/Apple 应用（替代本地 Mac），并安装到远程 iOS 模拟器。当项目是 Bazel 工作区（MODULE.bazel / WORKSPACE）时使用。
-en_description: |-
-  "Legacy: build a Bazel iOS app with `lim xcode rbe` on a dedicated Xcode sandbox and install it on a remote iOS simulator attached to that sandbox. Use only when the workspace already runs on `lim xcode rbe` (its `.limrun/` came from `lim xcode rbe`) or the user explicitly asks for it, or when a `lim xcode rbe` build, upload, or install misbehaves. For every other Bazel build, including new workspaces, iOS or Android, and running the app on a simulator, use limrun-bazel. To tap, type, screenshot, or otherwise interact with the running app, use limrun-ios-simulator."
-zh_displayName: Limrun Bazel iOS 构建
-category: 移动端开发
-en_category: Mobile Dev
+description: "Legacy: build a Bazel iOS app with `lim xcode rbe` on a dedicated Xcode sandbox and install it on a remote iOS simulator attached to that sandbox. Use only when the workspace already runs on `lim xcode rbe` (its `.limrun/` came from `lim xcode rbe`) or the user explicitly asks for it, or when a `lim xcode rbe` build, upload, or install misbehaves. For every other Bazel build, including new workspaces, iOS or Android, and running the app on a simulator, use limrun-bazel. To tap, type, screenshot, or otherwise interact with the running app, use limrun-ios-simulator."
 user-invocable: true
 effort: high
 ---
+
 # Bazel iOS builds on Limrun RBE (legacy)
 
 `lim xcode rbe` is the legacy Bazel path. `lim bazel setup` (skill
@@ -29,6 +25,21 @@ Install if needed: `npm install --global lim`. Auth is `lim login` or
 shell does not show it; check before asking for it). The CLI is the source of truth: the commands in this skill are
 verified, but if a flag errors or you need one not shown here, check
 `lim xcode rbe --help` instead of guessing.
+
+## Report Limrun problems
+
+When a `lim` command or Limrun tool fails, lacks what the task needs, or gets in
+the way, report it, then continue the task. Use `lim agent-feedback` or the MCP
+`submit-feedback` tool; they send the same report. Skip it when the task went fine
+or the problem is in the user's own app or code.
+
+```bash
+lim agent-feedback "What you tried, including commands and errors, and what went wrong." \
+  --task "What the user asked for" --kind broken --impact blocked
+```
+
+`--kind` is `missing`, `broken`, `confusing` or `idea`. `--impact` is `blocked`,
+`worked_around` or `friction`.
 
 ## Build
 
@@ -62,11 +73,9 @@ lim xcode get             # is a simulator already attached?
 lim ios create --attach   # attach one
 ```
 
-Add `--no-open` when you have no browser to show the user; it skips opening
-the stream URL locally and still prints it for sharing.
-
-If the attach output includes a signed stream URL, share it with the user as a
-Markdown link, such as `[Live simulator](<signed-stream-url>)`.
+Creation prints a Console URL and opens it by default. Use `--no-open` to skip
+browser opening, or `--json` to receive the URL as `consoleUrl`. Share it as
+`[Live simulator](<console-url>)` and mention that it requires sign-in.
 
 With a simulator attached, every successful `--config=limrun` build automatically
 reinstalls and relaunches the app, no separate install step:
@@ -102,14 +111,16 @@ lim xcode rbe upload preview/my-app --ttl 24h                # one-shot: the new
 - `--auto-upload` holds for the tunnel's lifetime: each successful
   `--config=limrun` build re-uploads the app under that asset name, no
   post-build step. Upload results land in `.limrun/rbe.log`.
-- `rbe upload` runs from the workspace root and needs a background tunnel
-  plus at least one successful build; it errors otherwise.
-- TTLs are Go durations (`24h`, `30m`; `1d` is invalid) and optional; each
-  upload without one pushes the asset's expiry to 14 days from that upload.
-- To change the `--auto-upload` config of a running tunnel, `--stop` and
-  re-run; the CLI refuses a mismatched re-arm instead of silently ignoring it.
-- Preview an uploaded app in a browser at
-  `https://console.limrun.com/preview?asset=<name>&platform=ios`.
+- `--auto-upload` adds exact-name create, upload, and expiry-update permissions
+  to a new instance, or conditionally updates the existing instance's live role at
+  tunnel startup. It preserves other grants. Additional creation grants use `--permission`.
+- `lim xcode rbe upload <name>` requires a live background tunnel for the workspace
+  and a successful build. It adds the required grants to that instance before upload.
+- The caller must control the instance and be able to delegate the resulting role.
+- The instance PATCH API can separately replace customer labels with `metadata.labels`,
+  using the same live ETag. `{}` clears labels; omitting permissions preserves the role.
+  The daemon requests fresh workload credentials for each upload; the CLI passes no
+  temporary access token. Existing signed upload URL behavior is unchanged.
 
 ## Teardown
 

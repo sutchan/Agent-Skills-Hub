@@ -1,13 +1,9 @@
 ---
 name: logo-designer
-description: "使用 SVG 设计并迭代 Logo。当用户要求创建、设计、制作 Logo，或为项目构思 Logo、品牌图标与字标时，使用此技能。"
-en_description: |-
+description: |
   Design and iterate on logos using SVG. Use this skill when the user asks to
   "create a logo", "design a logo", "make me a logo", "iterate on this logo",
   "logo for my project", or discusses logo design, branding icons, or wordmarks.
-zh_displayName: "Logo 设计"
-category: "品牌与设计"
-en_category: "Brand & Design"
 license: MIT
 ---
 
@@ -412,7 +408,7 @@ combination mark belongs.
 
 5. Report the results: list all exported files with their sizes
 6. If the export script fails (no conversion tool found), tell the user:
-   > "No SVG-to-PNG converter found. Install one of: `npm install -g @aspect-build/resvg`, or install Inkscape, or install librsvg. Then run export again."
+   > "No SVG-to-PNG converter found. Install the resvg CLI, Inkscape, or librsvg. Then run export again."
 
 ### Export script location
 

@@ -37,7 +37,7 @@ These are the ONLY valid commands. Do not invent or guess command names:
 
 ## Other Common Mistakes
 
-- Using `get_season_leaders` or `get_missing_players` on non-PL leagues — they return empty. Check the Data Coverage table.
+- Using `get_missing_players` on non-PL leagues — it returns empty. Check the Data Coverage table.
 - Using `get_event_xg` on leagues outside the top 5 — returns empty. Only works for EPL, La Liga, Bundesliga, Serie A, Ligue 1.
 - Guessing `team_id` or `event_id` instead of discovering them via `search_team`, `get_daily_schedule`, or `get_season_schedule`.
 
@@ -61,7 +61,7 @@ No parameters.
 - `season_id` (str, required): Season slug
 
 ### get_season_leaders
-- `season_id` (str, required): Season slug (must be `premier-league-*`)
+- `season_id` (str, required): Season slug, any league, past seasons included (e.g. `bundesliga-2025`, `world-cup-2026`)
 
 ### get_season_teams
 - `season_id` (str, required): Season slug
@@ -101,7 +101,8 @@ Returns `data.team`, `data.venue`, and `data.players[]` for the current squad.
 Head-to-head history between two teams via football-data.co.uk (free CSV).
 **European domestic leagues only** (Premier League, Championship, La Liga, Serie A,
 Serie B, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Scottish Premiership, Belgian Pro
-League, Turkish Super Lig). Returns an informative message for other leagues.
+League, Turkish Super Lig) **and Liga MX** (2012+). Returns an informative message for
+other leagues.
 - `team_id` (str, required): First team ESPN ID
 - `team_id_2` (str, required): Second team ESPN ID
 - `league_slug` (str, optional): League hint; inferred from the teams when omitted
@@ -124,7 +125,8 @@ confidently matched to ClubElo are reported (`resolved: false`), never guessed.
 
 Returns `data.teams[]` (per team: `elo`, `rank`, `country`, `level`, `as_of`,
 `matched_as`). With two teams also returns `elo_difference` (team1 − team2) and
-`favorite`. Covers the same 11 European domestic leagues as `get_head_to_head`.
+`favorite`. Covers the same leagues as `get_head_to_head`; Liga MX is always rated by
+local Elo (ClubElo has no Mexican data).
 
 `max_seasons` (int, optional) additionally tunes the local-Elo fallback used when
 ClubElo is unreachable (default 10, max 34). The fallback sets `source: "local-elo"`
@@ -133,7 +135,7 @@ and a division-local scale — see `api-reference.md`.
 ### get_match_forecast
 ClubElo win/draw/loss + scoreline forecast for a team's upcoming fixtures (free CSV).
 **ClubElo only forecasts ~a week ahead**, so this is empty between matchdays or in the
-off-season. European clubs only.
+off-season. European clubs only (for Liga MX use `get_team_strength`).
 - `team_id` (str, required): Team ESPN ID
 - `team_id_2` (str, optional): Opponent ESPN ID → filters to fixtures against that team
 - `league_slug` (str, optional): League hint; inferred from the team when omitted
@@ -162,9 +164,12 @@ skills. Empty result carries an explanatory `message`.
   `serie-a-brazil` or `premier-league`) or ESPN code (for example, `bra.1` or
   `eng.1`). Defaults to the Premier League.
 
-Returns ESPN's "Last 5 Matches" gamelog across competitions, not a full-season
-total. Filter its `event_id` values against a schedule when you need matches from
-one competition.
+Returns `season_totals` (this season per competition, from ESPN's overview, with
+`all_competitions` summed), `league_totals` (the requested league's season from
+ESPN's core statistics: appearances, starts, subIns, minutes, goals, assists,
+shots; `null` with a `warnings` entry when unavailable) and `matches`, ESPN's
+last ~5 matches across competitions, each with `game_date`, `competition` and
+`opponent_name`. For every match in one league use `get_player_game_log`.
 
 ### get_player_profile
 - `fpl_id` (str, optional): FPL player ID (PL players only)

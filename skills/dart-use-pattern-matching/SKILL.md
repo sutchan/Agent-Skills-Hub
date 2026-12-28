@@ -1,12 +1,16 @@
 ---
 name: dart-use-pattern-matching
-description: 在合适处使用 switch 表达式与模式匹配。
-en_description: |-
-  Applies Dart 3 pattern matching, switch expressions, and destructuring idiomatically to validate data schemas, handle algebraic data types, and decompose control flow. Use when refactoring complex if-else chains, parsing polymorphic JSON or API responses, destructuring Lists, URI/path segments, String.split() tokens, Records, or Maps, or enforcing exhaustiveness on sealed classes. Don't use for simple boolean conditions, single-variable type promotion (use `is`), or basic collection filtering.
-zh_displayName: Dart 模式匹配
-category: 移动端开发
-en_category: Mobile Dev
-metadata: 
+description: >-
+  Applies Dart 3 pattern matching, switch expressions, and destructuring
+  idiomatically to validate data schemas, handle algebraic data types, and
+  decompose control flow. Use when refactoring complex if-else chains,
+  parsing polymorphic JSON or API responses, destructuring Lists, URI/path
+  segments, String.split() tokens, Records, or Maps, or enforcing exhaustiveness
+  on sealed classes. Don't use for simple boolean conditions, single-variable
+  type promotion (use `is`), or basic collection filtering.
+metadata:
+  model: models/gemini-3.1-pro-preview
+  last_modified: Fri, 13 Nov 2026 02:48:00 GMT
 ---
 # Implementing Dart Patterns
 
@@ -218,6 +222,34 @@ String? resolveAllowedAssetSubpath(List<String> segments) {
     return rest.join('/');
   }
   return null;
+}
+```
+
+### Compound Filename Classification (Replacing Multi-Dot RegExp)
+Split basenames on `'.'` and switch on list patterns with rest elements (`...`)
+and inline `when` guards (such as `int.tryParse`) instead of maintaining nested
+regular expressions that risk over-matching sibling files. See
+[examples/filename_patterns.dart](examples/filename_patterns.dart) for an
+executable implementation.
+
+```dart
+enum BuildArtifact {
+  entrypoint,
+  sourceMap,
+  deferredPart,
+  supportRuntime;
+
+  static BuildArtifact? tryParse(String name) => switch (name.split('.')) {
+    ['main', 'dart', 'js'] => entrypoint,
+    ['main', 'dart', 'js', 'map'] => sourceMap,
+    // Matches numbered chunks like 'main.dart.1.part.js'.
+    ['main', 'dart', final part, ..., 'part', 'js']
+        when int.tryParse(part) != null =>
+      deferredPart,
+    // Stays distinct instead of being swallowed by 'main.dart.*.js'.
+    ['main', 'dart', 'support', 'js'] => supportRuntime,
+    _ => null,
+  };
 }
 ```
 

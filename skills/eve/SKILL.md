@@ -1,10 +1,6 @@
 ---
 name: eve
-description: "用 eve 框架构建持久后端 AI 智能体"
-en_description: "Build durable backend AI agents with the eve framework. Use when creating, editing, or debugging an eve project — agent instructions, skills, tools, connections, channels, sandboxes, subagents, schedules, or evals."
-zh_displayName: "Eve 后端智能体"
-category: "后端与平台"
-en_category: "Backend & Platform"
+description: Build durable backend AI agents with the eve framework. Use when creating, editing, or debugging an eve project — agent instructions, skills, tools, connections, channels, sandboxes, subagents, schedules, or evals.
 ---
 
 # eve
@@ -26,6 +22,15 @@ node_modules/eve/docs/
 Start with `node_modules/eve/docs/README.md`. It contains the full
 index and recommended reading order. Before writing any eve code, read the
 relevant guide there first.
+
+## One rule to know before reading
+
+A `defineDynamic` function runs before every model call, not once per turn.
+Wrap every network request, database query, API call, and sandbox read inside
+it in `ctx.memo(key, fn)`, or that work repeats on every model call. See
+`node_modules/eve/docs/guides/dynamic-capabilities/index.md`.
+
+## Install
 
 If `eve` is not installed yet, install it (`npm install eve`) or scaffold a new
 agent with `npx eve init <agent-name>`, then read the bundled docs.

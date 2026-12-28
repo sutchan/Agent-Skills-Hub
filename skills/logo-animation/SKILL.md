@@ -1,13 +1,9 @@
 ---
 name: logo-animation
-description: 为品牌 logo 创建动画效果，提升视觉表现与动态识别度。
-en_description: |-
-  Create animated effects for brand logos to enhance visual presentation and dynamic recognition.
-zh_displayName: Logo 动画
-category: 品牌与设计
-en_category: Brand & Design
+description: This skill should be used when the user asks to "animate our logo", "make a logo intro/stinger", "build a brand reveal", "create an app splash animation", "loop a loader logo", "draw on our SVG mark", "morph an icon into the wordmark", or "sync the logo to a sound-logo". Covers web (SVG/Lottie), video, and app-splash delivery.
 version: 0.1.0
 ---
+
 # Logo Animation
 
 Bring a brand mark to life with one clear idea, on-brand geometry, and a crisp settle. Animate for web (SVG/Lottie), video intros/outros, or app splash screens, and always ship a static end-frame fallback.

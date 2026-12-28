@@ -1,10 +1,6 @@
 ---
 name: limrun-ios-simulator
-description: "驱动运行在 Limrun 云端 iOS 模拟器上的应用：启动、点击、输入、读取无障碍元素树、读取应用日志与模拟器系统日志、截图、录屏、将应用连接到本机服务、模拟摄像头、设置剪贴板，并运行定时动作链。"
-en_description: "Drive an app running on a Limrun cloud iOS simulator: launch, tap, type, read the accessibility element tree, read app logs and simulator syslog, screenshot, record video, connect the app to local services or a private tunnel, play a video file as the camera, send all traffic through the user's proxy and trust its CA, set the clipboard, read and write user defaults, post notifications, and run timed action chains. Use after a build (from any builder) when the user wants to see, test, or interact with their app on a simulator, or says 'show me a screenshot', 'tap', 'run the UI test', 'record a video', 'read the logs', 'connect localhost', 'reach my local server from the simulator', 'route all traffic through my proxy', 'trust my CA', 'mock the camera', 'paste into the app', 'change the language', 'simulate Face ID', or 'launch on simulator'. To build the app first, use limrun-xcode-bazel (Bazel workspaces) or limrun-xcode (xcodebuild projects)."
-zh_displayName: "Limrun iOS 模拟器"
-category: "移动端开发"
-en_category: "Mobile Dev"
+description: "Drive an app on a Limrun cloud iOS simulator: launch, tap, type, read the accessibility tree, screenshot, record video, read app logs and syslog, check CPU and memory, reach local servers or a private tunnel, route traffic through a proxy and trust its CA, block domains, mock the camera, set the clipboard and user defaults, post notifications, grant permissions without prompts, wipe the keychain, save simulator state, rotate, and run timed action chains. Use after any build when the user wants to see, test, or interact with their app on a simulator, or says 'launch on simulator', 'show me a screenshot', 'tap', 'run the UI test', 'record a video', 'read the logs', 'how much memory does it use', 'reach my local server from the simulator', 'route traffic through my proxy', 'mock the camera', 'grant camera access', 'simulate Face ID', 'change the language', or 'rotate to landscape'. To build the app first, use limrun-bazel (Bazel workspaces) or limrun-xcode (xcodebuild projects)."
 user-invocable: true
 effort: high
 ---
@@ -19,6 +15,11 @@ concerns in those skills; this one is about driving the running simulator.
 
 Never use local Xcode, local simulators, or local macOS tools.
 
+To disconnect the simulator from its build sandbox and stop automatic installation, run
+`lim xcode detach-simulator --id <xcode-instance-id>`. Both instances,
+installed apps, and retained builds remain available. Repeated detach requests succeed.
+
+
 ## Auth and CLI
 
 Install if needed: `npm install --global lim`. Auth is `lim login` or
@@ -26,15 +27,86 @@ Install if needed: `npm install --global lim`. Auth is `lim login` or
 the commands in this skill are verified, but if a flag errors or you need one
 not shown here, check `lim ios <subcommand> --help` instead of guessing.
 
+Element commands live under `lim ios ax`: `tree`, `focused`, `tap`,
+`set-value`, `increment`, `decrement`, `action`, `custom-action`,
+`scroll-page` and `wait-for`. If `lim ios ax` is unknown, run `npm install --global lim@latest`.
+The old names `element-tree`, `focused-element`, `tap-element` and `set-text`
+still work.
+
+## Automation output
+
+Use `--json` on commands that advertise it. Finite commands emit one JSON value;
+streams and watch modes emit newline-delimited JSON. Diagnostics go to stderr.
+Check the process exit status even when stdout contains JSON. Preserve response
+field names and types, and tolerate additional fields. See the
+[CLI JSON contract](https://github.com/limrun-inc/typescript-sdk/blob/main/packages/cli/JSON_OUTPUT.md).
+Device action results include `ok`, the resolved `instanceId`, and action details,
+such as `x`/`y` for taps and app identifiers for launch/terminate. Text entry
+reports `textLength` without echoing input. Optional selectors and display
+overrides appear when supplied.
+
+## Report Limrun problems
+
+When a `lim` command or Limrun tool fails, lacks what the task needs, or gets in
+the way, report it, then continue the task. Use `lim agent-feedback` or the MCP
+`submit-feedback` tool; they send the same report. Skip it when the task went fine
+or the problem is in the user's own app or code.
+
+```bash
+lim agent-feedback "What you tried, including commands and errors, and what went wrong." \
+  --task "What the user asked for" --kind broken --impact blocked
+```
+
+`--kind` is `missing`, `broken`, `confusing` or `idea`. `--impact` is `blocked`,
+`worked_around` or `friction`.
+
+## More procedures
+
+Read the matching file when the task needs it:
+
+- [Network and traffic](references/network.md): Reach local or private services, proxy or block traffic, and trust a CA certificate.
+- [Device state](references/device-state.md): App container files, camera, clipboard, user defaults, Darwin notifications, privacy permissions, keychain, keeping state between simulators, orientation and hardware keys.
+- [Debugging](references/debugging.md): App performance, call stack samples, memory reports, and LLDB.
+- [iPhone Duo](references/iphone-duo.md): Fold an iPhone Duo and check layouts on its screens.
+- [Preview URL for humans](references/preview-url.md): Upload the app and give the user a link to try it in the browser, with model, environment variables and a deep link preset.
+
 ## Choose the device model and iOS version
 
-`lim ios create` takes `--model iphone|iphone-duo|ipad|watch` (default
-`iphone`) and `--os-version 26|27`. iPhone and iPad run both versions, iPhone
-Duo runs 27, and Apple Watch runs 26; the default is 26, or 27 on iPhone Duo.
+`lim ios create` takes `--model iphone|iphone-se|iphone-17e|iphone-16-pro-max|iphone-duo|ipad|ipad-pro-13|watch`
+(default `iphone`, an iPhone 16 Pro) and `--os-version 17|18|26|27`. For smaller
+screens, `iphone-se` is an iPhone SE (3rd generation) and `iphone-17e` an
+iPhone 17e. For iOS 27 App Store screenshots, use `iphone-16-pro-max` for
+6.9 inches or `ipad-pro-13` for 13 inches. Both run only iOS 27. The default
+iPhone runs all four versions, as an iPhone 15 Pro on 17; iPad runs 26 and 27; iPhone SE,
+iPhone 17e and iPhone Duo run 27; Apple Watch runs 26. The default is 26, or 27
+on the models that run only 27.
 
 ```bash
 lim ios create --model ipad --os-version 27
 ```
+
+## Choose a proxy at creation
+
+Use `lim ios create --proxy managed` for a residential exit when the
+organization has access. Add `--proxy-country DE` only for a managed exit
+when the user requests Germany. Omit the country for a nearby exit.
+A saved proxy named `managed` takes precedence. In that case use
+`--residential-proxy` for Limrun's exit.
+
+For the user's provider, choose a name from `lim proxy list` and pass
+`--proxy NAME`. The saved domains determine which sites use the proxy.
+Choose either a proxy or a private tunnel for an instance.
+
+Managed and saved `--all-traffic` proxies cover HTTP and HTTPS from
+Safari and apps that follow the system proxy. Raw sockets and UDP can
+leave directly. Don't use `lim ios proxy set` or `clear` on this simulator.
+
+The proxy choice stays fixed for the instance. For per-instance sessions,
+use `{instance}` in the session part of the username secret if the provider
+supports it. If create returns `ProxyFailed`, read `error.message` in
+`--json` output or run `lim ios get ID` if you have an ID. Check the
+saved credentials and whether the provider allows `CONNECT limrun.com:443`.
+Never print secret values or silently retry without the requested proxy.
 
 ## Installing an app bundle
 
@@ -44,6 +116,11 @@ file or `.app` folder to the simulator. The main requirement is that it must be
 built for simulator.
 
 ### Build and install
+
+Prefer attaching the simulator to its build sandbox for repeated builds. After
+the first transfer, rebuilds skip unchanged files and send binary patches when
+smaller. Small rebuilds can be much faster than uploading the full app to Asset
+Storage and downloading it to the simulator each time.
 
 A build skill usually attaches the simulator for you (`lim xcode rbe --ios`, or
 `lim xcode build .` then attach). Check what's already there:
@@ -60,15 +137,12 @@ don't need to rebuild:
 lim ios create --attach
 ```
 
-If the create (or `lim xcode rbe --ios`) output includes a signed stream URL,
-share it with the user as a Markdown link, like
-`[Live simulator](<signed-stream-url>)`. If you have a browser the user can see,
-open the URL there and tell them. Otherwise pass `--no-open` to `create`: it
-skips opening the URL locally and still prints it for sharing.
-
-`lim xcode get` prints a Limrun console URL instead. It opens the same live
-view but requires a console login, so prefer the signed stream URL for sharing.
-If the console URL is all you have, share it and mention it needs login.
+Share the Console URL from create output as a Markdown link, such as
+`[Live simulator](<console-url>)`, and mention that it requires sign-in.
+Creation opens the Console URL by default. Use `--no-open` when you have no
+browser to show the user. With `--json`, creation returns `consoleUrl` without
+opening a browser. Signed stream URLs are omitted, but `status.token` and
+`status.streamToken` are not, so keep the JSON out of logs and messages.
 
 Signed links open the shared device workspace without login. Full instance tokens
 show Inspect, Connect, and the logs, events, and network inspector. Stream-only
@@ -83,9 +157,8 @@ Create a new simulator:
 lim ios create
 ```
 
-Share the signed stream URL with the user as a Markdown link, like
-`[Live simulator](<signed-stream-url>)`. If you have a browser the user can see,
-open the URL there and tell them.
+Share the Console URL as `[Live simulator](<console-url>)` and mention that
+it requires sign-in.
 
 You can then run the following command to upload a bundle from local:
 
@@ -96,53 +169,18 @@ lim ios sync <path to .ipa file or .app folder>
 You can run the same command every time you need to install a new version of the
 bundle. It will patch with the difference and reload it in the simulator.
 
-## Fold an iPhone Duo
+Run `lim ios install ./MyApp.app.zip --json` for the final result on stdout.
+Local installs show progress automatically in an interactive terminal.
+In scripts, CI or JSON mode, add `--progress` to follow updates on stderr.
+`--quiet` suppresses progress. At 100%, storage has accepted the upload.
+Wait for exit code 0 before launching the app.
 
-Create a Duo instance in a region that offers it:
+### Install by asset name
 
-```bash
-lim ios create --model iphone-duo
-lim ios fold --json --id <instance-ID>
-lim ios fold 90 --orientation landscape-left --id <instance-ID>
-lim ios fold 90 --id <instance-ID>
-lim ios fold 180 --id <instance-ID>
-lim ios screenshot ./inner.png --display inner --id <instance-ID>
-lim ios tap 300 200 --display inner --id <instance-ID>
-```
-
-The hinge accepts fractional angles from **0° (closed)** to **180° (flat)**.
-Omit the angle to read fold state. `--orientation` accepts `portrait`, `pud`
-(portrait upside down), `landscape-left`, or `landscape-right`; it can change
-independently of the hinge angle.
-This changes the native simulator hinge, so apps receive Apple's hinge and
-layout updates. The browser stream starts in 2D and offers a lazy-loaded 3D
-frame. Both modes provide hinge and rotation controls, with touch input on the
-cover and inner display. The frame's
-Sleep/Wake and volume buttons accept clicks and holds even when position is locked.
-For automation, pair `buttonDown` and `buttonUp` actions with `button` set to
-`side`, `volumeUp`, or `volumeDown` in `client.performActions`.
-
-With an already connected TypeScript device client:
-
-```ts
-const fold = await client.getFoldState(); // null on an ordinary simulator
-await client.setHingeAngle(110);
-await client.setDuoOrientation('landscape-left');
-const inner = await client.screenshotDisplay('inner');
-await client.tapDisplay('inner', inner.width / 2, inner.height / 2);
-```
-
-`setDuoOrientation` accepts `portrait`, `landscape-left`, `landscape-right`,
-and `pud` (upside down). Display screenshots are upright and report dimensions
-in points; `tapDisplay` uses those coordinates. Use `outer` for the cover or
-`inner` for the unfolding display. A display that iOS has turned off returns a
-black image.
-
-Use these display-specific methods for Duo automation. Existing screenshot,
-recording, and accessibility commands do not automatically follow the inner
-display. The 3D viewer supports single-finger touch and drag. Rotating the view
-changes the camera; **Rotate device** changes native orientation. **Laptop view**
-sets the hinge and orientation; it does not enable Apple's separate Table Mode.
+Run `lim ios install --asset-name releases/app.zip`. The CLI adds missing
+read permission for the named asset to the simulator role and keeps existing
+permissions. Catalog assets under `appstore/` require an explicit `asset:*:read`
+grant. Use a local archive or a trusted download URL if that grant is too broad.
 
 ## Targeting the right instance
 
@@ -157,141 +195,21 @@ The reliable recipe when that happens:
 
 ```bash
 lim xcode get                          # shows the attached simulator's ID
-lim ios element-tree --id <that-id>    # pass --id to EVERY lim ios command
+lim ios ax tree --id <that-id>         # pass --id to EVERY lim ios command
 ```
 
 `lim xcode get` is the dependable source for the attached simulator's ID
 (`lim ios list` also works). Once you have it, pass `--id <ios-instance-id>` to
 all `lim ios` calls for the rest of the session (screenshot, tap, type,
-element-tree, record). Alternatively, `git init` the project so the workspace
+ax tree, record). Alternatively, `git init` the project so the workspace
 resolves on its own. When controlling multiple instances, always pass `--id`.
 
-## Reaching services on the local machine
+## Accessing HTTP servers inside the simulator
 
-Destination tunnels let an iPhone simulator app keep calling its normal
-destinations while the CLI dials them from the machine running `lim`. Select
-exact `localhost:port` or literal `IP:port` destinations, or domains that only
-your machine or VPN can reach:
-
-```bash
-lim ios tunnel \
-  --id <ios-instance-id> \
-  --selector localhost:3000 \
-  --selector localhost:8081 \
-  --selector "*.staging.example" \
-  --detach
-```
-
-Use the app's normal URLs, such as `http://localhost:3000`. Declaring
-`localhost:3000` also captures loopback forms such as `127.0.0.1:3000` and
-`[::1]:3000`, plus `[::ffff:127.0.0.1]:3000`. Domain selectors (exact
-`api.corp.example` or label-bound wildcard `"*.staging.example"`) are
-intercepted on the simulator and dialed from your machine whether or not the
-name resolves on public DNS, so your DNS and VPN apply. Apps that resolve DNS
-themselves over HTTPS bypass domain interception.
-A tunnel carries TCP only: up to ten exact selectors and 64 domain selectors,
-ports 1-65535 except 53; CIDRs and UDP are not supported. Start the tunnel
-before launching the app or opening the page: connections opened earlier keep
-their original route, so relaunch the app if it connected first.
-
-One instance accepts one active destination tunnel, and its selector set is
-immutable. To add or remove a destination, stop the tunnel and start it again
-with the complete selector list:
-
-```bash
-lim ios tunnel status --id <ios-instance-id> --json
-lim ios tunnel stop --id <ios-instance-id>
-```
-
-If the simulator attempts a route while its local service is stopped, the
-tunnel remains active and reports `connection_refused`; restart the service
-without recreating the simulator or tunnel.
-
-### Inspect HTTP traffic, capture HAR, persist a network log
-
-Inspection is on by default: every HTTP and HTTPS request through the tunnel
-is decoded, printed as one summary line per request (in the tunnel log file
-when detached), and shown live in the console's network panel.
-
-```bash
-lim ios tunnel --selector "*.api.example" --har ./traffic.har --detach   # write HAR 1.2 with bodies
-lim ios tunnel --selector "*.api.example" --persist --detach             # network log survives the instance
-```
-
-`--persist` uploads a body-inclusive network log as a session artifact when
-the tunnel stops or the instance terminates; it appears on the instance's
-session page in the console with a HAR download (default lifetime 3 days,
-`--ttl <seconds>` up to 30 days). HTTPS is decoded with a simulator-trusted
-CA, so **apps with certificate pinning fail through inspected selectors**:
-leave the pinned host out of the selectors or pass `--no-inspect` to keep TLS
-end to end (no summaries, HAR, or persistence).
-
-## Reaching services in a private network through a private tunnel
-
-An organization can run a private tunnel: a connector inside its network,
-created by an admin with `lim tunnel create` or in the console (Network) and
-run with `lim tunnel run`, that serves every instance naming it. When the user names one, pass it at
-create time instead of starting a tunnel yourself:
-
-```bash
-lim ios create --tunnel <tunnel-name>
-```
-
-The app reaches the tunnel's selectors, such as `localhost:3000` or
-`*.internal.example`, at those addresses. They resolve on the connector's
-machine, not on yours. The tunnel takes the instance's one destination
-tunnel, so do not start or stop `lim ios tunnel` on it.
-
-Creation checks the tunnel and fails when it is not usable:
-
-- `tunnel <name> does not exist`: the name is wrong or the tunnel was not
-  created. Ask the user for the right name.
-- `tunnel <name> is offline`: no connector is running. Ask the user to
-  start it.
-- `did not attach within 30s`: the connector cannot attach the instance.
-  Ask the user to check the connector's output.
-
-Retrying the create in a loop does not help in any of these cases.
-
-The tunnel's token belongs on the connector's machine. Never ask the user to
-paste it into the conversation.
-
-## Send all device traffic through a proxy
-
-Tunnels carry only declared destinations; there is no catch-all selector. When
-the user wants all traffic, Safari included, to leave through their proxy (for
-example a recording proxy), point the simulator's system proxy at a proxy the
-tunnel reaches. Tunnel inspection passes requests meant for the proxy through as
-sent.
-
-```bash
-lim ios tunnel --selector localhost:3128 --detach --id <ios-instance-id>
-lim ios proxy set localhost:3128 --id <ios-instance-id>
-# later, before stopping the tunnel:
-lim ios proxy clear --id <ios-instance-id>
-```
-
-With a private tunnel whose selector is the proxy, only `lim ios proxy set` is
-needed. A proxy elsewhere in the user's network works the same way:
-`--selector proxy.example.internal` and `lim ios proxy set
-proxy.example.internal:3128`. Requests to `localhost` stay direct. New
-connections use the proxy at once; apps keep connections they opened before
-until relaunched. `lim ios proxy clear` restores the previous settings.
-
-## Trust a CA certificate
-
-Add a PEM CA certificate to the simulator's trusted roots, for example the CA
-of the user's recording proxy, so the proxy can read HTTPS traffic:
-
-```bash
-lim ios ca add ./proxy-ca.pem --id <ios-instance-id>
-```
-
-Safari and apps trust it on their next connection, with no restart, for the
-life of the instance. Only one CA certificate per file; leaf certificates are
-rejected. Apps that pin certificates, and the simulator's Apple services,
-still reject it. To look at the app's traffic without a proxy of the user's
-own, use tunnel inspection (above) instead.
+To connect a local tool to an HTTP server running inside the simulator, use
+`lim ios forward <local-port>:<remote-port>` and keep it running. The tool connects to `http://127.0.0.1:<local-port>`; the CLI handles
+Limrun authentication. See [port forwarding](https://docs.limrun.com/ios/run-simulator#access-a-server-inside-the-simulator)
+for server requirements and examples.
 
 ## Launching the app
 
@@ -307,6 +225,18 @@ lim ios terminate-app <bundle-id>                         # stop it, e.g. to res
 ```
 
 If you don't know the bundle ID, run `lim ios list-apps`.
+The PID column identifies apps running at query time. `lim ios list-apps --json`
+and TypeScript `listApps()` include `pid` only for running apps, including
+background apps. A PID does not indicate that the app is responsive.
+
+To find when an app was installed, read `installedAt` from `lim ios list-apps --json`
+or TypeScript `listApps()`. It is the current build's install time in epoch
+milliseconds; installing an update or restoring a snapshot resets it. System apps
+have none, and it is absent when the simulator recorded no install time.
+
+```bash
+lim ios list-apps --json | jq '.[] | select(.installType == "user") | {bundleId, installedAt}'
+```
 
 `--env KEY=VALUE` is repeatable and restarts the app so the variables take effect.
 An explicit `--mode ForegroundIfRunning` with variables is rejected. Use `KEY=`
@@ -344,8 +274,10 @@ relaunches, until `stop()`.
 
 ## App logs
 
-Log commands print recent lines and exit. Pass `--follow` only to keep
-streaming until interrupted.
+App logs cover an installed app however it was opened, including a tap or
+`lim ios open-url`, so there is no need to relaunch it to read them. Log
+commands print recent lines and exit. Pass `--follow` only to keep streaming
+until interrupted.
 
 ```bash
 lim ios launch-app <bundle-id> --detach   # launch and return, no log stream
@@ -355,6 +287,11 @@ lim ios app-log <bundle-id> --follow      # stream until interrupted
 lim ios syslog                            # up to 100 captured syslog lines, then exit
 lim ios syslog --follow                   # stream simulator syslog
 ```
+
+If an app dies at launch and its logs show nothing, launch it with
+`lim ios launch-app <bundle-id>`. When the app ends before its code runs, for
+example because dyld cannot load one of its frameworks, that launch prints
+dyld's reason. An app opened by a tap or `lim ios open-url` cannot report it.
 
 Syslog snapshots read the buffer filled by the current or an earlier syslog
 stream. An empty buffer returns no lines. Snapshot reads need a runtime with
@@ -368,21 +305,24 @@ changed, plus a quick smoke test of core flows. Start by reading the element
 tree to see what's on screen before acting:
 
 ```bash
-lim ios element-tree
+lim ios ax tree
 ```
 
 ## Interacting with the app
+
+Tap and scroll in the app’s interface orientation. Use coordinates from the
+element tree directly, including when the app requests landscape orientation.
 
 Prefer tapping by accessibility id, then by label, then coordinates as a last
 resort:
 
 ```bash
-lim ios tap-element --ax-unique-id startButton
-lim ios tap-element --ax-label "Save"
+lim ios ax tap --ax-unique-id startButton
+lim ios ax tap --ax-label "Save"
 lim ios tap 201 450
 ```
 
-`tap-element` taps with a real synthesized touch. Elements the accessibility
+`ax tap` taps with a real synthesized touch. Elements the accessibility
 tree can see are scrolled into view automatically. A selector that matches
 nothing in the tree fails in about a second; iOS creates list rows lazily, so
 a below-the-fold row often isn't in the tree at all. For those, pass
@@ -394,13 +334,13 @@ scrolling, works on elements without a usable frame).
 **Toolbar / nav-bar items usually can't be tapped by id.** SwiftUI collapses
 toolbar children into a single nav-bar group, and those items report
 `AXUniqueId: null` even when you set `.accessibilityIdentifier(...)` (regular
-content `Button`s do expose it). So `tap-element --ax-unique-id` finds nothing
+content `Button`s do expose it). So `ax tap --ax-unique-id` finds nothing
 for a nav-bar button. Set an `.accessibilityLabel` / `.accessibilityIdentifier`
 anyway for documentation, but to actually tap it, read its `AXFrame` from the
 element tree and tap the center by coordinate:
 
 ```bash
-lim ios element-tree --id <id> | grep -i -A6 -B2 moon   # find the item's AXFrame
+lim ios ax tree --id <id> | grep -i -A6 -B2 moon        # find the item's AXFrame
 lim ios tap <x> <y> --id <id>                           # tap the frame's center
 ```
 
@@ -415,11 +355,13 @@ lim ios press-key @            # shifted symbols work directly
 
 `type` presses real keys, so text delegates fire and the field's own keyboard
 behavior applies (a default text field autocapitalizes the first letter, for
-example). To set a value verbatim with no keyboard behavior, use `set-text`:
+example). To set a value verbatim with no keyboard behavior, use `ax set-value`.
+It may not fire SwiftUI or React Native state updates (see Gotchas), so prefer
+`type` for fields that drive other UI:
 
 ```bash
-lim ios set-text "P@ssw0rd!" --focused                 # into the focused field
-lim ios set-text "hello" --ax-unique-id emailField     # by selector
+lim ios ax set-value "P@ssw0rd!" --focused              # into the focused field
+lim ios ax set-value "hello" --ax-unique-id emailField  # by selector
 ```
 
 For scrolling and drags:
@@ -430,11 +372,30 @@ lim ios scroll down --amount 300 --coordinate 200,400  # from a specific point
 lim ios swipe --from 200,600 --to 200,200              # explicit drag; --duration 800 for a slower, precise one
 ```
 
-After every interaction, re-run `element-tree` to confirm the UI transitioned.
-No sleep is needed between a tap and `element-tree`; the tap blocks until done.
+Accessibility actions act on an element by the same selector flags, without a
+touch:
 
 ```bash
-lim ios element-tree
+lim ios ax action cancel --ax-label "Edit Profile"     # escape: dismisses a sheet or modal, or goes back
+lim ios ax action scrollToVisible --ax-label "Terms"   # also press, increment, decrement
+lim ios ax increment --type Slider                     # also decrement
+lim ios ax tap --ax-unique-id qty-Increment            # a SwiftUI Stepper is two buttons: <id>-Increment and <id>-Decrement
+lim ios ax custom-action Delete --ax-label "Invoice 42"
+lim ios ax scroll-page down --type Table               # one page: up, down, left or right
+lim ios ax wait-for --ax-label "Saved" --timeout 20    # --gone waits until nothing matches
+```
+
+`custom-action` takes a name from the element's `custom_actions` in the tree,
+such as a list row's swipe actions (`Delete`, `Archive`), so no swipe is
+needed. An action the element doesn't support fails with `action_failed`;
+`wait-for` fails with `timeout` (default 10 s, max 60 s). Use `wait-for`
+instead of `sleep` after a tap that loads or navigates.
+
+After every interaction, re-run `ax tree` to confirm the UI transitioned.
+No sleep is needed between a tap and `ax tree`; the tap blocks until done.
+
+```bash
+lim ios ax tree
 ```
 
 Chain multiple actions with precise timing via `perform`:
@@ -471,132 +432,6 @@ lim ios record stop -o /tmp/recording.mp4
 
 For UI changes, include a demo video in the pull request so the user can see it.
 
-## App container files
-
-List an app's data container before pulling a file so you use the exact path the
-app created. Keep the same `--bundle-id` and `--container-type` flags for list,
-pull, push, and delete:
-
-```bash
-lim ios ls Documents --bundle-id com.example.app --container-type data
-lim ios pull-file Documents/recording.mov ./recording.mov \
-  --bundle-id com.example.app --container-type data
-lim ios push-file ./fixture.json Documents/fixture.json \
-  --bundle-id com.example.app --container-type data
-lim ios delete-file Documents/fixture.json \
-  --bundle-id com.example.app --container-type data
-```
-
-`lim ios ls` defaults to the staging-folder root. With `--bundle-id`, it
-defaults to the app bundle (`--container-type app`); use `data` for the app's
-writable `Documents`, `Library`, and `tmp` directories. Paths in `ls` output are
-relative to the selected root and can be copied directly into the other file
-commands.
-
-## Simulate the camera with a video
-
-For camera-driven flows (QR-code scanning, document capture, video calls),
-play a local video file as the simulator's camera. The app sees the frames
-through its normal capture pipeline:
-
-```bash
-lim ios camera play ./fixtures/qr-scan.mp4            # loops by default
-lim ios camera play ./fixtures/intro.mp4 --no-loop    # play once, freeze on last frame
-lim ios camera clear                                  # restore the default camera
-```
-
-Any AVFoundation-decodable file works (H.264/HEVC in `.mp4`/`.mov`). Use
-`--no-loop` when the app must observe the end of the clip exactly once (the
-feed freezes on the last frame rather than stalling).
-
-## Clipboard
-
-Set or read the simulator clipboard. Apps paste it like text copied inside the
-simulator, so the edit menu's Paste shows no permission prompt. For example, to
-paste a one-time code into a login form:
-
-```bash
-lim ios clipboard set "123456"                  # or pipe it: echo 123456 | lim ios clipboard set
-lim ios clipboard get
-```
-
-`lim ios simctl -- pbcopy booted` and `pbpaste booted` do the same.
-
-## User defaults
-
-Read, write, or delete the simulator's user defaults with its `defaults` tool.
-Pass the arguments after `--`. Apps read defaults at launch, so relaunch the app
-under test after a change. For example, to switch the device language and
-region without UI automation:
-
-```bash
-lim ios defaults -- write -g AppleLanguages -array fr-FR
-lim ios defaults -- write -g AppleLocale -string fr_FR
-lim ios defaults -- read -g AppleLanguages
-```
-
-`lim ios simctl -- spawn booted defaults ...` does the same. Only `read`,
-`write`, and `delete` are available.
-
-## Darwin notifications
-
-Post a notification, or set and read a notification's state, inside the
-simulator with its `notifyutil` tool:
-
-```bash
-lim ios notify post <name>
-lim ios notify set <name> <state>
-lim ios notify get <name>
-```
-
-For example, the simulator drives Face ID through these notifications. Enroll
-once, then answer each Face ID prompt with a match or a non-match (Touch ID
-devices use `fingerTouch` in place of `pearl`):
-
-```bash
-lim ios notify set com.apple.BiometricKit.enrollmentChanged 1
-lim ios notify post com.apple.BiometricKit.enrollmentChanged
-lim ios notify post com.apple.BiometricKit_Sim.pearl.match      # the next scan succeeds
-lim ios notify post com.apple.BiometricKit_Sim.pearl.nomatch    # the next scan fails
-```
-
-`lim ios simctl -- spawn booted notifyutil -p|-s|-g ...` does the same.
-
-## Preview URL for humans
-
-Upload the `.ipa` file directly or targz archive of the `.app` folder
-to Limrun Asset Storage and return a preview URL for the user to open it and
-test the app manually in the browser.
-
-Here is how to upload it:
-```bash
-export ASSET_NAME=myapp.tar.gz # can be any name
-lim asset push ${ASSET_NAME}
-
-echo "https://console.limrun.com/preview?asset=${ASSET_NAME}&platform=ios"
-```
-
-Once the command finishes, you can give the following URL to the user to
-click to open a simulator stream while the console installs this bundle.
-
-```
-https://console.limrun.com/preview?asset=${ASSET_NAME}&platform=ios
-```
-
-For nonsecret iOS app configuration, append repeatable URL-encoded `env=KEY=VALUE`
-parameters, for example `&env=FEATURE_FLAG%3D1&env=API_URL%3Dhttps%3A%2F%2Fapi.example.com`.
-Use `URLSearchParams.append("env", "KEY=VALUE")` when constructing links. The app
-receives these variables on its first launch. Values are visible in the link
-and browser history.
-
-Add `openUrl` to open a URL or app deep link after launch, for example
-`&openUrl=myapp%3A%2F%2Fcheckout`. Use `URLSearchParams.set("openUrl", url)` to
-encode the full URL and its query string. This works with or without `env`;
-the stream stays visible while the app installs, launches, and opens the URL.
-An `Installing <asset name>` overlay shows installation progress and disappears
-when the preview is ready.
-
-
 ## Cleanup
 
 When the work is completed, you can delete the iOS simulator.
@@ -609,20 +444,56 @@ lim ios delete
 
 - **Instance resolution can miss in a non-git dir.** See "Targeting the right
   instance" above; pass `--id` when in doubt.
-- **`element-tree` can be large.** Pipe through `grep` / `jq` to extract what you
+- **`ax tree` can be large.** Pipe through `grep` / `jq` to extract what you
   need rather than dumping the whole tree into context.
-- **`type` / `perform typeText` may not drive SwiftUI (or React Native) state.**
-  Automated text injection sets the field's value through accessibility, which
-  does **not** always fire a SwiftUI `@Binding` / `onChange` the way a real
-  keystroke does. Symptom: the text appears in the field (and in `element-tree`),
-  but reactive UI tied to it doesn't update (a send button stays disabled, a
-  character counter doesn't move) and submit handlers see empty state. A real
-  keyboard on the live stream works. When automating, drive submit through a
-  tappable control (a button, a suggestion chip) rather than relying on text
-  bound to reactive state, or have the app expose a test affordance.
+- **`ax set-value` may not drive SwiftUI (or React Native) state.** The new
+  value shows in `ax tree`, but bound UI doesn't update (a total doesn't
+  change). Use `type` for text and `ax increment` / `ax decrement` for sliders.
+- **The simulator's region may not match yours.** Numbers and currency follow
+  the simulator's locale, so a total can read `US$ 33,80` instead of
+  `$33.80`. Compare the digits, not the formatting.
 - **Toolbar / nav-bar items aren't tappable by id.** See "Interacting with the
-  app" above: read the `AXFrame` from `element-tree` and tap by coordinate.
+  app" above: read the `AXFrame` from `ax tree` and tap by coordinate.
 - **Bundle ID discovery.** If you don't know the bundle ID, run
   `lim ios list-apps` after a successful install.
 - **Build errors are the build skill's job.** If the app isn't installing, the
   failure is upstream; go back to `limrun-bazel` / `limrun-xcode`.
+
+## Use a stored credential
+
+Bind a secret by name to a single app launch. Use `set` to reuse the binding
+on this instance and `--unset` to remove it.
+
+```bash
+lim ios launch-app com.example.app --env-from-secret API_TOKEN=testing/api-token
+lim ios set env-from-secret API_TOKEN=testing/api-token
+lim ios set env-from-secret --unset API_TOKEN
+```
+
+The workload needs read permission on the secret. The CLI delegates it when
+authorized. With CLI 0.78.2 or later, create a new secret from a file with
+`lim secret create testing/api-token --file ./token`. If the name already
+exists, the CLI leaves its value unchanged. Avoid printing the environment.
+
+## Persisted session captures
+
+Captures can be persisted to Limrun storage so they survive instance
+termination (default 3-day TTL, `--persist-ttl` up to 30 days). Start them at
+create time, or persist an ad-hoc recording with `record start --persist`:
+
+```bash
+lim ios create --record --app-logs com.example.app --events --persist-ttl 24h
+lim ios record start --persist --persist-ttl 24h
+```
+
+`--record` persists the full session video, `--app-logs <bundleId>` a
+timestamped JSONL log of that app, and `--events` a JSONL log of coalesced
+user actions (taps, drags, commands). Captures run until stopped or the
+instance terminates. List them any time, even after termination; `--json`
+includes a short-lived `downloadUrl` per entry:
+
+```bash
+lim ios recordings --id <instance-ID> --json
+lim ios app-logs --id <instance-ID> --json
+lim ios events --id <instance-ID> --json
+```

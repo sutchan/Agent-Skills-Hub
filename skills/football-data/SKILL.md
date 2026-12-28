@@ -1,15 +1,10 @@
 ---
 name: football-data
-description: |-
-  覆盖全球主要足球联赛的数据——积分榜、赛程、比赛统计、预期进球（xG）、转会、球员档案、历史交锋、球队实力（Elo）与比赛预测。零配置、无需 API Key。涵盖英超、西甲、德甲、意甲、法甲、美职联、欧冠、世界杯、英冠、荷甲、葡超、巴甲、俄超、苏超/比甲/土超顶级联赛、欧洲杯等（调用 get_competitions 获取实时列表）。
-en_description: |-
+description: |
   Football (soccer) data — standings, schedules, match stats, xG, transfers, player profiles, head-to-head, Elo, and forecasts. No API keys. Covers Premier League, La Liga, Bundesliga, Serie A, Ligue 1, MLS, Champions League, World Cup, and more (see get_competitions).
 
   Use when: user asks about soccer standings, fixtures, match stats, xG, lineups, transfers, player values or profiles, injuries, head-to-head, Elo ratings, or match forecasts.
-  Don't use when: user asks about American football/NFL (use nfl-data), college football (cfb-data), NBA (nba-data), WNBA (wnba-data), college basketball (cbb-data), NHL (nhl-data), MLB (mlb-data), tennis (tennis-data), golf (golf-data), cricket (cricket-data), Formula 1 (fastf1), or betting odds (polymarket or kalshi). Don't use for live/real-time scores — data updates post-match. get_season_leaders and get_missing_players are Premier League only (empty elsewhere); get_event_xg is top-5 leagues only (EPL, La Liga, Bundesliga, Serie A, Ligue 1).
-zh_displayName: "足球数据"
-category: "数据分析与可视化"
-en_category: "Data Analysis & Visualization"
+  Don't use when: user asks about American football/NFL (use nfl-data), college football (cfb-data), NBA (nba-data), WNBA (wnba-data), college basketball (cbb-data), NHL (nhl-data), MLB (mlb-data), tennis (tennis-data), golf (golf-data), cricket (cricket-data), Formula 1 (fastf1), or betting odds (polymarket or kalshi). Don't use for live/real-time scores — data updates post-match. get_missing_players is Premier League only; get_season_leaders covers all leagues and past seasons; get_event_xg is top-5 leagues only (EPL, La Liga, Bundesliga, Serie A, Ligue 1).
 license: MIT
 metadata:
   author: machina-sports
@@ -61,7 +56,7 @@ CRITICAL: Before calling any data endpoint, verify:
 - Team ID is resolved via `search_team(query="...")` and passed as the numeric `team_id`. For `get_head_to_head`, `get_team_strength`, and `get_match_forecast`, always pass IDs — ambiguous names (e.g. two "Paris" clubs) can resolve to the wrong team.
 - The endpoint actually covers the league in question — see the **Coverage & Source Map** below. Coverage is uneven across sources; an uncovered call returns an empty payload with a `message`, not data.
 - `get_event_xg` and `get_event_players_statistics` (with xG) are only called for top-5 leagues (EPL, La Liga, Bundesliga, Serie A, Ligue 1).
-- `get_season_leaders` and `get_missing_players` are only called for Premier League seasons (season_id must start with `premier-league-`).
+- `get_missing_players` is only called for Premier League seasons (season_id must start with `premier-league-`). `get_season_leaders` works for any league and past seasons.
 
 ## Choosing the Season
 
@@ -80,23 +75,26 @@ This skill stitches several free sources together. **Coverage is not uniform** �
 |---|---|---|
 | standings, schedules, teams, event summary/lineups/stats/timeline | ESPN | **All leagues** (broadest — the backbone) |
 | `get_event_xg`, `get_event_players_statistics` (xG fields) | Understat | **Top 5 only** (EPL, La Liga, Bundesliga, Serie A, Ligue 1). *Not RFPL — Understat dropped it. No Serie B or Championship either.* |
-| `get_season_leaders`, `get_missing_players` | FPL | **Premier League only** |
+| `get_season_leaders` | FPL (Premier League season in progress), ESPN (everything else) | Every league with ESPN coverage, past seasons included |
+| `get_missing_players` | FPL | **Premier League only** |
 | `get_player_profile`, `get_season_transfers` (market value) | Transfermarkt | Any player with a `tm_player_id` |
-| `get_head_to_head` | football-data.co.uk | **12 European domestic leagues** (EPL, Championship, La Liga, Serie A, Serie B, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Scottish, Belgian, Turkish). Same-division meetings only. |
-| `get_team_strength` | ClubElo, falling back to local Elo | **European clubs** (incl. Russia). Falls back to ratings computed from football-data.co.uk when ClubElo is down. |
-| `get_match_forecast` | ClubElo | **European clubs** (incl. Russia). No fallback — needs ClubElo's fixture feed. |
+| `get_head_to_head` | football-data.co.uk | **12 European domestic leagues** (EPL, Championship, La Liga, Serie A, Serie B, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Scottish, Belgian, Turkish) **+ Liga MX** (2012+). Same-division meetings only. |
+| `get_team_strength` | ClubElo, falling back to local Elo | **European clubs** (incl. Russia). Falls back to ratings computed from football-data.co.uk when ClubElo is down. **Liga MX**: always local Elo (`source: "local-elo"`), since ClubElo has no Mexican data. |
+| `get_match_forecast` | ClubElo | **European clubs** (incl. Russia). No fallback — needs ClubElo's fixture feed. For Liga MX use `get_team_strength(home, away)` → `outcome_probabilities`. |
 
 Rule of thumb: **ESPN answers "what happened" everywhere; the enrichment sources ( Understat/FPL/ClubElo/football-data.co.uk ) add depth only in their coverage zone.** ESPN is always the fixture/score authority — never let an enrichment source override an ESPN score.
 
 ### Gotchas (from live testing)
 - **`get_team_profile` returns the squad.** `data.players[]` carries the current roster with ESPN athlete ids, shirt numbers and ages — use it instead of collecting names match by match.
-- **`get_player_season_stats` takes the same league slug as everything else** (`serie-a-brazil`, not only ESPN's `bra.1`), and its gamelog is the last ~5 matches across competitions, not a season total.
+- **`get_player_season_stats` takes the same league slug as everything else** (`serie-a-brazil`, not only ESPN's `bra.1`), and returns `season_totals` (per competition plus `all_competitions`) and `league_totals` (appearances, starts, minutes, goals, assists for the requested league) — use those for "how many goals this season", not its `matches`, which are only the last ~5 across competitions.
+- **`get_player_game_log` keeps only the named league's matches.** Rows with `empty_stat_line: true` are matches ESPN lists with every stat at 0, usually an unused substitute: don't count them as appearances.
 - **Scored penalties are `penalty_goal` in the timeline.** Count `goal` + `penalty_goal` + `own_goal` when reconciling with the score.
 - **Stoppage time is `added_time`.** A 45+2' event has `minute: 45, added_time: 2` (0 outside stoppage time).
 - **Pass IDs, not ambiguous names.** For H2H/strength/forecast, resolve teams with `search_team` first and pass the numeric `team_id`. Names like "Paris Saint-Germain" can collapse onto the wrong club (Paris FC) during name resolution.
 - **ClubElo off-season gaps**: current-date `get_team_strength` can miss clubs in the summer break (a club's weekly Elo period may not span today). If a well-known club returns unresolved, pass an in-season `date` (e.g. `date="2026-03-01"`).
 - **ClubElo outages**: `get_team_strength` falls back to locally computed Elo and sets `source: "local-elo"`. Check that field before comparing numbers across calls — the local scale is division-local, so a rating means nothing outside its own division and cross-division comparisons are refused. The fallback honours `date` (it rates the division as of that date, and each entry's `as_of` is the last match counted). `get_match_forecast` has no fallback and stays empty.
 - **`get_match_forecast` is short-horizon**: ClubElo only forecasts ~a week ahead — empty between matchdays / off-season. That's expected, not a failure.
+- **Liga MX H2H/Elo** come from football-data.co.uk's all-seasons file (`new/MEX.csv`, 2012+); Apertura and Clausura of one season are one season there (`2026/2027`), turning over in July. Local Elo is a rough second opinion: in a walk-forward test over 1,492 Liga MX matches (2022–2026) it picked 50.8% of results vs 51.7% for closing odds (log-loss 1.022 vs 0.994). Treat odds as the stronger baseline; Elo is useful to spot disagreements.
 - **H2H is same-division only**: two clubs that met in a cup or across tiers won't show; it counts league meetings in the resolved division.
 - **H2H tells "unresolved" apart from "never met"**: football-data.co.uk uses short exonyms/abbreviations ("FC Koln", "M'gladbach", "Sp Lisbon"). Each club in `teams[]` reports `resolved` + `matched_as`; if a club is `resolved: false`, zero meetings means the lookup failed, not that the clubs never played.
 
@@ -107,7 +105,7 @@ Compose sources for richer answers. Run independent calls in parallel.
 - **Match preview** (`X vs Y`): `search_team` ×2 → `get_head_to_head` (recent record) + `get_team_strength(team_id, team_id_2)` (Elo gap / favorite) + `get_match_forecast` (if within ~a week: W/D/L + scoreline). For a top-5 fixture add historical `get_event_xg` context from recent meetings.
 - **Match report** (post-game): `get_event_summary` + `get_event_statistics` + `get_event_timeline`, and for top-5 leagues `get_event_xg` + `get_event_players_statistics`.
 - **Team form + context**: `get_team_schedule` (recent results) + `get_team_strength` (current Elo & rank) + `get_missing_players` (PL only) + per-match `get_event_xg` (top-5).
-- **Rivalry / derby deep dive**: `get_head_to_head` (all-time-ish record + goals) + `get_team_strength` comparison for the current power balance.
+- **Rivalry / derby deep dive**: `get_head_to_head` (league record + goals over the seasons its `note` names, not the all-time record) + `get_team_strength` comparison for the current power balance.
 - **Odds sanity-check**: `get_match_forecast` gives a free model baseline (W/D/L) to compare against the `kalshi` / `polymarket` betting skills.
 
 When a piece of the composition isn't covered (e.g. xG outside the top 5, H2H for MLS), skip it silently and deliver the parts that are covered — don't block the whole answer on one missing source.
@@ -117,13 +115,14 @@ When a piece of the composition isn't covered (e.g. xG outside the top 5, H2H fo
 | Command | Description |
 |---|---|
 | `get_current_season` | Detect current season for a competition |
-| `get_competitions` | List available competitions with current season info |
+| `get_competitions` | List available competitions (id, name, country). For a league's season use `get_current_season` |
 | `get_competition_seasons` | Available seasons for a competition |
 | `get_season_schedule` | Full season match schedule |
 | `get_season_standings` | League table for a season |
-| `get_season_leaders` | Top scorers/leaders (Premier League only) |
+| `get_season_leaders` | Top scorers for a season, any league, past seasons included; `assist_leaders` too when the source is ESPN |
 | `get_season_teams` | Teams in a season |
 | `search_team` | Search for a team by name |
+| `get_player_status` | One player now: club, goals and assists this season, latest match with their numbers, next match, Premier League injury listing. Use it first for any question about one player |
 | `search_player` | Search for a player by name |
 | `get_team_profile` | Team info + current squad (roster) |
 | `get_daily_schedule` | All matches for a date across all leagues |
@@ -131,15 +130,16 @@ When a piece of the composition isn't covered (e.g. xG outside the top 5, H2H fo
 | `get_event_lineups` | Match lineups |
 | `get_event_statistics` | Match team statistics |
 | `get_event_timeline` | Match timeline (goals, cards, subs) |
-| `get_team_schedule` | Schedule for a specific team |
-| `get_head_to_head` | Historical H2H results + stats (European domestic leagues) |
-| `get_team_strength` | Elo rating / two-team comparison (European clubs); local-Elo fallback if ClubElo is down |
+| `get_team_schedule` | From a team's id or name: its results and fixtures in every competition, with `last_game` and `next_game`; `name_note` says how a shared or short name was read; within a competition, gender words are set aside in a women's competition and a name that is not exact but still says a side such as "Women" or "U21" is no team ("Arsenal Women" is no Premier League team), and a name that fits several teams ("Inter") is an error listing the candidates (name, id, league) |
+| `get_head_to_head` | Historical H2H results + stats (European domestic leagues, Liga MX) |
+| `get_team_strength` | Elo rating / two-team comparison (European clubs, Liga MX via local Elo); local-Elo fallback if ClubElo is down |
 | `get_match_forecast` | ClubElo win/draw/loss + scoreline forecast (~week ahead) |
 | `get_event_xg` | xG data (top 5 leagues only) |
 | `get_event_players_statistics` | Player-level match stats with optional xG |
 | `get_missing_players` | Injured/doubtful players (Premier League only) |
 | `get_season_transfers` | Transfer history via Transfermarkt |
-| `get_player_season_stats` | Player season stats via ESPN |
+| `get_player_season_stats` | Player season totals per competition, league totals and last ~5 matches via ESPN |
+| `get_player_game_log` | One player's dated matches in one league and season via ESPN (`league_slug` required) |
 | `get_player_profile` | Player profile (FPL and/or Transfermarkt) |
 
 See `references/api-reference.md` for full parameter lists, return shapes, and data coverage table.
@@ -181,9 +181,8 @@ Result: Market value, value history, and transfer history
 Example 5: Non-PL club
 User says: "Tell me about Corinthians"
 Actions:
-1. Call `search_team(query="Corinthians")` → team_id=874, competition=serie-a-brazil
-2. Call `get_team_schedule(team_id="874", competition_id="serie-a-brazil")` for fixtures
-3. Pick a recent match and call `get_event_timeline(event_id="...")` for goals, cards, subs
+1. Call `get_team_schedule(team_id="Corinthians")` for results and fixtures in every competition (an error listing candidates means the name fits several teams: pass the right one's id)
+2. Pick a recent match and call `get_event_timeline(event_id="...")` for goals, cards, subs
 Result: Fixtures, timeline events (note: xG, FPL stats, and season leaders NOT available for Brazilian Serie A)
 
 Example 6: Match preview (mix-and-match)
@@ -227,8 +226,8 @@ Error: `ModuleNotFoundError: No module named 'sports_skills'`
 Cause: Package not installed or path issue
 Solution: Install the package. Prefer the CLI over Python imports to avoid path issues
 
-Error: `get_season_leaders` or `get_missing_players` returns empty for a non-PL league
-Cause: These commands only work for Premier League; they silently return empty for other leagues
+Error: `get_missing_players` returns empty for a non-PL league
+Cause: This command only works for Premier League; it silently returns empty for other leagues
 Solution: Check the Data Coverage table in `references/api-reference.md`. For other leagues, use `get_event_players_statistics` for player data
 
 Error: `get_team_profile` returns no players

@@ -1,10 +1,6 @@
 ---
 name: flutter-add-widget-preview
-description: "使用 previews.dart 系统为项目添加交互式 widget 预览。"
-en_description: "Adds interactive widget previews to the project using the previews.dart system. Use when creating new UI components or updating existing screens to ensure consistent design and interactive testing."
-zh_displayName: "Flutter 组件预览"
-category: "移动端开发"
-en_category: "Mobile Dev"
+description: Adds interactive widget previews to the project using the previews.dart system. Use when creating new UI components or updating existing screens to ensure consistent design and interactive testing.
 metadata:
   model: models/gemini-3.1-pro-preview
   last_modified: Tue, 21 Apr 2026 20:05:23 GMT
@@ -87,7 +83,7 @@ Follow the appropriate conditional workflow to launch and interact with the Widg
 ### Basic Preview
 ```dart
 import 'package:flutter/widget_previews.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 @Preview(name: 'Submit Button', group: 'Form Controls')
 Widget submitButtonPreview() => const ElevatedButton(
@@ -99,7 +95,7 @@ Widget submitButtonPreview() => const ElevatedButton(
 ### Custom Preview with PreviewThemeData and Transformation
 ```dart
 import 'package:flutter/widget_previews.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 final class ThemedPreview extends Preview {
   const ThemedPreview({
@@ -160,7 +156,7 @@ Widget themedButtonPreview() => const ElevatedButton(
 ### MultiPreview Implementation
 ```dart
 import 'package:flutter/widget_previews.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Creates light and dark mode previews automatically.
 final class MultiBrightnessPreview extends MultiPreview {
