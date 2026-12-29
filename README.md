@@ -2,11 +2,11 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![版本](https://img.shields.io/badge/version-v1.21.8-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
+[![版本](https://img.shields.io/badge/version-v1.21.9-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
 
 > 其他语言：[English](README.en.md)
 
-**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 覆盖 12 个分类、60 个技能（含 1 个隐藏），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
+**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 覆盖 12 个分类、61 个技能（含 1 个隐藏），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
 
 ## ✨ 特性
 
@@ -23,8 +23,8 @@
 
 | 指标 | 数值 |
 |---|---|
-| 技能总数 | 60（含 1 个隐藏） |
-| 可见技能 | 59 |
+| 技能总数 | 61（含 1 个隐藏） |
+| 可见技能 | 60 |
 | 分类 | 12 类（契约 14 大领域，「文档与内容」「桌面与客户端」暂无技能） |
 | 许可证 | 整体 MIT（各技能许可证见其目录） |
 

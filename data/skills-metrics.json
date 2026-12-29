@@ -359,6 +359,12 @@
       "popularity": 0,
       "size": 159313,
       "files": 42
+    },
+    "vercel-react-best-practices": {
+      "name": "vercel-react-best-practices",
+      "popularity": 0,
+      "size": 223073,
+      "files": 71
     }
   }
 }

@@ -1,6 +1,12 @@
 ---
 name: vercel-react-best-practices
-description: React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.
+description: |-
+  来自 Vercel Engineering 的 React 与 Next.js 性能优化指南；在编写、审查或重构 React/Next.js 代码时使用，以保证采用最优性能模式。适用于 React 组件、Next.js 页面、数据获取、包体积优化或性能改进相关任务。
+en_description: |-
+  React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.
+zh_displayName: Vercel React 性能优化
+category: 前端开发
+en_category: Frontend Dev
 license: MIT
 metadata:
   author: vercel

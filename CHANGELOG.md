@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.9] - 2026-12-29
+
+### feat: 翻译并收录 Vercel React 性能优化技能
+
+- 为 `skills/vercel-react-best-practices` 补齐 §2 六字段契约：中文完整描述、`zh_displayName`、`category`（前端开发）、`en_category`，保留英文原文 `en_description`；同步修复 `check-skill-yaml` 的 4 项契约缺失
+- 按权威数据单向链路更新 `data/skills-data.json`（新增条目，总数 61 / 可见 60）、`skills-metrics.json`、内联 `window.SKILLS_DATA`、发布副本、技能名白名单（61 个）与 SEO/GEO 资产
+- 同步版本展示位至 v1.21.9（README 双语徽章与规模数字、文档头、页面头注释与 `app-version` meta），归档迭代四十一
+
 ## [1.21.8] - 2026-12-28
 
 ### chore: 同步 skills 目录内容

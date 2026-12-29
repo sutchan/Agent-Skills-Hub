@@ -1,8 +1,8 @@
 # Agent Skills Hub — 完整技能清单
 
-> 由 scripts/sync-seo-assets.mjs 从 data/skills-data.json 生成：59 个可见技能 / 11 个分类。请勿手工编辑。
+> 由 scripts/sync-seo-assets.mjs 从 data/skills-data.json 生成：60 个可见技能 / 11 个分类。请勿手工编辑。
 
-- 数据源：https://skills.ewuse.com/data/skills-data.json（60 条记录，1 条隐藏）
+- 数据源：https://skills.ewuse.com/data/skills-data.json（61 条记录，1 条隐藏）
 - 在线检索：https://skills.ewuse.com/
 - 许可证：https://opensource.org/licenses/MIT
 - 安装方式：复制 skills/<技能名>/ 目录到你的 Agent 技能目录
@@ -133,12 +133,14 @@
 - **pptx**（PPTX 处理） — 生成与编辑 PowerPoint 演示文稿的技能。
   - 安装：`skills/pptx/` · 源码：https://github.com/sutchan/Agent-Skills-Hub/tree/main/skills/pptx · 详情：https://skills.ewuse.com/#skill=pptx
 
-## 前端开发 / Frontend Dev（2）
+## 前端开发 / Frontend Dev（3）
 
 - **prototype**（原型构建） — 构建一次性原型以验证设计问题，在用户希望快速验证状态模型或界面形态时使用。 · 标签：web-frontend、design-media
   - 安装：`skills/prototype/` · 源码：https://github.com/sutchan/Agent-Skills-Hub/tree/main/skills/prototype · 详情：https://skills.ewuse.com/#skill=prototype
 - **ui-animation**（UI 动效） — 设计、实现、审查与逆向 UI 动效 · 标签：ai-agent、web-frontend、design-media
   - 安装：`skills/ui-animation/` · 源码：https://github.com/sutchan/Agent-Skills-Hub/tree/main/skills/ui-animation · 详情：https://skills.ewuse.com/#skill=ui-animation
+- **vercel-react-best-practices**（Vercel React 性能优化） — 来自 Vercel Engineering 的 React 与 Next.js 性能优化指南；在编写、审查或重构 React/Next.js 代码时使用，以保证采用最优性能模式。适用于 React 组件、Next.js 页面、数据获取、包体积优化或性能改进相关任务。 · 标签：web-frontend
+  - 安装：`skills/vercel-react-best-practices/` · 源码：https://github.com/sutchan/Agent-Skills-Hub/tree/main/skills/vercel-react-best-practices · 详情：https://skills.ewuse.com/#skill=vercel-react-best-practices
 
 ## 音视频与多媒体 / Media & Multimedia（4）
 

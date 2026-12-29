@@ -18,6 +18,7 @@ const SKILL_NAMES_INLINE = [
   "limrun-detox-testing", "limrun-ios-simulator", "limrun-xcode", "limrun-xcode-bazel", "logo-animation", "logo-designer", "manage-skills", "marketing-plan", "orca-cli", "pdf",
   "planning-with-files", "playwright-cli", "pptx", "prototype", "receiving-code-review", "remotion-best-practices", "requesting-code-review", "review-animations", "short-drama-storyboard", "short-drama-video-prompts",
   "short-drama-write", "stripe-best-practices", "test-driven-development", "ui-animation", "ui-ux-pro-max", "wp-abilities-verify", "writing-plans", "wordpress-pro", "prototype-2", "vercel-react-native-skills",
+  "vercel-react-best-practices",
 ];
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;

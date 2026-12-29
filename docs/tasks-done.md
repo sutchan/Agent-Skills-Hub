@@ -797,3 +797,17 @@
 | 5 | 技能契约与数据链路收尾 | P0 | ✅ 已完成 | 60 个 `SKILL.md` 补齐 §2 六字段并统一 LF，`validate-skills` / `check-skill-yaml` 全通过；修复 `prototype-2` 名称不一致与 `vercel-react-native-skills` 描述解析；清理 `.hyperframes.staged-*` 暂存目录；`data/skills-data.json` 收敛 169→60 并收录 2 个新技能，`sync:metrics` / `sync:data` / `CATEGORY_TW` 与 36 项单测全绿 |
 
 > **剩余未完成项**：`docs/tasks.md` 4 项（#1 桌面与客户端素材、#2/#5 EdgeOne 部署与生产 API 404、#4 繁体化授权），均需外部条件，未编造结果。
+
+---
+
+## 迭代四十一：未翻译技能中文化并收录（v1.21.9，2026-12-29 08:49 UTC+8）
+
+> 来源：用户指令「继续处理未翻译的技能」。盘点 61 个 `SKILL.md`：仅 `vercel-react-best-practices` 缺中文 `description` / `zh_displayName` / 分类，其余 7 个疑似项均为含英文专有名词的中文描述。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 翻译并补齐 §2 六字段契约 | P0 | ✅ 已完成 | `vercel-react-best-practices` 补中文完整描述与中文名「Vercel React 性能优化」，归属「前端开发 / Frontend Dev」，保留原英文 `en_description`；`validate-skills` 61/61、`check-skill-yaml` 61/61 通过 |
+| 2 | 同步展示数据与派生链路 | P0 | ✅ 已完成 | `data/skills-data.json` 新增条目（61 条 / 60 可见 / 1 隐藏）；`sync:metrics` 0 差异、`sync:data` 重建内联数据、发布副本、白名单（61 个）与 SEO/GEO 资产 |
+| 3 | 版本与文档同步 | P1 | ✅ 已完成 | 版本展示位统一至 v1.21.9，双语 README 规模数字同步 61/60，CHANGELOG 新增 1.21.9；`check-version` / `check-inline-js` / 36 项单测全绿 |
+
+> **剩余未完成项**：`docs/tasks.md` 4 项均需外部条件（真实素材 / EdgeOne 平台操作 / 繁体化授权），未编造结果。

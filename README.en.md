@@ -2,11 +2,11 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![Version](https://img.shields.io/badge/version-v1.21.8-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
+[![Version](https://img.shields.io/badge/version-v1.21.9-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
 
 > Other languages: [中文文档](README.md)
 
-**A centrally managed, browsable, and searchable catalog of AI agent skills** — spanning 12 categories with 60 skills (1 hidden), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
+**A centrally managed, browsable, and searchable catalog of AI agent skills** — spanning 12 categories with 61 skills (1 hidden), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
 
 ## ✨ Features
 
@@ -23,8 +23,8 @@
 
 | Metric | Value |
 |---|---|
-| Total skills | 60 (1 hidden) |
-| Visible skills | 59 |
+| Total skills | 61 (1 hidden) |
+| Visible skills | 60 |
 | Categories | 12 (14-domain taxonomy; "Docs & Content" and "Desktop & Client" currently empty) |
 | License | MIT overall (per-skill licenses in each dir) |
 
