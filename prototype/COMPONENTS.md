@@ -1,6 +1,6 @@
 # 组件库规范（Component Library Spec）
 
-> 路径：`prototype/COMPONENTS.md` · 版本：1.21.9
+> 路径：`prototype/COMPONENTS.md` · 版本：1.21.10
 > 配套 `DESIGN.md` 设计系统。本文规定每个组件的 **Props / 状态 / 用法 / 代码位置**，供后续开发与评审对齐。
 > 原型落地为 **纯原生 HTML/CSS/JS**（非 React/Tailwind），样式由 `src/index.html` 内联 CSS 的 `:root` CSS 变量单一来源驱动，不手写重复 CSS。
 >
@@ -112,7 +112,7 @@ Dialog 由 `#dialog`（`role="dialog"` `aria-modal="true"` `aria-labelledby="dia
 文件：`src/index.html` 内联 `init()`
 - 状态：`lang / view / query / activeCat / selected / theme`。
 - 响应式：当前实现**桌面与移动端均用居中 Dialog**（`.sheet` 抽屉为预留未启用，v1.17.2 未接入 `matchMedia` 切换）。
-- 布局：全宽栏（顶栏/控制/分类/页脚）内容限宽居中 `--maxw:1200px`；网格 `auto-fill minmax(260px,1fr)` 自适应列（v1.17.1）。
+- 布局：全宽栏（顶栏/控制/分类/页脚）内容限宽居中 `--maxw:1200px`；桌面网格固定每行 3 张卡片（`repeat(3, minmax(0, 1fr))`，v1.21.10 起），`≤1024px` 2 列、`≤640px` 1 列。
 - 过滤：`state.cat` ∩ `state.q`（匹配 `name`/`zh`/`description`/`enDescription`/`category`，见内联 `matches(s, terms)`，词表预切分缓存）。
 
 ### 16. SettingsButton 设置按钮（v1.17.2 新增，文档 v1.18.0 同步）

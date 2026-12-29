@@ -1,6 +1,6 @@
 # Agent Skills Hub · 原型设计规范（Design Spec）
 
-> 路径：`prototype/DESIGN.md` · 版本：1.21.9
+> 路径：`prototype/DESIGN.md` · 版本：1.21.10
 > 本文档是**视觉 / 交互设计的事实来源（Single Source of Truth）**，涵盖设计原则、设计系统、组件库、交互标准与响应式规范。
 > 适用目录：`prototype/`（已重命名自 `site/`）。
 >
@@ -235,7 +235,7 @@
 | `≥640px` | 工具栏横排；详情用居中 Dialog |
 | `< 640px` | 网格单列；标签 chip 横排可滚动；工具栏纵向堆叠（`view-toggle` 隐藏） |
 
-- **网格列数**：实际用 CSS Grid `grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))` **自适应**（非固定 2/3 列），由容器宽度决定列数，无需逐断点声明。
+- **网格列数**：桌面端固定每行 3 列（`grid-template-columns: repeat(3, minmax(0, 1fr))`，v1.21.10 起）；平板 `≤1024px` 降为 2 列、移动端 `≤640px` 降为 1 列，列表视图（`.grid.list`）始终单列。
 - 移动端优先保证触控目标 ≥ 42px（按钮、图标按钮 `.icon-btn` 34px）。
 - 标签 chip 横向排列，超出可滚动（`#tag-nav` > `.filter-scroll` 限宽居中；分类筛选由 `#cat-chart-section` 的扇区/图例承担）。
 - 顶栏/搜索控制/分类/页脚采用「背景全宽 + 内容限宽居中」结构（`--maxw: 1200px`），与网格同宽对齐（v1.17.1 修复大屏过宽断层）。

@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.10] - 2026-12-29
+
+### feat: 首页卡片网格固定每行三列
+
+- `src/index.html` 的 `.grid` 由自适应 `repeat(auto-fill, minmax(260px, 1fr))` 改为 `repeat(3, minmax(0, 1fr))`，桌面端每行稳定展示 3 张技能卡片；平板 `≤1024px` 保持 2 列、移动端 `≤640px` 保持 1 列，列表视图（`.grid.list`）仍为单列
+- 同步 `prototype/DESIGN.md` 与 `prototype/COMPONENTS.md` 的网格列数说明；版本展示位统一至 v1.21.10（`package.json`、README 双语徽章、文档头、首页头注释与 `app-version` meta）
+- 归档迭代四十二至 `docs/tasks-done.md`
+
 ## [1.21.9] - 2026-12-29
 
 ### feat: 翻译并收录 Vercel React 性能优化技能
