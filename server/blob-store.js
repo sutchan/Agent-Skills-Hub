@@ -35,6 +35,22 @@ function emptyKv() {
   return { votes: {}, favorites: {} };
 }
 
+/**
+ * 解析 @vercel/blob get() 的返回值（{ statusCode, stream, headers, blob }）为 KV 对象。
+ * 注意：SDK 的 get() 结果没有 .json() 方法，必须用 Response 包装 stream 读取正文；
+ * 非 200 / 空流 / 非法 JSON 一律回退空表，避免损坏对象导致接口 500。
+ * @param {{ statusCode?: number, stream?: ReadableStream<Uint8Array> | null } | null} res
+ */
+export async function parseKvResponse(res) {
+  if (!res || res.statusCode !== 200 || !res.stream) return emptyKv();
+  try {
+    const data = await new Response(res.stream).json();
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : emptyKv();
+  } catch {
+    return emptyKv();
+  }
+}
+
 /** 读取全量投票/收藏状态 */
 export async function loadKv() {
   if (!isBlobEnabled()) return readJsonFile(STORE_FILE, emptyKv());
@@ -43,9 +59,10 @@ export async function loadKv() {
   const { blobs } = await list({ prefix: BLOB_PATH, token });
   const hit = blobs.find((b) => b.pathname === BLOB_PATH);
   if (!hit) return emptyKv();
-  const res = await get(hit.url, { token });
-  const data = await res.json();
-  return data && typeof data === 'object' ? data : emptyKv();
+  // 私有对象必须显式传 access: 'private'（SDK 2.x 缺省会直接抛 BlobError）；
+  // useCache: false 绕过 CDN 缓存，确保读到最新一次 saveKv 写入的计数。
+  const res = await get(hit.url, { access: 'private', token, useCache: false });
+  return parseKvResponse(res);
 }
 
 /** 写入全量投票/收藏状态（覆盖同一 pathname，URL 保持稳定） */
@@ -60,6 +77,8 @@ export async function saveKv(data) {
   await put(BLOB_PATH, JSON.stringify(data), {
     access: 'private',
     addRandomSuffix: false,
+    // SDK 2.x 默认禁止覆盖同名对象，必须显式开启，否则第二次写入抛错
+    allowOverwrite: true,
     contentType: 'application/json',
     token: blobToken(),
   });

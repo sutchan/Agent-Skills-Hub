@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.11] - 2026-12-29
+
+### fix: 修复 Vercel Blob 投票/收藏读写路径（@vercel/blob 2.9.0 契约）
+
+- `server/blob-store.js` 的 `loadKv()` 调用 `get()` 时补齐必填参数 `access: 'private'`（2.x 缺省会直接抛 `BlobError`），并传 `useCache: false` 绕过 CDN 缓存读取最新计数
+- 新增 `parseKvResponse()`：用 `new Response(res.stream).json()` 解析正文（SDK `get()` 返回 `{ statusCode, stream, headers, blob }`，无 `.json()` 方法）；404/非 200/空流/非法 JSON/数组均回退空表，避免损坏对象导致接口 500
+- `saveKv()` 的 `put()` 补齐 `allowOverwrite: true`（SDK 2.x 默认禁止覆盖同名对象，否则第二次写投票即抛错）
+- `tools/lib/kv-store.test.mjs` 增加 Blob 读写契约回归测试（stream 解析、异常回退、`access`/`useCache`/`allowOverwrite` 源码断言），并同步版本展示位至 v1.21.11
+
 ## [1.21.10] - 2026-12-29
 
 ### feat: 首页卡片网格固定每行三列
