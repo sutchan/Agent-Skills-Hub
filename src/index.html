@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- src/index.html v1.21.14 — Agent Skills Hub 自包含静态单页应用（站点本体） -->
+<!-- src/index.html v1.21.16 — Agent Skills Hub 自包含静态单页应用（站点本体） -->
 <html lang="zh" data-theme="light" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
@@ -9,7 +9,7 @@
        其余指令按最小权限收紧：禁 object/frame/base 劫持，连接仅允许自身与 GA 采集端点。
        注意：meta 形式的 CSP 不支持 frame-ancestors，响应头版本由本地服务与托管平台补齐。 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com; font-src 'self' data:; connect-src 'self' blob: data: https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
-  <meta name="app-version" content="1.21.14" />
+  <meta name="app-version" content="1.21.16" />
   <title>Agent Skills Hub · 开源 AI Agent 技能目录（中文可检索）</title>
   <meta name="description" content="开源 AI Agent 技能目录：按 SKILL.md 规范整理，提供分类浏览、关键词搜索、中英双语描述与一键安装路径；界面支持简体中文、繁体中文与英语，项目整体采用 MIT 协议。" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -3815,35 +3815,41 @@ function writeHash() {
 }
 // 详情深链：#skill=<name> 可在加载/前进后退时自动弹出对应技能详情（#15）
 let pendingSkill = null;
+// 排序枚举白名单（与 #sort-select 的 option 及 SORTERS 键一致）
+const SORT_OPTIONS = new Set(["name", "name-desc", "votes", "cat", "zh"]);
 // 解析 hash 写回 state；返回是否发生变更（供 init 决定是否重渲）
 function parseHash() {
   const raw = location.hash.replace(/^#/, "");
   if (!raw) return false;
-  const params = new URLSearchParams(raw);
+  const params = new URLSearchParams(raw); // URLSearchParams 已完成解码，直接使用结果
   let changed = false;
   if (params.has("cat")) {
     // 单选：仅取一个分类；兼容旧版多选链接（#cat=a,b），取第一个有效值
-    const cat = params.get("cat").split(",").map((c) => decodeURIComponent(c)).filter(Boolean)[0] || "";
+    const cat = params.get("cat").split(",").filter(Boolean)[0] || "";
     if (cat !== state.cats) { state.cats = cat; changed = true; }
   }
   if (params.has("q")) {
-    const q = decodeURIComponent(params.get("q"));
+    const q = params.get("q");
     if (q !== state.query) { state.query = q; changed = true; }
   }
   if (params.has("sort")) {
+    // 枚举白名单：拒绝非法排序值，避免下拉框回显与排序映射失配
     const sort = params.get("sort");
-    if (sort !== state.sort) { state.sort = sort; changed = true; }
+    if (SORT_OPTIONS.has(sort) && sort !== state.sort) { state.sort = sort; changed = true; }
   }
   if (params.has("page")) {
-    const p = parseInt(params.get("page"), 10);
-    if (!Number.isNaN(p) && p !== state.page) { state.page = p; changed = true; }
+    // 非负安全整数钳制：负数 / 小数 / 非数字 / 超出安全整数范围一律回退 0
+    const rawPage = params.get("page");
+    const n = /^\d+$/.test(rawPage) ? Number(rawPage) : 0;
+    const p = Number.isSafeInteger(n) ? Math.max(0, n) : 0;
+    if (p !== state.page) { state.page = p; changed = true; }
   }
   // 同步搜索框 / 排序框 DOM（刷新后 DOM 需回显）
   const si = $("#search-input"); if (si && state.query) si.value = state.query;
   const ss = $("#sort-select"); if (ss && state.sort) ss.value = state.sort;
   // 详情深链：仅记录技能名，待 SKILL_MAP 构建后由 init / hashchange 解析打开（#15）
   if (params.has("skill")) {
-    const name = decodeURIComponent(params.get("skill"));
+    const name = params.get("skill");
     if (name) pendingSkill = name;
   }
   return changed;
@@ -3862,7 +3868,8 @@ function init() {
   // 名称显示策略：枚举 both/zh/en，缺失或非法回退默认双显
   state.nameMode = loadEnum(LS_NAME_MODE, [NAME_MODE_BOTH, NAME_MODE_ZH, NAME_MODE_EN], NAME_MODE_BOTH);
   // 还原深链（须在设置解析后、渲染前，使搜索框/排序框回显并由后续 render 体现）
-  parseHash();
+  // 兜底：畸形 hash 绝不能中断 init() 导致整站不渲染
+  try { parseHash(); } catch (err) { console.warn("Invalid URL hash, ignored:", err); }
   // 预聚合：每个技能缓存小写检索串 _hay，并建立 name->skill 索引，避免运行时重复计算
   SKILLS_DATA.skills.forEach((s) => {
     s._hay = (s.name + " " + s.zh + " " + s.description + " " + (s.enDescription || "") + " " + s.category + " " + (s.enCategory || "")).toLowerCase();
@@ -3877,7 +3884,7 @@ function init() {
   bind();
   // 浏览器前进/后退或外部修改 hash 时还原深链并刷新
   window.addEventListener("hashchange", () => {
-    if (parseHash()) renderGrid();
+    try { if (parseHash()) renderGrid(); } catch (err) { console.warn("Invalid URL hash, ignored:", err); }
     if (pendingSkill) { const s = SKILL_MAP.get(pendingSkill); if (s) openDetail(s); pendingSkill = null; }
   });
   renderHeroNodes(); // 方案 A：按分类动态生成可交互节点网

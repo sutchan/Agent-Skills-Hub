@@ -51,6 +51,9 @@ export async function uploadRoute(req, res) {
 export function mountFileApi(app) {
   app.get('/api/files', async (req, res) => {
     try {
+      // 读取与列举同样属于敏感操作：已知文件名即可直接取回内容，须与 api/files.js 一致统一鉴权
+      const denied = requireFileApiAccess(req);
+      if (denied) return res.status(denied.status).json(denied.body);
       if (req.query.name) {
         const result = await readFile(req.query.name, { asAttachment: req.query.download === '1' });
         if (result.redirect) return res.redirect(302, result.redirect);
@@ -61,8 +64,6 @@ export function mountFileApi(app) {
         if (result.size) res.set('Content-Length', String(result.size));
         return Buffer.isBuffer(result.body) ? res.end(result.body) : result.body.pipe(res);
       }
-      const denied = requireFileApiAccess(req); // 列举会暴露私有文件名，视为敏感操作
-      if (denied) return res.status(denied.status).json(denied.body);
       const files = await listFiles({ prefix: req.query.prefix, limit: req.query.limit });
       res.json({ files, count: files.length });
     } catch (err) { fail(res, err); }

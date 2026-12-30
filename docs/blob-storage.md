@@ -1,4 +1,4 @@
-> 路径：`docs/blob-storage.md` · 版本：1.21.14 · 状态：v1.16.25 起生效
+> 路径：`docs/blob-storage.md` · 版本：1.21.16 · 状态：v1.16.25 起生效
 
 # Vercel Blob 文件存储服务
 
@@ -31,7 +31,7 @@ Vercel Blob **没有传统对象存储的"桶（Bucket）"概念**——一个 *
 | `BLOB_ALLOWED_MIME` | 否 | 见下 | 允许上传的 MIME 白名单（逗号分隔） |
 | `BLOB_ACCESS` | 否 | `private` | 缺省访问控制：`public` 或 `private` |
 | `BLOB_CACHE_MAX_AGE` | 否 | `2592000`（30 天） | public 对象的 CDN/浏览器缓存秒数（`server/file-validation.js` 仅要求 >0，无 60 秒下限） |
-| `FILE_API_TOKEN` | 生产必填 | — | 上传/列举/删除的 Bearer 令牌；Vercel `api/files.js` 的 GET 读取与列举也需鉴权；`VERCEL=1` 且缺失时返回 503，本地不填保持零配置。**已知待修复缺陷**：本地 Express `server/file-api.js` 的 `GET /api/files?name=` 读取当前未鉴权（见代码审查报告） |
+| `FILE_API_TOKEN` | 生产必填 | — | 上传/读取/列举/删除的 Bearer 令牌：本地 Express `server/file-api.js` 与 Vercel `api/files.js` 的 GET 读取、列举及写操作均受 `requireFileApiAccess` 保护；`VERCEL=1` 且缺失时返回 503，本地不填保持零配置 |
 
 默认 MIME 白名单：`image/png`、`image/jpeg`、`image/gif`、`image/webp`、`text/plain`、`text/csv`、`application/pdf`、`application/json`、`application/zip`。
 
@@ -68,7 +68,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 ### 3.2 列表 — `GET /api/files`
 
 - 可选参数：`?prefix=<前缀>`（在 `files/` 内进一步过滤；Vercel Blob 后端生效，本地回退当前忽略 `prefix` 并遍历整个 `data/uploads/`）、`?limit=1..1000`（默认 100）。
-- 鉴权：Vercel `api/files.js` 对本接口强制 `FILE_API_TOKEN`；本地 Express `server/file-api.js:64` 同样鉴权。
+- 鉴权：Vercel `api/files.js` 对本接口强制 `FILE_API_TOKEN`；本地 Express `server/file-api.js:54` 同样鉴权。
 - 响应 `200`：`{ files: [{ pathname, url, size, uploadedAt, etag?, storage }], count }`
 - 仅列出 `files/` 前缀对象，**不会**暴露 `kv-store.json` 状态对象。
 
@@ -78,7 +78,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 - Vercel Blob 后端 private 对象：`200` 服务端流式代理，响应头 `Cache-Control: private, no-store`（不经过浏览器/CDN 缓存）。
 - 本地文件回退：恒为 `200`，返回 `/api/files?name=...` 对应的本地文件内容，`Content-Type: application/octet-stream`、`Cache-Control: private, no-store`，**无 302 重定向**，且 `x-file-access` 的 `public`/`private` 选择在本地不生效。
 - 追加 `&download=1`：当前实现（Vercel 与本地）均跳过 public 302 并直接流式返回，但**未设置 `Content-Disposition: attachment`**，也不会在响应中返回 `downloadUrl`；强制下载为待补齐的目标契约。
-- 鉴权：Vercel `api/files.js:40` 对 GET 读取强制 `FILE_API_TOKEN`；**已知待修复缺陷**：本地 Express `server/file-api.js:54-63` 当前未鉴权（见代码审查报告）。
+- 鉴权：Vercel `api/files.js:40` 与本地 Express `server/file-api.js:54` 均对 GET 读取强制 `requireFileApiAccess`（与列举一致，配置 `FILE_API_TOKEN` 时未授权返回 401，生产缺配置返回 503）。
 - 文件不存在：`404 { error: "NOT_FOUND", message }`。
 
 ### 3.4 删除 — `DELETE /api/files?name=<pathname>`
@@ -97,7 +97,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 | 安全提示 | URL 泄露即任何人可访问；不要放敏感内容 | 服务端代理是唯一入口，不要直接暴露 token |
 
 - 上传时通过 `x-file-access` 逐文件指定；未指定则用 `BLOB_ACCESS`（默认 `private`）。
-- `api/upload.js` / `api/files.js` 为 Vercel Serverless Functions（Node Runtime，`bodyParser: false`）；`server/file-api.js` 为本地 Express 实现；两者共用 `server/file-store.js` 核心逻辑，但**并非完全一致**：Vercel GET 读取与列举均鉴权、public 可 302 直连 CDN、`If-Match` 乐观锁传给 SDK；本地 Express 的 GET 读取当前未鉴权（待修复缺陷），public 对象不产生 302，且忽略 `prefix` 与 `If-Match`。
+- `api/upload.js` / `api/files.js` 为 Vercel Serverless Functions（Node Runtime，`bodyParser: false`）；`server/file-api.js` 为本地 Express 实现；两者共用 `server/file-store.js` 核心逻辑与 `requireFileApiAccess` 鉴权（GET 读取与列举、上传、删除均受保护），但**并非完全一致**：Vercel public 对象可 302 直连 CDN 且 `If-Match` 乐观锁传给 SDK；本地 Express 的 public 对象不产生 302，且忽略 `prefix` 与 `If-Match`。
 
 ## 5. 错误处理
 
@@ -128,7 +128,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 | Preview 部署 | `VERCEL_ENV=preview`（平台注入 `VERCEL=1`） | Vercel Blob（Preview store） | PR 预览，与生产数据隔离 |
 | Production | `VERCEL=1` + Production token | Vercel Blob（Production store） | 正式文件服务 |
 
-- 本地文件回退覆盖上传、列表、读取、删除与体积/MIME/路径限制，但**不等同于** Vercel Blob 行为：`storage` 为 `local`、`url` 恒为 `/api/files?name=...`、读取固定 `application/octet-stream` 与 `private, no-store`、无 302 与 `Content-Disposition`、忽略 `prefix`/`If-Match`/`x-file-access`，且 GET 读取未鉴权（已知待修复缺陷）。
+- 本地文件回退覆盖上传、列表、读取、删除与体积/MIME/路径限制，且全部操作与 Vercel 一致受 `requireFileApiAccess` 保护，但**不等同于** Vercel Blob 行为：`storage` 为 `local`、`url` 恒为 `/api/files?name=...`、读取固定 `application/octet-stream` 与 `private, no-store`、无 302 与 `Content-Disposition`、忽略 `prefix`/`If-Match`/`x-file-access`。
 - 前端 API 路径不随环境变化，无需条件分支。
 
 ## 7. 配置步骤（端到端）

@@ -6,16 +6,15 @@ const BASE_URL = 'http://localhost:3000';
 // 以脚本位置定位仓库根，避免从其他 cwd 运行时读错文件
 const STORE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'kv-store.json');
 
-/** 服务端写盘有 100ms 防抖：轮询等待磁盘落盘后再断言，消除测试竞态 */
-async function waitForDisk(predicate, timeoutMs = 1500) {
-  const start = Date.now();
+/** 服务端写盘为同步原子写（writeJsonAtomic）：直接读盘断言，仅在原子替换瞬间短暂重试 */
+async function waitForDisk(predicate, retries = 3) {
   let store = {};
-  while (Date.now() - start < timeoutMs) {
+  for (let i = 0; i <= retries; i++) {
     try {
       store = JSON.parse(fs.readFileSync(STORE_FILE, 'utf-8'));
       if (predicate(store)) return store;
     } catch { /* 原子写过程中旧文件可能短暂不可读，重试 */ }
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    if (i < retries) await new Promise((resolve) => setTimeout(resolve, 20));
   }
   return store;
 }
@@ -94,7 +93,7 @@ async function runTests() {
     // 4. 测试收藏 (Favorites) 添加
     console.log('\n--- 测试 4: 收藏 (Favorites) 写入与查询 ---');
     const favSkill1 = 'ads-creative';
-    const favSkill2 = 'ai-image-generation';
+    const favSkill2 = 'pdf';
 
     const favRes1 = await fetch(`${BASE_URL}/api/favorites`, {
       method: 'POST',

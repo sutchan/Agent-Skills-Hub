@@ -89,3 +89,47 @@ test("POST /api/votes 拒绝非法技能名（防 KV key 注入）", async () =>
   );
   assert.equal(resp.status, 400);
 });
+
+test("ASH_KV 未绑定时 POST 写接口返回 503 STORE_UNAVAILABLE（不返回假成功）", async () => {
+  const saved = globalThis.ASH_KV;
+  globalThis.ASH_KV = null;
+  try {
+    for (const path of ["/api/votes", "/api/favorites"]) {
+      const resp = await callWorker(
+        new Request("http://localhost" + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "ad-creative", action: "up" }),
+        })
+      );
+      assert.equal(resp.status, 503, `${path} 在 KV 缺失时应返回 503`);
+      assert.deepEqual(await resp.json(), {
+        error: "STORE_UNAVAILABLE",
+        message: "存储不可用，写接口已暂停",
+      });
+    }
+  } finally {
+    globalThis.ASH_KV = saved;
+  }
+});
+
+test("伪造 X-Forwarded-For 无法绕过边缘写接口限流", async () => {
+  const headers = { "Content-Type": "application/json", "eo-client-ip": "198.51.100.7" };
+  let denied = 0;
+  for (let i = 0; i < 31; i++) {
+    const resp = await callWorker(
+      new Request("http://localhost/api/votes", {
+        method: "POST",
+        headers: {
+          ...headers,
+          "x-forwarded-for": `203.0.113.${i + 1}`,
+          "x-real-ip": `203.0.113.${i + 1}`,
+        },
+        body: JSON.stringify({ name: "ad-creative", action: "up" }),
+      })
+    );
+    if (resp.status === 429) denied++;
+    else assert.equal(resp.status, 200, `第 ${i + 1} 次请求应正常放行`);
+  }
+  assert.equal(denied, 1, "第 31 次请求应命中 429，伪造头不产生新限流桶");
+});

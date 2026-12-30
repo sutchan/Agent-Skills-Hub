@@ -69,13 +69,35 @@ function allowWrite(ip) {
   return rec.count <= RATE_MAX_WRITES;
 }
 
-/** 取客户端 IP：优先直连头，其次 X-Forwarded-For 首段 */
+/** 边缘运行时无 node:net：用等价的字面量 IP 校验（IPv4 严格四段 / IPv6 交由 URL 解析校验） */
+function isIpLiteral(value) {
+  if (typeof value !== "string") return false;
+  const ip = value.trim();
+  if (/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(ip)) {
+    return true;
+  }
+  if (!ip.includes(":")) return false;
+  try {
+    new URL("http://[" + ip + "]/");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 取客户端 IP：仅采信 EdgeOne 运行时注入的 request.eo.clientIp 或平台配置的客户端 IP 头；
+ *  x-forwarded-for 首段客户端可伪造，一律不采信，非法值回退 "unknown"。 */
 function clientIp(request) {
   const headers = request.headers;
-  const direct = headers.get("cf-connecting-ip") || headers.get("x-real-ip");
-  if (direct) return direct.trim();
-  const xff = headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
+  const candidates = [
+    request.eo && request.eo.clientIp,
+    headers.get("eo-client-ip"),
+    headers.get("x-real-ip"),
+  ];
+  for (const candidate of candidates) {
+    const ip = typeof candidate === "string" ? candidate.split(",")[0].trim() : "";
+    if (isIpLiteral(ip)) return ip;
+  }
   return "unknown";
 }
 
@@ -95,11 +117,16 @@ async function readJson(request) {
   }
 }
 
-/** 写端点前置校验：限流 → 白名单可用性 → JSON 解析 → 名称校验
+/** 写端点前置校验：限流 → 存储可用性 → 白名单可用性 → JSON 解析 → 名称校验
  *  返回 { error } 表示拒绝（error 为响应），返回 { data } 表示放行（data 为已解析请求体） */
-async function preflightWrite(request) {
+async function preflightWrite(request, kv) {
   if (!allowWrite(clientIp(request))) {
     return { error: json({ error: "RATE_LIMITED", message: "请求过于频繁，请稍后再试" }, 429) };
+  }
+  if (!kv) {
+    return {
+      error: json({ error: "STORE_UNAVAILABLE", message: "存储不可用，写接口已暂停" }, 503),
+    };
   }
   if (!whitelistAvailable()) {
     return {
@@ -133,17 +160,17 @@ async function handleVotes(request, kv) {
     return json(votes);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const pre = await preflightWrite(request);
+  const pre = await preflightWrite(request, kv);
   if (pre.error) return pre.error;
   const { name, action } = pre.data || {};
   const key = `vote:${name}`;
-  let data = (kv ? await kv.get(key, { type: "json" }) : { up: 0 }) || { up: 0 };
+  let data = (await kv.get(key, { type: "json" })) || { up: 0 };
   if (action === "undo") {
     data.up = 0;
-    if (kv) await kv.delete(key);
+    await kv.delete(key);
   } else {
     data.up += 1;
-    if (kv) await kv.put(key, JSON.stringify(data));
+    await kv.put(key, JSON.stringify(data));
   }
   return json({ name, ...data });
 }
@@ -160,28 +187,28 @@ async function handleFavorites(request, kv) {
     return json(favs);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const pre = await preflightWrite(request);
+  const pre = await preflightWrite(request, kv);
   if (pre.error) return pre.error;
   const { name, action } = pre.data || {};
   const key = `fav:${name}`;
-  const exists = kv ? await kv.get(key) : null;
+  const exists = await kv.get(key);
   let isFav;
   if (action === "add") {
-    if (kv) await kv.put(key, "1");
+    await kv.put(key, "1");
     isFav = true;
   } else if (action === "remove") {
-    if (kv) await kv.delete(key);
+    await kv.delete(key);
     isFav = false;
   } else {
     if (exists) {
-      if (kv) await kv.delete(key);
+      await kv.delete(key);
       isFav = false;
     } else {
-      if (kv) await kv.put(key, "1");
+      await kv.put(key, "1");
       isFav = true;
     }
   }
-  const keys = kv ? await kv.list({ prefix: "fav:" }) : { keys: [] };
+  const keys = await kv.list({ prefix: "fav:" });
   const allFavs = (keys.keys || [])
     .map((entry) => kvKeyName(entry).replace("fav:", ""))
     .filter(Boolean);

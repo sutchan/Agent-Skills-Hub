@@ -12,9 +12,9 @@ import { mountSecurityHeaders } from './server/security-headers.js';
 
 const app = express();
 
-// 经反代（EdgeOne / CDN）部署时，从 X-Forwarded-For 取真实客户端 IP；
-// 否则 req.ip 为边缘节点 IP，限流会按全站共用一个桶计数，极易误伤全员 429（代码审查 #2）。
-app.set('trust proxy', 1);
+// 不信任客户端可伪造的 X-Forwarded-For：默认关闭 trust proxy，
+// 限流改用 server/client-ip.js 只解析平台注入且客户端不可覆盖的可信 IP 头（或直连 socket）。
+app.set('trust proxy', false);
 
 // 安全响应头（CSP / frame-ancestors / Permissions-Policy 等），须早于静态与路由挂载
 mountSecurityHeaders(app);

@@ -2,6 +2,7 @@
 // 按 IP 限流：内存计数 + 周期落盘持久化（重启或共享卷部署下可延续计数窗口）。
 import { RATELIMIT_FILE } from './config.js';
 import { readJsonFile, writeJsonAtomic } from './fs-util.js';
+import { resolveClientIp, platformIpTrusted } from './client-ip.js';
 
 const WINDOW_MS = 60_000; // 计数窗口：1 分钟
 const MAX_REQUESTS = 120; // 每 IP 每窗口上限
@@ -91,7 +92,9 @@ export function checkRateLimit(ip) {
 
 /** express 中间件：超过配额返回 429 JSON */
 export function rateLimitMiddleware(req, res, next) {
-  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const ip = resolveClientIp(req.headers, req.socket, {
+    trustPlatformHeaders: platformIpTrusted(),
+  });
   if (!checkRateLimit(ip)) {
     return res.status(429).json({ error: 'Too many requests, please slow down.' });
   }

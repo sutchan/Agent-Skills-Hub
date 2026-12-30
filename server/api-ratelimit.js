@@ -7,16 +7,22 @@ const WINDOW_MS = 60_000; // 计数窗口：1 分钟
 const MAX_REQUESTS = Number(process.env.API_RATE_LIMIT) || 30; // 每 IP 每窗口写请求上限
 const SWEEP_MS = WINDOW_MS;
 
+import { resolveClientIp, platformIpTrusted } from './client-ip.js';
+
 /** IP → { start, count } */
 const buckets = new Map();
 let lastSweepAt = Date.now();
 
-/** 取客户端 IP：优先 x-forwarded-for 首段（Vercel/EdgeOne 均会注入） */
+/**
+ * 取客户端 IP：只采信平台注入的可信头与直连 socket 地址，
+ * 忽略客户端可伪造的 x-forwarded-for，非法 IP 一律回退。
+ * @param {{ headers?: Record<string, unknown>, socket?: { remoteAddress?: string } }} req
+ * @returns {string} 合法 IP 或 'unknown'
+ */
 export function clientIp(req) {
-  const xff = req.headers?.['x-forwarded-for'];
-  const first = Array.isArray(xff) ? xff[0] : String(xff || '').split(',')[0];
-  const ip = String(first || req.socket?.remoteAddress || '').trim();
-  return ip || 'unknown';
+  return resolveClientIp(req?.headers, req?.socket, {
+    trustPlatformHeaders: platformIpTrusted(),
+  });
 }
 
 /**

@@ -2,6 +2,26 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.16] - 2026-12-30
+
+### fix: 收尾修复可信 IP 头优先级、鉴权文档漂移与超长页码钳制
+
+- **P2-1 EdgeOne 可信 IP 头优先级**：`server/client-ip.js` 由单一 `PLATFORM_HEADERS` 改为按环境分流——`EDGEONE=1` 采用 `eo-client-ip` → `x-real-ip`（与 `edge-worker.js` 的 `request.eo.clientIp` → `eo-client-ip` → `x-real-ip` 对齐，避免平台未覆盖客户端自带的 `x-real-ip` 伪造绕过限流），`VERCEL=1` 保持 `x-real-ip` → `x-vercel-forwarded-for`；新增 `tools/lib/client-ip.test.mjs` 的 EdgeOne 优先级与非法回退断言
+- **P2-3 鉴权文档漂移**：同步 `docs/blob-storage.md`（环境变量表、§3.2/§3.3、§4、§6）与 `docs/production-readiness.md` §3，明确本地 Express `GET /api/files?name=` 读取与列举、上传、删除均受 `requireFileApiAccess` 保护，与 `api/files.js` 一致，删除过时的「未鉴权 / 已知待修复缺陷」标注；`docs/spec.md` 与 `docs/tasks-done.md` 中 `trust proxy 1` 为历史记录保持不变
+- **P3-2 超长页码安全整数钳制**：`src/index.html` 的 `parseHash` 对 `page` 增加 `Number.isSafeInteger` 校验，超长数字串（如 `#page=99999999999999999999999999`）钳制为 0，避免非安全整数导致空网格；新增 `tools/lib/hash-parse.test.mjs` 回归测试
+- 版本展示位统一至 v1.21.16
+
+## [1.21.15] - 2026-12-30
+
+### fix: P0/P1 安全与稳定性加固（文件读取鉴权、限流 IP 伪造、边缘 KV fail-closed、hash 解析、验证脚本）
+
+- **P0 本地文件读取鉴权缺失**：`server/file-api.js` 的 `GET /api/files?name=` 分支此前绕过 `requireFileApiAccess`，与 `api/files.js` 的 GET 统一鉴权契约不一致；现于进入读取/列举分支前统一鉴权并移除列举分支重复调用。无 `FILE_API_TOKEN` 且非 `VERCEL` 时行为不变，配置 token 时未授权读取返回 401、生产缺失 token 返回 503；新增 `tools/lib/file-auth.test.mjs` 回归测试
+- **P0 限流 IP 伪造绕过**：新增 `server/client-ip.js`，只采信平台注入且客户端不可覆盖的头（Vercel `x-real-ip` / `x-vercel-forwarded-for`，EdgeOne `eo-client-ip`），并以 `node:net` 的 `isIP` 严格校验，非法值回退直连 socket；`server/api-ratelimit.js`、`server/ratelimit.js` 改用该解析器，`server.js` 关闭裸 `trust proxy 1`；`edge-worker.js` 优先 `request.eo.clientIp` 并拒绝伪造 `x-forwarded-for`。新增 `tools/lib/client-ip.test.mjs` 与边缘伪造 XFF 断言
+- **P0 EdgeOne KV 缺失 fail-open**：`edge-worker.js` 的 `preflightWrite(request, kv)` 增加 `!kv` 检查，按 `server/api-contract.js` 返回 503 `{error:'STORE_UNAVAILABLE', message:'存储不可用，写接口已暂停'}`，且写处理函数移除 `if (kv)` 静默跳过；新增 `ASH_KV=null` 时 POST 返回 503 的回归测试
+- **P1 hash 解析崩溃**：`src/index.html` 的 `parseHash` 删除二次 `decodeURIComponent`（`URLSearchParams` 已解码），`#q=100%` 不再抛 `URIError` 中断 `init()`；`sort` 增加枚举白名单、`page` 钳制为非负整数，`init()` / `hashchange` 调用处加 try/catch 兜底；新增 `tools/lib/hash-parse.test.mjs`
+- **P1 验证脚本必然失败**：`scripts/verify-storage.mjs` 将不在白名单的 `favSkill2` 由 `ai-image-generation` 改为白名单内真实技能 `pdf`，同步修正过时的 100ms 防抖注释并简化 `waitForDisk`（`server/blob-store.js` 为同步原子写）
+- 版本展示位统一至 v1.21.15
+
 ## [1.21.14] - 2026-12-30
 
 ### fix: 升级 @vercel/blob 至 3.x，修复高危依赖漏洞审计阻断
