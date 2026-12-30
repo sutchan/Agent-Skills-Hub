@@ -21,10 +21,10 @@ body:
     attributes:
       label: 影响范围
       options:
-        - 展示页（prototype/index.html）
-        - 构建脚本（build / build-skills-data）
+        - src/index.html（展示页 / 单文件应用）
+        - scripts/*（数据同步 / 构建 / 验证脚本）
+        - server / api / edge-worker（后端接口与存储）
         - 某个技能
-        - src/ 应用
         - 文档 / README
         - 其他
     validations:
@@ -62,4 +62,4 @@ body:
       placeholder: |
         - OS: Windows 11
         - Browser: Chrome 120
-        - Node: v24.x
+        - Node: v22.x

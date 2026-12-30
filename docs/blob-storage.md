@@ -1,4 +1,4 @@
-> 路径：`docs/blob-storage.md` · 版本：1.16.28 · 状态：v1.16.25 起生效
+> 路径：`docs/blob-storage.md` · 版本：1.21.13 · 状态：v1.16.25 起生效
 
 # Vercel Blob 文件存储服务
 
@@ -27,11 +27,11 @@ Vercel Blob **没有传统对象存储的"桶（Bucket）"概念**——一个 *
 | `BLOB_READ_WRITE_TOKEN` | 生产必填 | — | Vercel Blob store 的读写 token；本地留空则回退 `data/uploads/` |
 | `VERCEL` | 平台注入 | — | `1` 时自动走 Blob（含 Production 与 Preview） |
 | `USE_BLOB` | 否 | — | 本地设为 `1` 可强制走 Blob（需有效 token） |
-| `BLOB_MAX_FILE_BYTES` | 否 | `10485760`（10MB） | 单文件大小上限（字节） |
+| `BLOB_MAX_FILE_BYTES` | 否 | `4194304`（4MB） | 单文件大小上限（字节）；Vercel Serverless 请求体与 Vercel Blob 单对象上限均为 4.5MB，取 4MB 预留协议开销 |
 | `BLOB_ALLOWED_MIME` | 否 | 见下 | 允许上传的 MIME 白名单（逗号分隔） |
 | `BLOB_ACCESS` | 否 | `private` | 缺省访问控制：`public` 或 `private` |
-| `BLOB_CACHE_MAX_AGE` | 否 | `2592000`（30 天） | public 对象的 CDN/浏览器缓存秒数（最小 60 秒） |
-| `FILE_API_TOKEN` | 生产必填 | — | 上传/列举/删除的 Bearer 令牌；`VERCEL=1` 且缺失时写接口返回 503，本地不填保持零配置 |
+| `BLOB_CACHE_MAX_AGE` | 否 | `2592000`（30 天） | public 对象的 CDN/浏览器缓存秒数（`server/file-validation.js` 仅要求 >0，无 60 秒下限） |
+| `FILE_API_TOKEN` | 生产必填 | — | 上传/列举/删除的 Bearer 令牌；Vercel `api/files.js` 的 GET 读取与列举也需鉴权；`VERCEL=1` 且缺失时返回 503，本地不填保持零配置。**已知待修复缺陷**：本地 Express `server/file-api.js` 的 `GET /api/files?name=` 读取当前未鉴权（见代码审查报告） |
 
 默认 MIME 白名单：`image/png`、`image/jpeg`、`image/gif`、`image/webp`、`text/plain`、`text/csv`、`application/pdf`、`application/json`、`application/zip`。
 
@@ -47,7 +47,8 @@ Vercel Blob **没有传统对象存储的"桶（Bucket）"概念**——一个 *
 - 查询参数：`?name=<pathname>`（必填，自动加 `files/` 前缀；支持子目录如 `docs/manual.pdf`）。
 - 请求头：`x-file-content-type`（可选，覆盖 Content-Type）、`x-file-access`（`public` / `private`，覆盖默认）、`Authorization: Bearer <FILE_API_TOKEN>`（生产必填）。
 - 成功 `200`：`{ pathname, url, downloadUrl?, contentType, size, access, etag?, storage }`
-  - `url` 是访问地址：private 对象为 `/api/files?name=...`（服务端代理），public 对象为 Vercel CDN 永久 URL。
+  - Vercel Blob 后端：`url` 为 SDK 返回对象 URL（public 可直连 CDN，private 经服务端代理）。
+  - 本地文件回退：`url` 恒为 `/api/files?name=...`，`storage` 为 `local`，且 `readFile` 固定以 `application/octet-stream` + `Cache-Control: private, no-store` 返回，不产生 302 重定向（与线上 public 行为不同，详见 §6）。
 - 失败：`400` 路径非法 / `413` 超过大小上限 / `415` 类型不允许 / `503` 凭据无效 / `500` 内部错误。
 
 ```bash
@@ -66,20 +67,23 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 
 ### 3.2 列表 — `GET /api/files`
 
-- 可选参数：`?prefix=<前缀>`（在 `files/` 内进一步过滤）、`?limit=1..1000`（默认 100）。
+- 可选参数：`?prefix=<前缀>`（在 `files/` 内进一步过滤；Vercel Blob 后端生效，本地回退当前忽略 `prefix` 并遍历整个 `data/uploads/`）、`?limit=1..1000`（默认 100）。
+- 鉴权：Vercel `api/files.js` 对本接口强制 `FILE_API_TOKEN`；本地 Express `server/file-api.js:64` 同样鉴权。
 - 响应 `200`：`{ files: [{ pathname, url, size, uploadedAt, etag?, storage }], count }`
 - 仅列出 `files/` 前缀对象，**不会**暴露 `kv-store.json` 状态对象。
 
 ### 3.3 读取 — `GET /api/files?name=<pathname>`
 
-- public 对象：`302` 重定向到 Vercel CDN URL（由 `put` 的 `cacheControlMaxAge` 控制边缘与浏览器缓存）。
-- private 对象：`200` 服务端流式代理，响应头 `Cache-Control: private, no-store`（不经过浏览器/CDN 缓存）。
-- 追加 `&download=1`：返回 `downloadUrl`（强制下载，Content-Disposition: attachment）。
+- Vercel Blob 后端 public 对象（非下载）：`302` 重定向到 Vercel CDN URL（由 `put` 的 `cacheControlMaxAge` 控制边缘与浏览器缓存）。
+- Vercel Blob 后端 private 对象：`200` 服务端流式代理，响应头 `Cache-Control: private, no-store`（不经过浏览器/CDN 缓存）。
+- 本地文件回退：恒为 `200`，返回 `/api/files?name=...` 对应的本地文件内容，`Content-Type: application/octet-stream`、`Cache-Control: private, no-store`，**无 302 重定向**，且 `x-file-access` 的 `public`/`private` 选择在本地不生效。
+- 追加 `&download=1`：当前实现（Vercel 与本地）均跳过 public 302 并直接流式返回，但**未设置 `Content-Disposition: attachment`**，也不会在响应中返回 `downloadUrl`；强制下载为待补齐的目标契约。
+- 鉴权：Vercel `api/files.js:40` 对 GET 读取强制 `FILE_API_TOKEN`；**已知待修复缺陷**：本地 Express `server/file-api.js:54-63` 当前未鉴权（见代码审查报告）。
 - 文件不存在：`404 { error: "NOT_FOUND", message }`。
 
 ### 3.4 删除 — `DELETE /api/files?name=<pathname>`
 
-- 可选请求头 `If-Match: <etag>`：乐观锁，ETag 不匹配时返回 `412`（`BlobPreconditionFailedError`）避免误删。
+- 可选请求头 `If-Match: <etag>`：乐观锁，ETag 不匹配时返回 `412`（`BlobPreconditionFailedError`）避免误删。**目标契约（当前 `server/file-store.js` `errorResponse()` 尚未映射该异常，实测返回 `500 STORAGE_ERROR`，待修复）**；本地文件回退不校验 `If-Match`。
 - 成功 `200`：`{ pathname, deleted: true, storage }`；不存在返回 `404`。
 
 ## 4. 访问控制与缓存策略
@@ -88,12 +92,12 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 |---|---|---|
 | 访问方式 | 直连 CDN URL，无需鉴权 | 必须经服务端 `/api/files` 代理（SDK 以 token 签名读取） |
 | 适用场景 | 公开图片、下载包、静态资源 | 用户私有文档、备份、敏感上传 |
-| 缓存 | 边缘 + 浏览器缓存 `cacheControlMaxAge`（默认 30 天，最小 60 秒） | `Cache-Control: private, no-store`，每次回源 |
+| 缓存 | 边缘 + 浏览器缓存 `cacheControlMaxAge`（默认 30 天，仅要求 >0） | `Cache-Control: private, no-store`，每次回源 |
 | 删除 | `del(url)`，支持 `ifMatch` | 同左 |
 | 安全提示 | URL 泄露即任何人可访问；不要放敏感内容 | 服务端代理是唯一入口，不要直接暴露 token |
 
 - 上传时通过 `x-file-access` 逐文件指定；未指定则用 `BLOB_ACCESS`（默认 `private`）。
-- `api/upload.js` / `api/files.js` 为 Vercel Serverless Functions（Node Runtime，`bodyParser: false`）；`server/file-api.js` 为本地 Express 等价实现；两者**共用** `server/file-store.js` 核心逻辑，行为一致。
+- `api/upload.js` / `api/files.js` 为 Vercel Serverless Functions（Node Runtime，`bodyParser: false`）；`server/file-api.js` 为本地 Express 实现；两者共用 `server/file-store.js` 核心逻辑，但**并非完全一致**：Vercel GET 读取与列举均鉴权、public 可 302 直连 CDN、`If-Match` 乐观锁传给 SDK；本地 Express 的 GET 读取当前未鉴权（待修复缺陷），public 对象不产生 302，且忽略 `prefix` 与 `If-Match`。
 
 ## 5. 错误处理
 
@@ -106,7 +110,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 | 超过 `BLOB_MAX_FILE_BYTES` | 413 | `FILE_TOO_LARGE` |
 | MIME 不在白名单 | 415 | `TYPE_NOT_ALLOWED` |
 | 文件不存在 | 404 | `NOT_FOUND` |
-| ETag 不匹配 | 412 | `PRECONDITION_FAILED` |
+| ETag 不匹配（目标契约） | 412 | `PRECONDITION_FAILED`（当前 `errorResponse()` 尚未映射，实测返回 `500 STORAGE_ERROR`，待修复） |
 | token 缺失/无效 | 503 | `STORE_UNAVAILABLE` |
 | 平台限流 | 429 | `RATE_LIMITED` |
 | 其他 | 500 | `STORAGE_ERROR` |
@@ -122,7 +126,7 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 | Preview 部署 | `VERCEL_ENV=preview`（平台注入 `VERCEL=1`） | Vercel Blob（Preview store） | PR 预览，与生产数据隔离 |
 | Production | `VERCEL=1` + Production token | Vercel Blob（Production store） | 正式文件服务 |
 
-- 本地文件回退保留**全部** API 语义（前缀、列表、读取、删除、限制），仅 `storage` 字段值为 `local`。
+- 本地文件回退覆盖上传、列表、读取、删除与体积/MIME/路径限制，但**不等同于** Vercel Blob 行为：`storage` 为 `local`、`url` 恒为 `/api/files?name=...`、读取固定 `application/octet-stream` 与 `private, no-store`、无 302 与 `Content-Disposition`、忽略 `prefix`/`If-Match`/`x-file-access`，且 GET 读取未鉴权（已知待修复缺陷）。
 - 前端 API 路径不随环境变化，无需条件分支。
 
 ## 7. 配置步骤（端到端）
@@ -166,6 +170,6 @@ node scripts/verify-file-store.mjs
 ## 10. 注意事项
 
 - **无原子操作**：Blob 的 `put` 覆盖写（`allowOverwrite: true`）适合文件上传；需要并发安全时用 `ifMatch` 删除乐观锁。
-- **大小硬限**：Serverless Function 请求体受平台与 `BLOB_MAX_FILE_BYTES * 2` 双重约束；超过 10MB 的上传建议未来改用 `handleUpload` 客户端直传（当前版本不支持）。
+- **大小硬限**：默认 `BLOB_MAX_FILE_BYTES=4194304`（4MB），Vercel Serverless 请求体与 Vercel Blob 单对象上限均为 4.5MB。读流硬上限两端口径不同：本地 `server/file-api.js` 用 `BLOB_MAX_FILE_BYTES * 2`（2×），Vercel `api/upload.js` 用 `MAX_FILE_BYTES`（1×）；超过 4MB 的上传建议未来改用 `handleUpload` 客户端直传（当前版本不支持）。
 - **成本**：public 对象的 CDN 缓存命中不计费边缘请求；private 对象每次读取均回源，高频场景请评估用量。
 - **数据隔离**：切勿将 `BLOB_READ_WRITE_TOKEN` 提交入仓库；`.env.local` 已被 gitignore，`.env.example` 仅含占位符。
