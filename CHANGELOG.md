@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.17] - 2026-12-30
+
+### fix: 升级锁文件 cross-spawn 至 7.1.2，消除依赖审计关键漏洞
+
+- CI `validate` 的「依赖漏洞审计（高危及以上阻断）」仍失败，真实原因为 `bun.lock` 锁定 `cross-spawn@7.0.6`（`@vercel/cli-exec@2.0.4` → `execa@5.1.1` → `cross-spawn ^7.0.3`），命中 3 条 critical 公告（GHSA-ghv9-86vm-4v8m、GHSA-m6qr-m48x-3xhh、GHSA-w3gc-668g-rf8f，Windows 批处理命令注入 / 参数注入）
+- 根因：CI 先 `bun install --frozen-lockfile` 落盘 `node_modules`，再 `npm install --package-lock-only` 生成临时锁文件——npm 依据已安装树推断依赖版本，旧锁文件的 `7.0.6` 因此被原样带入审计；本地在空目录全新解析会得到 `7.1.2`，掩盖了该问题
+- `bun update cross-spawn` 将其升级至 `cross-spawn@7.1.2`（`bun.lock` 同步）；按 CI 同样顺序（`bun install --frozen-lockfile` → `npm install --package-lock-only` → `npm audit --audit-level=high`）复验输出 `found 0 vulnerabilities`
+- 版本展示位统一至 v1.21.17
+
 ## [1.21.16] - 2026-12-30
 
 ### fix: 收尾修复可信 IP 头优先级、鉴权文档漂移与超长页码钳制
