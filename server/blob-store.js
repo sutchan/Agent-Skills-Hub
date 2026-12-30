@@ -59,7 +59,7 @@ export async function loadKv() {
   const { blobs } = await list({ prefix: BLOB_PATH, token });
   const hit = blobs.find((b) => b.pathname === BLOB_PATH);
   if (!hit) return emptyKv();
-  // 私有对象必须显式传 access: 'private'（SDK 2.x 缺省会直接抛 BlobError）；
+  // 私有对象必须显式传 access: 'private'（SDK 3.x 中 access 为必填项，缺省会直接抛 BlobError）；
   // useCache: false 绕过 CDN 缓存，确保读到最新一次 saveKv 写入的计数。
   const res = await get(hit.url, { access: 'private', token, useCache: false });
   return parseKvResponse(res);
@@ -77,7 +77,7 @@ export async function saveKv(data) {
   await put(BLOB_PATH, JSON.stringify(data), {
     access: 'private',
     addRandomSuffix: false,
-    // SDK 2.x 默认禁止覆盖同名对象，必须显式开启，否则第二次写入抛错
+    // SDK 3.x 默认禁止覆盖同名对象（allowOverwrite 默认 false），必须显式开启，否则第二次写入抛错
     allowOverwrite: true,
     contentType: 'application/json',
     token: blobToken(),

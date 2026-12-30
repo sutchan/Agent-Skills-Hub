@@ -1,9 +1,9 @@
 # 任务清单（未完成任务） — Agent Skills Hub
 
-> 路径：`docs/tasks.md` · 版本：1.21.13
-> 最后更新：**2026-12-30（UTC+8）**（v1.21.13）。
+> 路径：`docs/tasks.md` · 版本：1.21.14
+> 最后更新：**2026-12-30（UTC+8）**（v1.21.14）。
 > 本文件仅保存**未完成**任务；已完成任务全部归档于 `docs/tasks-done.md`（迭代一至四十三）。
-> 版本单一来源 `package.json.version`（当前 **v1.21.13**）。
+> 版本单一来源 `package.json.version`（当前 **v1.21.14**）。
 > 界面语言优先级：简体中文 > 繁体中文 > 英语（见 `docs/spec.md` §5 / `src/index.html` 内联 i18n）。
 
 ---

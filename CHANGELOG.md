@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.14] - 2026-12-30
+
+### fix: 升级 @vercel/blob 至 3.x，修复高危依赖漏洞审计阻断
+
+- CI `validate` 的「依赖漏洞审计（高危及以上阻断）」连续失败：`@vercel/blob@2.9.0` → `@vercel/oidc@3.x` → `@vercel/cli-config@0.3.1` 锁定 `zod@4.1.11`，命中 GHSA-mrhx-c7xc-m3w5（zod < 4.6.6 校验超大约束集合可耗尽内存，high）
+- `package.json` 将 `@vercel/blob` 由 `^2.9.0` 升级至 `^3.0.1`，`bun.lock` 同步解析为 `@vercel/blob@3.0.1` / `@vercel/oidc@6.0.9` / `@vercel/cli-config@0.6.5` / `zod@4.6.7`；复验 `npm install --package-lock-only && npm audit --audit-level=high` 报 `found 0 vulnerabilities`
+- 3.x 仅移除内部运行期依赖（`undici`/`async-retry`/`throttleit`/`is-buffer`/`is-node-process`）并要求 Node ≥ 22（仓库 `engines` 与 CI 均为 Node 22），`get()/put()/list()/head()/del()/getDownloadUrl()` 调用契约与 `server/blob-store.js`、`server/file-store.js` 现有实现保持一致，代码逻辑无需改动，仅同步两处 SDK 版本注释
+- 版本展示位统一至 v1.21.14
+
 ## [1.21.13] - 2026-12-30
 
 ### docs: 全量文档审查与一致性更新
