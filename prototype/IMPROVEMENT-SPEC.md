@@ -12,8 +12,8 @@
 
 | 项 | 现状（v1.17.2 实测） | 真相 |
 |----|------|------|
-| 数据源 | `src/index.html` 内联 `window.SKILLS_DATA` | 由 `tools/sync-inline-data.mjs` 注入 `data/skills-data.json` + `data/skills-metrics.json`，**非运行时 fetch** |
-| 技能总数 | 产物 `total` 与 `data` 一致 | 权威 = `data/skills-data.json` 的 `total`（当前 60，含真实分类 + `hidden` 过滤） |
+| 数据源 | `src/index.html` 内联 `window.SKILLS_DATA` | 由 `scripts/sync-inline-data.mjs` 注入 `data/skills-data.json` + `data/skills-metrics.json`，**非运行时 fetch** |
+| 技能总数 | 产物 `total` 与 `data` 一致 | 权威 = `data/skills-data.json` 的 `total`（v1.17.2 时点数：60，含真实分类 + `hidden` 过滤；当前最新口径见 `docs/spec.md` §3） |
 | 主色 | `--primary: 152 56% 40%` = `#2e9e6b`；深 `#5cc98c` | 与全局品牌记忆一致 ✅ |
 | `catCounts()` | 已预聚合为 `Map` | 子代理误报"每次重算"，**无需改** ✅ |
 | `htmlToEl()` | **已删除**（v1.15.0） | 死代码已清 |

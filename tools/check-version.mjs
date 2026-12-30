@@ -1,4 +1,4 @@
-// tools/check-version.mjs v1.0.0
+// tools/check-version.mjs v1.21.13
 // 校验「package.json 版本 == CHANGELOG 最新小节版本 == (可选) git tag 版本」一致性。
 // 不一致或缺失直接以非 0 退出，阻断 CI 发布流程。
 import { readFileSync } from 'node:fs';
@@ -34,16 +34,32 @@ if (tagVersion && tagVersion !== pkgVersion) {
   errors.push(`git tag 版本(v${tagVersion}) 与 package.json 版本(${pkgVersion}) 不一致`);
 }
 
-// 扩展（1.16.7）：额外校验 README 徽章与文档头版本与 package.json 一致，防止展示位漂移。
+// 扩展（1.16.7）：校验 README 徽章与文档头版本与 package.json 一致，防止展示位漂移。
 // v1.21.0：补入 docs/AGENTS.md 与 prototype/COMPONENTS.md（此前两处版本头长期滞后）。
+// v1.21.13：全量覆盖 docs/、.github/ 与 prototype/ 的版本展示位（见 docs/README.md 索引）。
+const BADGE_RE = /version-v(\d+\.\d+\.\d+)-blue/;
+const HEADER_RE = /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m;
+const HTML_HEADER_RE = /^<!--\s*prototype\/[^ ]+\.html\s+v(\d+\.\d+\.\d+)/m;
 const docChecks = [
-  { file: 'README.md', re: /version-v(\d+\.\d+\.\d+)-blue/ },
-  { file: 'README.en.md', re: /version-v(\d+\.\d+\.\d+)-blue/ },
-  { file: 'docs/spec.md', re: /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m },
-  { file: 'docs/project.md', re: /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m },
-  { file: 'docs/AGENTS.md', re: /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m },
-  { file: 'prototype/DESIGN.md', re: /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m },
-  { file: 'prototype/COMPONENTS.md', re: /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m },
+  { file: 'README.md', re: BADGE_RE },
+  { file: 'README.en.md', re: BADGE_RE },
+  { file: 'docs/spec.md', re: HEADER_RE },
+  { file: 'docs/project.md', re: HEADER_RE },
+  { file: 'docs/AGENTS.md', re: HEADER_RE },
+  { file: 'docs/README.md', re: HEADER_RE },
+  { file: 'docs/tasks.md', re: HEADER_RE },
+  { file: 'docs/tasks-done.md', re: HEADER_RE },
+  { file: 'docs/blob-storage.md', re: HEADER_RE },
+  { file: 'docs/production-readiness.md', re: HEADER_RE },
+  { file: '.github/CODE_OF_CONDUCT.md', re: HEADER_RE },
+  { file: '.github/CONTRIBUTING.md', re: HEADER_RE },
+  { file: '.github/SECURITY.md', re: HEADER_RE },
+  { file: '.github/SUPPORT.md', re: HEADER_RE },
+  { file: 'prototype/DESIGN.md', re: HEADER_RE },
+  { file: 'prototype/COMPONENTS.md', re: HEADER_RE },
+  { file: 'prototype/states.html', re: HTML_HEADER_RE },
+  { file: 'prototype/wireframes.html', re: HTML_HEADER_RE },
+  { file: 'prototype/template.html', re: HTML_HEADER_RE },
 ];
 for (const { file, re: r } of docChecks) {
   let content;

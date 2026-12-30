@@ -1,10 +1,10 @@
 # Agent Skills Hub · 原型设计规范（Design Spec）
 
-> 路径：`prototype/DESIGN.md` · 版本：1.21.12
+> 路径：`prototype/DESIGN.md` · 版本：1.21.13
 > 本文档是**视觉 / 交互设计的事实来源（Single Source of Truth）**，涵盖设计原则、设计系统、组件库、交互标准与响应式规范。
 > 适用目录：`prototype/`（已重命名自 `site/`）。
 >
-> **实际交付形态（与 docs/spec.md §1 对齐）**：站点本体为自包含静态单页 `src/index.html`（原生 JS + 内联 CSS + 内联 `window.SKILLS_DATA`）；`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；本地预览由 `server/`（Express）提供，`edge-worker.js` 承接生产侧投票 / 收藏。本 DESIGN.md 的**设计令牌与组件规范依然为准**，但「由 `tools/build.mjs` 从 `prototype/src` 拼装产物」的旧构建流程已废弃，请勿据此重建产物。
+> **实际交付形态（与 docs/spec.md §1 对齐）**：站点本体为自包含静态单页 `src/index.html`（原生 JS + 内联 CSS + 内联 `window.SKILLS_DATA`）；`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；本地预览由 `server/`（Express）提供。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。本 DESIGN.md 的**设计令牌与组件规范依然为准**，但「由 `tools/build.mjs` 从 `prototype/src` 拼装产物」的旧构建流程已废弃，请勿据此重建产物。
 
 ---
 
@@ -157,7 +157,7 @@
 | 组件 | 数据来源（`skills-data.json` 扁平结构） |
 |------|----------|
 | SkillCard / SkillDetail | `skill{name, category, enCategory, zh, description(中文), enDescription(英文), allowedTools}`（`name` 为权威标识；`description` 为中文描述，`enDescription` 为英文描述） |
-| CategoryFilter（Chip） | `categories[](string)` + `categoryEn{}`（分类中文→英文映射）+ 内置「全部」；计数由内联 `catCounts()` 预聚合 |
+| CategoryFilter（Chip） | `categories[](string)` + `categoryEn{}`（分类中文→英文映射）+ 内置「全部」；计数由内联 `aggregateFilters()` 单次遍历预聚合 |
 | 语言/主题 | 根节点 `data-lang` / `data-theme` 属性 |
 
 ---
@@ -269,7 +269,7 @@
 
 ## 8. 品牌形象规范（Brand Identity）
 
-品牌资产为矢量 SVG，统一位于仓库根 [`public/`](public/) 目录：`favicon.svg`（网站图标）、`hub.svg`（Hub 图形导出资产）、`banner.svg`（README 横幅）、`banner-og.svg`（社交分享横幅）。页面标志由 `src/index.html` **内联** `<symbol id="ash-hub">`（`currentColor` 驱动）渲染，不依赖外链 SVG；`src/index.html` 另有 data-URI 内联 favicon 兜底。静态资源由 `server/pages.js` 的 `express.static(PUBLIC_DIR)` 以 `/` 路径提供；`src/index.html` 的 favicon 为 **data-URI 内联**（自包含、双击即开），`public/favicon.svg` 供部署平台/书签与原型页面使用；`README.md`/`README.en.md` 头图引用 `public/banner.svg`。
+品牌资产为矢量 SVG，统一位于仓库根 [`public/`](../public/) 目录：`favicon.svg`（网站图标）、`hub.svg`（Hub 图形导出资产）、`banner.svg`（README 横幅）、`banner-og.svg`（社交分享横幅）。页面标志由 `src/index.html` **内联** `<symbol id="ash-hub">`（`currentColor` 驱动）渲染，不依赖外链 SVG；`src/index.html` 另有 data-URI 内联 favicon 兜底。静态资源由 `server/pages.js` 的 `express.static(PUBLIC_DIR)` 以 `/` 路径提供；`src/index.html` 的 favicon 为 **data-URI 内联**（自包含、双击即开），`public/favicon.svg` 供部署平台/书签与原型页面使用；`README.md`/`README.en.md` 头图引用 `public/banner.svg`。
 
 > **v1.16.18 结构清理（实态校正）**：原 `public/logo.svg`（与 `favicon.svg` 内容完全相同）与 `public/logo-monochrome.svg`（与 `hub.svg` 内容完全相同）为两组重复副本且无代码引用，已删除；`src/banner-og.svg`、`src/favicon.svg` 两份孤儿副本同步删除。本节此前描述的「`<use href="/hub.svg#ash-hub">` 外链引用」「Next.js `/favicon.svg`」「README 品牌资产章节」均为历史状态，以本段为准。
 

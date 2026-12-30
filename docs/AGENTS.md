@@ -1,7 +1,7 @@
 # AI 协作指引（AGENTS）
 
-> 路径：`docs/AGENTS.md` · 版本：1.21.12
-> 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
+> 路径：`docs/AGENTS.md` · 版本：1.21.13
+> 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。全量文档索引见 [docs/README.md](README.md)，能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 
 ---
 
@@ -12,7 +12,7 @@
 变更流程：
 1. 在 [docs/tasks.md](tasks.md) 新增任务条目（标题 / 优先级 / 状态 / 备注），描述变更范围。
 2. 按仓库规范实施：先读 [spec.md](spec.md) 了解能力契约与一致性红线，再读 [project.md](project.md) 了解目录约定与变更工作流。
-3. 本地验收：`node tools/validate-skills.mjs`（SKILL.md frontmatter）、`node --test tools/lib/*.test.mjs`（data JSON + 三后端契约 + i18n 键位 + 数据链路 回归）、`npm run check:metrics`（技能指标与磁盘实算一致）、`tsc --noEmit`、`node tools/check-version.mjs`、`npm run sync:seo`（SEO/GEO 资产幂等同步）；`npm run dev` 起 `server.js` 预览；`npm run e2e`（Playwright 冒烟）；改投票/收藏可跑 `node scripts/verify-storage.mjs`。
+3. 本地验收：`node tools/validate-skills.mjs`（SKILL.md frontmatter）、`node --test tools/lib/*.test.mjs`（data JSON + 三后端契约 + i18n 键位 + 数据链路 回归）、`npm run check:metrics`（技能指标与磁盘实算一致）、`tsc --noEmit`、`node tools/check-version.mjs`、`node tools/check-doc-links.mjs`（仓库内相对 Markdown 链接）、`npm run sync:seo`（SEO/GEO 资产幂等同步）；`npm run dev` 起 `server.js` 预览；`npm run e2e`（Playwright 冒烟）；改投票/收藏可跑 `node scripts/verify-storage.mjs`。
 4. 完成后将任务状态更新为「已完成」并归档至 `docs/tasks-done.md`，更新 `CHANGELOG.md`（新增版本小节）。
 
 ---
@@ -22,9 +22,9 @@
 - **变更前**：先读 `spec.md` 了解当前能力基线（frontmatter 契约、数据契约、一致性红线），再读 `project.md` 了解目录约定与变更工作流。
 - **任务登记**：变更统一在 `docs/tasks.md` 登记任务条目；本仓库**不生成 proposal.md / design.md 独立产物文件**，设计要点直接写在对应变更文件或 tasks.md 备注栏。
 - **数据纪律**：`data/skills-data.json` 是**提交态、手工维护**的展示数据（**无 `SKILL.md`→data 自动生成脚本**）；改技能展示须先编辑该文件，再运行 `npm run sync:data` **自动**重建 `src/index.html` 内联 `window.SKILLS_DATA`（单向），并同步生成 `public/data/skills-data.json` 发布副本与 `server/skill-names.json` / `edge-worker.js` 白名单。`data/skills-metrics.json` 的 `size` / `files` / `popularity` **禁止手填**，由 `npm run sync:metrics` 按磁盘实算生成（`popularity` 口径 = 其它技能描述提及次数），CI 以 `npm run check:metrics` 校验。技能**正文/资源**权威仍是磁盘 `skills/<name>/SKILL.md`（详见 [spec.md §3](spec.md) / §8）。
-- **应用形态**：站点本体是自包含静态单页 `src/index.html`（原生 JS、内联数据），**无前端框架运行时**（v1.21.0 起移除 Next.js / react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地托管与投票/收藏 API，`edge-worker.js` 承接生产侧存储。
+- **应用形态与生产后端**：站点本体是自包含静态单页 `src/index.html`（原生 JS、内联数据），**无前端框架运行时**（v1.21.0 起移除 Next.js / react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地托管与投票/收藏 API。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
 - **无嵌套副本**：新技能只能落在 `skills/<name>/`，不得创建 `skills/<x>/skills/<name>/` 之类嵌套。
-- **数据型数字**：README/应用内技能总数与领域表计数须以 `data/skills-data.json` 实算，禁止手填。
+- **数据型数字**：README/应用内技能总数与领域表计数须以 `data/skills-data.json` 实算，禁止手填；当前口径为 **61 条技能 / 60 可见；内联分类键 12 个、可见分类 11 个（「自动化与集成」仅含隐藏技能 `agent-browser`）**。
 - **SEO/GEO 资产**：`public/{robots.txt,sitemap.xml,llms.txt,llms-full.txt,about.html,data/skills-data.json}` 与 `src/index.html` 的 `SEO-JSONLD:BEGIN/END` 生成区均由 `npm run sync:seo` 从权威数据实算生成，**勿手工编辑生成区**；**首页不再展示任何关于区块**，关于引导与完整 FAQ 全部在独立关于页 `public/about.html`，技能索引完整清单见 `/llms-full.txt`，`npm run sync:data` 会自动串联同步，契约见 `docs/spec.md` §4。
 - **单文件应用例外**：`src/index.html` 为有意维持的内联单文件，豁免「>200 行拆分」规则；新增逻辑须模块化、加语义化 id 与注释。
 - **三语国际化**：界面语言优先级固定为简体中文 `zh`（默认）> 繁体中文 `tw` > 英语 `en`；新增/修改 UI 文案须同步 `translations` 三份字典（键位一一对应）、静态 `.zh`/`.tw`/`.en` 节点、`data-tip-tw` 与 `html lang`（繁体为 `zh-Hant`）；繁体词条用台湾用语习惯，禁止以回退 zh 作为交付态。

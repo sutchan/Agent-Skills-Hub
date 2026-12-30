@@ -1,8 +1,9 @@
 # 任务清单（未完成任务） — Agent Skills Hub
 
-> 最后更新：**2026-12-30（UTC+8）**（v1.21.12）。
+> 路径：`docs/tasks.md` · 版本：1.21.13
+> 最后更新：**2026-12-30（UTC+8）**（v1.21.13）。
 > 本文件仅保存**未完成**任务；已完成任务全部归档于 `docs/tasks-done.md`（迭代一至四十三）。
-> 版本单一来源 `package.json.version`（当前 **v1.21.12**）。
+> 版本单一来源 `package.json.version`（当前 **v1.21.13**）。
 > 界面语言优先级：简体中文 > 繁体中文 > 英语（见 `docs/spec.md` §5 / `src/index.html` 内联 i18n）。
 
 ---
@@ -11,10 +12,9 @@
 
 | # | 任务 | 优先级 | 状态 | 备注 |
 |---|---|---|---|---|
-| 1 | 补录「桌面与客户端」领域技能 | P3 | ⛔ 阻塞（缺真实素材） | 2026-12-28 复核：`skills/` 61 个技能目录与 `data/skills-data.json`（12 活跃分类）均无桌面/客户端相关 SKILL.md；按数据真实性红线**不编造**。需用户提供 ≥1 份真实技能素材（SKILL.md + frontmatter 六字段）后补录，并同步 data / 内联数据 / SEO 资产 |
-| 2 | 边缘函数重新部署到 EdgeOne 控制台 | P0 | ⛔ 阻塞（需平台操作） | 2026-11-24 复核：生产域名 `skills.ewuse.com` 由 EdgeOne Makers 提供服务，但 `/api/*` 全部 404；重新部署 `edge-worker.js` 并确认 `*/api/*` 路由生效，是修复线上 API 不可达的直接手段。**优先级 P4→P0**（由回退参考升级为线上故障修复前置）。需 EdgeOne 控制台账号/token，本地无法完成；若最终切 Vercel Functions + Blob，则本任务转为「关闭」 |
-| 4 | 技能数据级繁体化 | P3 | ⛔ 阻塞（需授权安装工具） | 2026-12-28 复核：Bun 已验证可用（CI YAML 解析实测），可执行 `bun add -d opencc-js` 后自动转换；但安装新依赖 + 改写 61 条真实数据 + 同步 UI/SEO 属重大改动，需用户**明确授权**后推进。UI 已有 `tw \|\| zh` 回退，数据层缺 `tw*` 字段 |
-| 5 | 修复生产 `/api/*` 404（投票/收藏 API 不可达） | P0 | ⬜ 待开始（平台侧） | 2026-11-24 复核发现：`https://skills.ewuse.com/` 200、`/llms.txt` 200、`/data/skills-data.json` 200（`Server: edgeone makers`），但 `/api/votes`、`/api/favorites` 的 GET/OPTIONS 均 **404** → 边缘函数未部署或路由未生效。需：① EdgeOne 控制台部署 `edge-worker.js` 并绑定 `ASH_KV`；**或** ② 切 Vercel Functions + Blob 并把域名指向 Vercel；③ 部署后复测 200/400/429/503。与任务 2 强关联 |
+| 1 | 补录「桌面与客户端」领域技能 | P3 | ⛔ 阻塞（缺真实素材） | 2026-12-28 复核：`skills/` 61 个技能目录与 `data/skills-data.json`（61 条技能 / 60 可见；内联分类键 12 个、可见分类 11 个）均无桌面/客户端相关 SKILL.md；按数据真实性红线**不编造**。需用户提供 ≥1 份真实技能素材（SKILL.md + frontmatter 六字段）后补录，并同步 data / 内联数据 / SEO 资产 |
+| 2 | 修复生产 `/api/*` 可达性并确定唯一生产平台（原 #2 / #5 合并） | P0 | ⬜ 待开始（平台侧） | 复核日期 **2026-12-30**（历史 2026-11-24 复核：`https://skills.ewuse.com/` 200、`/llms.txt` 200、`/data/skills-data.json` 200，但 `/api/votes`、`/api/favorites` 的 GET/OPTIONS 均 **404**）。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认。**唯一生产平台待决策**；落地动作：① 决策 Vercel（切域名与 Blob token）或 EdgeOne（部署 `edge-worker.js` + 绑定 `ASH_KV`）；② **CI 健康检查纳入 `/api/votes`、`/api/favorites`**；③ 部署后复测 200/400/429/503 |
+| 3 | 技能数据级繁体化 | P3 | ⛔ 阻塞（需授权安装工具） | 2026-12-28 复核：Bun 已验证可用（CI YAML 解析实测），可执行 `bun add -d opencc-js` 后自动转换；但安装新依赖 + 改写 61 条真实数据 + 同步 UI/SEO 属重大改动，需用户**明确授权**后推进。UI 已有 `tw \|\| zh` 回退，数据层缺 `tw*` 字段 |
 
 ---
 
