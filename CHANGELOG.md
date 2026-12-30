@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.13] - 2026-12-30
+
+### docs: 全量文档审查与一致性更新
+
+- 统一生产后端口径：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署；CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认
+- 同步数据口径：61 条技能 / 60 可见；内联分类键 12 个、可见分类 11 个（「自动化与集成」仅含隐藏技能 `agent-browser`）；区分 `SKILL.md` 的 `en_description` 与数据层 `enDescription`
+- 修正 README 双语、`.github/CONTRIBUTING.md`、`.github/PULL_REQUEST_TEMPLATE.md`、`.github/ISSUE_TEMPLATE/bug_report.yml` 与 `docs/blob-storage.md`、`docs/production-readiness.md` 中与实现脱节的环境变量、默认上限、鉴权、限流、测试套件数、构建脚本与相对链接描述；版本展示位统一至 v1.21.13
+- 新增 `check:docs` 脚本串联版本与文档链接校验（`package.json`）
+
 ## [1.21.12] - 2026-12-30
 
 ### style: 优化应用页脚区两层布局

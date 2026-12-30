@@ -2,22 +2,22 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![Version](https://img.shields.io/badge/version-v1.21.12-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
+[![Version](https://img.shields.io/badge/version-v1.21.13-blue)](CHANGELOG.md) [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![中文文档](https://img.shields.io/badge/docs-中文-blue)](README.md)
 
 > Other languages: [中文文档](README.md)
 
-**A centrally managed, browsable, and searchable catalog of AI agent skills** — spanning 12 categories with 61 skills (1 hidden), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
+**A centrally managed, browsable, and searchable catalog of AI agent skills** — 61 records (60 visible, 1 hidden), with 12 inline category keys and 11 visible categories ("Automation & Integration" contains only the hidden `agent-browser` skill), offering Chinese descriptions alongside English originals. The UI supports three languages: Simplified Chinese (default), Traditional Chinese, and English.
 
 ## ✨ Features
 
 - 🔍 **Search & filter**: filter and search skills by domain, keyword, and tag in real time
 - ⭐ **Vote & favorite**: vote and bookmark your most-used / most-promising skills, and sort by popularity
-- 🌐 **Trilingual UI**: Simplified Chinese (default) → Traditional Chinese → English in one click; skill data keeps Chinese + English descriptions, with English originals in `en_description`
+- 🌐 **Trilingual UI**: Simplified Chinese (default) → Traditional Chinese → English in one click; skill data keeps Chinese + English descriptions — `en_description` in `SKILL.md` frontmatter, mapped to `enDescription` in `data/skills-data.json` and the inline dataset
 - 📦 **One-click install**: copy `skills/<name>/`, or use [skills-manager](https://github.com/xingkongliang/skills-manager) for batch management
 - 🧩 **Standardized spec**: based on `SKILL.md` (`name`/`description`/`category`, etc.); skills auto-trigger via `description`
-- 📈 **Category donut chart**: real counts / shares for all 12 categories; click a slice or legend item to filter
+- 📈 **Category donut chart**: real counts / shares computed from visible skills (11 visible categories); click a slice or legend item to filter
 - 🧭 **Maintainable front end**: all DOM ids are kebab-case (debugging / a11y / e2e), footer shows `vX.Y.Z · build yymmddhhmm` (version links to Releases; clicking the build id copies the environment info)
-- 📊 **Pure static site**: `scripts/build-static.mjs` emits `out/`, built and deployed automatically by CI (Vercel / EdgeOne Pages)
+- 📊 **Pure static site**: `scripts/build-static.mjs` emits `out/`; the production API contract is implemented by `api/` (Vercel Serverless Functions) + `server/blob-store.js` (Vercel Blob); `edge-worker.js` and `edgeone.config.json` are the legacy EdgeOne fallback and are not part of the current CI deployment. CI currently deploys only the static `out/` to EdgeOne Pages; online `/api/*` reachability must be confirmed on the platform side (see the P0 task in `docs/tasks.md`).
 
 ## 📊 Scale
 
@@ -25,7 +25,7 @@
 |---|---|
 | Total skills | 61 (1 hidden) |
 | Visible skills | 60 |
-| Categories | 12 (14-domain taxonomy; "Docs & Content" and "Desktop & Client" currently empty) |
+| Categories | 12 inline keys, 11 visible (14-domain taxonomy; "Automation & Integration" contains only hidden `agent-browser`, "Docs & Content" and "Desktop & Client" have no skills) |
 | License | MIT overall (per-skill licenses in each dir) |
 
 ## 🚀 Quick Start

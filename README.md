@@ -2,22 +2,22 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![版本](https://img.shields.io/badge/version-v1.21.12-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
+[![版本](https://img.shields.io/badge/version-v1.21.13-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
 
 > 其他语言：[English](README.en.md)
 
-**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 覆盖 12 个分类、61 个技能（含 1 个隐藏），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
+**一个集中管理、可浏览、可检索的 AI Agent 技能目录** —— 61 条技能（60 可见、1 隐藏），内联分类键 12 个、可见分类 11 个（「自动化与集成」仅含隐藏技能 `agent-browser`），提供中文描述与英文原文，界面支持简体中文 / 繁体中文 / 英语三语切换，中文用户开箱即用。
 
 ## ✨ 特性
 
 - 🔍 **检索与筛选**：按领域、关键词、标签实时筛选、搜索技能
 - ⭐ **投票与收藏**：为常用 / 看好的技能投票、收藏，并查看热度排序
-- 🌐 **三语界面**：简体中文（默认）→ 繁体中文 → 英语一键循环切换；技能描述中英共存，英文原文存于 `en_description`
+- 🌐 **三语界面**：简体中文（默认）→ 繁体中文 → 英语一键循环切换；技能描述中英共存，`SKILL.md` frontmatter 的英文原文为 `en_description`，展示数据 `data/skills-data.json` 与内联数据中对应字段为 `enDescription`
 - 📦 **一键安装**：复制 `skills/<name>/` 目录，或用 [skills-manager](https://github.com/xingkongliang/skills-manager) 批量管理
 - 🧩 **标准化规范**：基于 `SKILL.md`（`name`/`description`/`category` 等），技能靠 `description` 自动触发
-- 📈 **分类占比环形图**：12 个分类的数量/占比实算可视化，点击扇区或图例直接筛选
+- 📈 **分类占比环形图**：按可见技能实算的分类数量/占比可视化（可见 11 类），点击扇区或图例直接筛选
 - 🧭 **可维护前端**：全站 DOM id 统一 kebab-case（便于调试/无障碍/e2e），页脚展示 `vX.Y.Z · build yymmddhhmm`（版本号链接 Releases，构建号点击可复制环境信息）
-- 📊 **纯静态站点**：由 `scripts/build-static.mjs` 生成 `out/`，CI 自动构建并部署（Vercel / EdgeOne Pages）
+- 📊 **纯静态站点**：由 `scripts/build-static.mjs` 生成 `out/`；生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
 
 ## 📊 规模
 
@@ -25,7 +25,7 @@
 |---|---|
 | 技能总数 | 61（含 1 个隐藏） |
 | 可见技能 | 60 |
-| 分类 | 12 类（契约 14 大领域，「文档与内容」「桌面与客户端」暂无技能） |
+| 分类 | 内联分类键 12 个、可见分类 11 个（契约 14 大领域；「自动化与集成」仅含隐藏技能 `agent-browser`，「文档与内容」「桌面与客户端」暂无技能） |
 | 许可证 | 整体 MIT（各技能许可证见其目录） |
 
 ## 🚀 快速开始
@@ -43,7 +43,8 @@
 Agent-Skills-Hub/
 ├── skills/            # 技能目录（每个技能一个子目录，含 SKILL.md）
 ├── src/index.html     # 高保真原型 / 站点前端（单文件内联）
-├── server/            # 本地预览服务模块化实现（config/fs-util/store/ratelimit/api/pages）
+├── server/            # 本地预览服务与共享后端模块（config/fs-util/store/blob-store/kv-ops/ratelimit/api/pages + file-api/file-auth/file-store/file-validation/security-headers/env）
+├── api/               # Vercel Serverless Functions（/api/votes、/api/favorites、/api/upload、/api/files）
 ├── server.js          # 本地预览服务入口（Express，薄装配层）
 ├── data/              # skills-data.json（权威元数据）/ skills-metrics.json（派生指标）
 ├── scripts/           # sync-inline-data / inject-ga / sync-seo-assets（数据同步·构建注入·SEO/GEO）
@@ -74,7 +75,7 @@ npm test                     # 数据契约 / 三后端契约 / i18n 键位 / �
 npm run validate:yaml        # SKILL.md frontmatter 真 YAML 校验（Bun）
 node tools/check-version.mjs # 版本、CHANGELOG、徽章、文档头一致性
 node tools/check-inline-js.mjs # src/index.html 内联 JS 语法
-npm run sync:seo             # 生成 robots/sitemap/llms*/JSON-LD/静态技能目录（幂等）
+npm run sync:seo             # 生成 robots/sitemap/llms*/JSON-LD/about 页（幂等，不生成静态首页目录）
 npm run sync:metrics         # 按磁盘实算技能指标（size / files / popularity）
 npm run check:metrics        # 校验技能指标与磁盘实算一致（CI 亦执行）
 npm run build                # 同步数据与 SEO 资产 → 生成 out/ → 注入 GA / 版本 / 构建号
@@ -147,15 +148,28 @@ cd Agent-Skills-Hub
 
 ## 环境变量（部署）
 
-站点为纯静态产物（`npm run build` 依次执行：数据同步 → `scripts/build-static.mjs` 生成 `out/` → `scripts/inject-ga.mjs` 注入 GA/版本/构建号），Google Analytics 4 衡量 ID **不再硬编码**，改由部署平台环境变量 `GA_MEASUREMENT_ID` 注入：
+站点为纯静态产物（`npm run build` 依次执行：数据同步 → `scripts/build-static.mjs` 生成 `out/` → `scripts/inject-ga.mjs` 注入 GA/版本/构建号），Google Analytics 4 衡量 ID 默认回退 `G-WQDDVB14PF`，可由部署平台环境变量 `GA_MEASUREMENT_ID` 覆盖。完整模板见 `.env.example`（本地可写入 `.env.local`，由 `server/env.js` 自动加载，系统/CI 变量优先）。
 
-| 变量 | 说明 | 必填 | 默认 |
+| 变量 | 用途 | 必填 | 默认 |
 |---|---|---|---|
-| `GA_MEASUREMENT_ID` | GA4 衡量 ID（形如 `G-XXXXXXXXXX`） | 否（未设置时回退 `G-WQDDVB14PF`） | `G-WQDDVB14PF` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob 读写 token（投票/收藏存储；Vercel 控制台 → Storage → Blob 获取） | 生产必填；本地留空则回退文件 | — |
-| `USE_BLOB` | 本地强制走 Vercel Blob（设为 `1`）；生产 `VERCEL=1` 时自动启用 | 否 | — |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob 读写 token（投票/收藏 `kv-store.json` 与 `files/` 前缀对象） | 生产 `VERCEL=1` 必填；本地留空回退文件 | — |
+| `BLOB_SKILLS_READ_WRITE_TOKEN` | 本地 `.env.local` 兼容别名，等效映射到 `BLOB_READ_WRITE_TOKEN` | 否 | — |
+| `USE_BLOB` | 本地强制启用 Vercel Blob（设 `1`）；生产 `VERCEL=1` 时自动启用 | 否 | 未设置 |
+| `VERCEL` | 平台注入（`1` 时启用 Blob 与生产 fail-closed 判定） | 否（平台注入） | — |
+| `FILE_API_TOKEN` | 文件 API 鉴权 Bearer 令牌（上传/列举/删除；Vercel GET 读取也鉴权） | 生产 `VERCEL=1` 必填；本地留空零配置 | — |
+| `BLOB_MAX_FILE_BYTES` | 单文件上传字节上限 | 否 | `4194304`（4MB） |
+| `BLOB_CACHE_MAX_AGE` | public 对象 CDN/浏览器缓存秒数（仅要求 >0） | 否 | `2592000`（30 天） |
+| `BLOB_ACCESS` | 未指定 `x-file-access` 时的默认访问控制（`public`/`private`） | 否 | `private` |
+| `BLOB_ALLOWED_MIME` | 允许上传的 MIME 白名单（逗号分隔，SVG/HTML/JS 强制拒绝） | 否 | `image/png,image/jpeg,image/gif,image/webp,text/plain,text/csv,application/pdf,application/json,application/zip` |
+| `API_RATE_LIMIT` | Serverless / 边缘函数写接口每 IP 每分钟上限（本地 Express 固定 120） | 否 | `30` |
+| `RATELIMIT_FILE` | 本地 Express 限流计数持久化路径 | 否 | `data/ratelimit.json` |
+| `PORT` | 本地 Express 监听端口 | 否 | `3000` |
+| `HOST` | 本地 Express 监听地址（当前在 `server/config.js` 固定为 `0.0.0.0`） | 否 | `0.0.0.0` |
+| `BASE_URL` | `scripts/verify-file-store.mjs` 验证目标基址 | 否 | `http://localhost:3000` |
+| `GA_MEASUREMENT_ID` | GA4 衡量 ID（形如 `G-XXXXXXXXXX`） | 否 | `G-WQDDVB14PF` |
 
-- **Vercel 构建**：仓库 `vercel.json` 声明 `framework: null`（按纯静态站点发布，禁用框架检测）、`buildCommand: "npm run build"` 与 `outputDirectory: "out"`。**项目设置优先级高于仓库配置**：Vercel 控制台的 Framework Preset 需设为 Other / Static；若手动填过 Output Directory，需改为 `out` 或清空，否则会报 `STATIC_BUILD_NO_OUT_DIR`。Vercel 发布静态产物 `out/`，并自动识别根 `api/` 目录为 Serverless Functions：`/api/votes`、`/api/favorites` 由 `api/*.js` + Vercel Blob 提供（**v1.16.25 起**；旧 EdgeOne 边缘函数为历史方案）。
-- **GitHub Actions 构建**：在仓库 **Settings → Variables** 新增 `GA_MEASUREMENT_ID`（值为你的 GA4 ID）。`build` job 已将其注入构建环境，`scripts/inject-ga.mjs` 在构建期写入 `out/index.html`。
-- **EdgeOne Pages 构建**（若改用平台构建而非仅部署）：仓库根 `edgeone.json` 显式声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`，覆盖控制台默认行为——v1.21.1 曾因平台沿用旧预设在构建成功后 `lstat .next` 失败（CLI exit 18）。纯静态站点无需 `framework` 字段；该文件与 `edgeone.config.json`（边缘函数路由 / KV 绑定）职责不同。在 EdgeOne 项目环境变量中设置 `GA_MEASUREMENT_ID` 即可。
+- **生产 API 契约**：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **Vercel 构建**：仓库 `vercel.json` 声明 `framework: null`（按纯静态站点发布，禁用框架检测）、`buildCommand: "npm run build"` 与 `outputDirectory: "out"`。**项目设置优先级高于仓库配置**：Vercel 控制台的 Framework Preset 需设为 Other / Static；若手动填过 Output Directory，需改为 `out` 或清空，否则会报 `STATIC_BUILD_NO_OUT_DIR`。Vercel 发布静态产物 `out/`，并自动识别根 `api/` 目录为 Serverless Functions（`/api/votes`、`/api/favorites`、`/api/upload`、`/api/files`）。
+- **GitHub Actions 构建**：在仓库 **Settings → Variables** 新增 `GA_MEASUREMENT_ID`（值为你的 GA4 ID）。`build` job 已将其注入构建环境，`scripts/inject-ga.mjs` 以 `src/index.html` 为源写出 `out/index.html`。
+- **EdgeOne Pages 构建**（若改用平台构建而非仅部署）：仓库根 `edgeone.json` 显式声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`，覆盖控制台默认行为——v1.21.1 曾因平台沿用旧预设在构建成功后 `lstat .next` 失败（CLI exit 18）。纯静态站点无需 `framework` 字段；该文件与 `edgeone.config.json`（历史边缘函数路由 / KV 绑定）职责不同。在 EdgeOne 项目环境变量中设置 `GA_MEASUREMENT_ID` 即可。
 - **本地预览**：`server.js` 直接读取 `process.env.GA_MEASUREMENT_ID` 注入，未设置时回退默认值，本地 GA 不受影响。
