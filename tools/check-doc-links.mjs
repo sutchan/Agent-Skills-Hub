@@ -1,7 +1,7 @@
 // tools/check-doc-links.mjs v1.21.13
 // 校验仓库内 Markdown 文档的相对链接是否可达；外链、纯锚点与代码块/内联代码不参与校验。
 // 背景：历史文档中出现过 `.github/CONTRIBUTING.md`（在 docs/ 下应为 ../.github/...）等失效相对路径，
-// 本脚本作为提交前与 CI 的文档链接门禁，避免跨目录引用随目录调整静默失效。
+// 本脚本经 `npm run check:docs` 纳入 CI validate job 与提交前门禁，避免跨目录引用随目录调整静默失效。
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -263,7 +263,7 @@
 - 构建：`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；无前端运行时依赖，无 Next.js / react。
 - 数据源：磁盘 `skills/<name>/SKILL.md`（六字段契约）→ 手工维护 `data/skills-data.json` → `scripts/sync-inline-data.mjs`（仅读 skills-data.json）派生注入 `src/index.html` 内联数据块。
 - 分发形态：仓库保留 `src/index.html`（唯一可运行产物）与 `prototype/`（设计文档与设计稿，不再含可运行构建产物）。
-- 本地预览：`server/`（Express）提供静态服务与投票/收藏 API；生产部署由 `edge-worker.js` 在边缘承接投票/收藏 API（Edge KV）。静态托管服务 `out/`。
+- 本地预览与部署：`server/`（Express）提供静态服务与投票/收藏 API，静态托管服务 `out/`。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署；CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
 
 ---
 

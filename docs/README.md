@@ -14,8 +14,8 @@
 | [`package.json`](../package.json) | 发布决策 | 版本徽章、CHANGELOG、文档头、构建注入、Release tag | `node tools/check-version.mjs` |
 | [`prototype/DESIGN.md`](../prototype/DESIGN.md) | 视觉 / 交互设计决策 | `src/index.html` 内联 CSS/JS、原型 HTML | `node tools/check-version.mjs`；`node tools/check-inline-js.mjs` |
 | [`prototype/COMPONENTS.md`](../prototype/COMPONENTS.md) | [`prototype/DESIGN.md`](../prototype/DESIGN.md) | 组件实现与评审 | `node tools/check-version.mjs` |
-| [`tools/check-version.mjs`](../tools/check-version.mjs) | [`package.json`](../package.json) | CI `validate` job | `node tools/check-version.mjs` |
-| [`tools/check-doc-links.mjs`](../tools/check-doc-links.mjs) | 仓库内相对链接 | CI `validate` job、提交前检查 | `node tools/check-doc-links.mjs` |
+| [`tools/check-version.mjs`](../tools/check-version.mjs) | [`package.json`](../package.json) | CI `validate` job（`npm run check:docs`） | `npm run check:docs` |
+| [`tools/check-doc-links.mjs`](../tools/check-doc-links.mjs) | 仓库内相对链接 | CI `validate` job（`npm run check:docs`）、提交前检查 | `npm run check:docs` |
 
 ## 2. 约定与操作层（引用权威层，不重复定义）
 

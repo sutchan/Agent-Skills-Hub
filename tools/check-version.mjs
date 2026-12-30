@@ -40,6 +40,8 @@ if (tagVersion && tagVersion !== pkgVersion) {
 const BADGE_RE = /version-v(\d+\.\d+\.\d+)-blue/;
 const HEADER_RE = /^>\s*路径：.*版本：(\d+\.\d+\.\d+)/m;
 const HTML_HEADER_RE = /^<!--\s*prototype\/[^ ]+\.html\s+v(\d+\.\d+\.\d+)/m;
+const APP_HEADER_RE = /^<!--\s*src\/index\.html\s+v(\d+\.\d+\.\d+)/m;
+const APP_META_RE = /<meta\s+name="app-version"\s+content="(\d+\.\d+\.\d+)"\s*\/>/;
 const docChecks = [
   { file: 'README.md', re: BADGE_RE },
   { file: 'README.en.md', re: BADGE_RE },
@@ -60,6 +62,9 @@ const docChecks = [
   { file: 'prototype/states.html', re: HTML_HEADER_RE },
   { file: 'prototype/wireframes.html', re: HTML_HEADER_RE },
   { file: 'prototype/template.html', re: HTML_HEADER_RE },
+  // 自包含单页应用的两处版本展示位（头注释 + meta[name=app-version]），避免构建注入与源文件漂移
+  { file: 'src/index.html', re: APP_HEADER_RE },
+  { file: 'src/index.html', re: APP_META_RE },
 ];
 for (const { file, re: r } of docChecks) {
   let content;

@@ -109,8 +109,8 @@ jobs:
       - name: 校验技能指标与磁盘实算一致（size / files / popularity）
         run: bun run check:metrics
 
-      - name: 版本 / CHANGELOG / Tag 一致性校验
-        run: node tools/check-version.mjs
+      - name: 版本 / CHANGELOG / Tag 与文档链接一致性校验
+        run: npm run check:docs
 
       - name: 产物级校验（解析 src/index.html 内联脚本）
         run: node tools/check-inline-js.mjs
