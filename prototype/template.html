@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- prototype/template.html v1.21.1 — Agent Skills Hub DOM 结构契约（与 src/index.html 对齐；不参与构建） -->
+<!-- prototype/template.html v1.21.12 — Agent Skills Hub DOM 结构契约（与 src/index.html 对齐；不参与构建） -->
 <html lang="zh" data-theme="light" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
@@ -133,28 +133,41 @@
   <noscript><p class="noscript-hint">未启用 JavaScript 时可查看完整技能清单（/llms-full.txt）或关于页常见问题。</p></noscript>
   <nav class="pager" id="pager" aria-label="分页 / Pagination"></nav>
 
-  <!-- 页脚：三段式版权页（v1.16.16 起）—— 品牌/协议/版权元数据 | 辅助导航 | 动作区
+  <!-- 页脚：两层版权页（v1.21.12 起）—— 主行品牌 + 导航/动作簇 · 底栏版权/版本/构建号
        版本与构建号由 inject-ga.mjs（构建期）/ server/pages.js（本地服务）注入，不展示更新日期。 -->
   <footer class="site-footer" id="site-footer">
     <div class="footer-inner" id="footer-inner">
-      <div class="footer-info" id="footer-info">
-        <a class="footer-name" id="footer-name" href="https://github.com/sutchan/Agent-Skills-Hub">Agent Skills Hub</a>
-        <a class="footer-desc" id="footer-desc-zh" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE">开源免费 · MIT 协议</a>
+      <div class="footer-main" id="footer-main">
+        <div class="footer-info" id="footer-info">
+          <div class="footer-brand" id="footer-brand">
+            <svg class="footer-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <rect width="32" height="32" rx="8" fill="url(#ash-grad)" />
+              <use href="#ash-hub" xlink:href="#ash-hub" width="32" height="32" color="#fff" />
+            </svg>
+            <a class="footer-name" id="footer-name" href="https://github.com/sutchan/Agent-Skills-Hub">Agent Skills Hub</a>
+          </div>
+          <a class="footer-desc" id="footer-desc-zh" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE">开源免费 · MIT 协议</a>
+        </div>
+        <div class="footer-side" id="footer-side">
+          <nav class="footer-links" id="footer-links" aria-label="页脚导航 / Footer navigation">
+            <a href="https://github.com/sutchan/Agent-Skills-Hub#readme">关于</a>
+            <a href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/CHANGELOG.md">更新日志</a>
+            <a href="https://github.com/sutchan/Agent-Skills-Hub/issues">提交 Issue</a>
+          </nav>
+          <span class="footer-divider" aria-hidden="true"></span>
+          <nav class="footer-cta" id="footer-cta" aria-label="页脚动作 / Footer actions">
+            <a class="star-btn" id="star-btn" href="https://github.com/sutchan/Agent-Skills-Hub/stargazers">给仓库点个 Star</a>
+            <button class="share-btn" id="share-btn" type="button">分享</button>
+          </nav>
+        </div>
+      </div>
+      <div class="footer-bottom" id="footer-bottom">
         <div class="footer-meta" id="footer-meta">
           <span class="footer-copy" id="footer-copy">© 2026</span>
           <a class="footer-ver" id="footer-ver" href="https://github.com/sutchan/Agent-Skills-Hub/releases/">vX.Y.Z</a>
           <button class="footer-build" id="footer-build" type="button">build yymmddhhmm</button>
         </div>
       </div>
-      <nav class="footer-links" id="footer-links" aria-label="页脚导航 / Footer navigation">
-        <a href="https://github.com/sutchan/Agent-Skills-Hub#readme">关于</a>
-        <a href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/CHANGELOG.md">更新日志</a>
-        <a href="https://github.com/sutchan/Agent-Skills-Hub/issues">提交 Issue</a>
-      </nav>
-      <nav class="footer-cta" id="footer-cta" aria-label="页脚动作 / Footer actions">
-        <a class="star-btn" id="star-btn" href="https://github.com/sutchan/Agent-Skills-Hub/stargazers">给仓库点个 Star</a>
-        <button class="share-btn" id="share-btn" type="button">分享</button>
-      </nav>
     </div>
   </footer>
 

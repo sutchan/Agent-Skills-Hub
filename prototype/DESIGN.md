@@ -1,6 +1,6 @@
 # Agent Skills Hub · 原型设计规范（Design Spec）
 
-> 路径：`prototype/DESIGN.md` · 版本：1.21.11
+> 路径：`prototype/DESIGN.md` · 版本：1.21.12
 > 本文档是**视觉 / 交互设计的事实来源（Single Source of Truth）**，涵盖设计原则、设计系统、组件库、交互标准与响应式规范。
 > 适用目录：`prototype/`（已重命名自 `site/`）。
 >
@@ -206,14 +206,13 @@
 ### 4.6 页脚区（Footer）
 
 - 位于技能网格 `<main>` 之后、`overlay` 之前，作为页面收尾区块（语义化 `<footer id="site-footer">`；v1.16.19 起全站 id 统一 kebab-case，历史 `appFooter` / `siteFooter` 等写法已废弃）。
-- v1.16.16 起结构为**三段式版权页**（`footer-inner` flex，桌面两端对齐）：
-  - **左栏 colophon**（`footer-info`）：品牌名 → MIT 协议声明 → `© 年份 · vX.Y.Z · build yymmddhhmm` 三行；版本号链接 Releases，构建号按钮悬浮显示构建时间、点击复制完整版本信息。
-  - **中段辅助导航**（`footer-links`，`nav[aria-label]`）：关于 / 更新日志 / 提交 Issue（v1.16.16 重新引入外链入口；v1.14.86 精简掉的 `footer-stats` 全库统计台账不再恢复）。
-  - **右段动作区**（`footer-cta`，`nav[aria-label]`）：Star 为唯一实心主动作 `star-btn`（外链 stargazers）；Share 降为**文字链** `share-btn`（无药丸/描边，下划线自左侧展开），点击复制仓库分享文案。
+- v1.21.12 起结构为**两层版权页**（`footer-inner` 纵向弹性容器，主行 + 底栏；取代 v1.16.16 的三段式单行布局，消除中段悬空导航与大片空白）：
+  - **主行 `footer-main`**：左侧品牌锚点 `footer-info`（缩小版顶栏 logo `#ash-hub` + 衬线名称 `footer-name` + MIT 协议声明 `footer-desc`）；右侧成组簇 `footer-side`（`footer-links` 辅助导航 + 细竖线 `footer-divider` + `footer-cta` 动作区）。辅助导航保留关于 / 更新日志 / 提交 Issue / 使用文档（v1.14.86 精简掉的 `footer-stats` 全库统计台账不再恢复）；Star 为唯一实心主动作 `star-btn`（外链 stargazers，稳定 hover 无位移）；Share 降为**文字链** `share-btn`（无药丸/描边，下划线自左侧展开，触控高度 ≥36px）。
+  - **底栏 `footer-bottom`**：顶部细分隔线下置 `footer-meta`（`© 年份 · vX.Y.Z · build yymmddhhmm`，等宽字体机器可读）；版本号 `footer-ver` 为轻量主色徽章并链接 Releases，构建号 `footer-build` 按钮悬浮显示构建时间、点击复制完整版本信息。
 - **不再展示更新日期**：版本元数据为 `v主.次.修 · build yymmddhhmm`（10 位 · 2 位数年份），构建期 `inject-ga.mjs` 与本地服务 `server/config.js` 注入；裸开页面由 `meta[name=app-version]` 兜底，版本无法确定时移除死链。
-- 文案遵循全局 i18n **三语**：静态节点 `.zh`/`.tw`/`.en` + `data-i18n` 互斥显隐；页脚全部交互元素有统一 `:focus-visible` 焦点环。
-- 样式在 `src/index.html` 内联 CSS 维护，主色与令牌同源；≤900px 辅助导航整行下沉右对齐，≤640px 按「品牌版权（居中）→ 辅助导航 → 动作」纵向堆叠、按钮占满整行。
-- 原型对齐：`prototype/template.html` 为 DOM 结构契约（含上述全部 id），`prototype/wireframes.html` 页脚为三段式线框示意；三者 id 命名一致。
+- 文案遵循全局 i18n **三语**：静态节点 `.zh`/`.tw`/`.en` + `data-i18n` 互斥显隐；页脚全部交互元素有统一 `:focus-visible` 焦点环，并适配 `prefers-reduced-motion`。
+- 样式在 `src/index.html` 内联 CSS 维护，主色与令牌同源；≤900px 右侧簇整行下沉、导航与动作左右锚定，≤640px 按「品牌（居中）→ 辅助导航 → 动作 → 版权元数据」纵向居中堆叠。
+- 原型对齐：`prototype/template.html` 为 DOM 结构契约（含上述全部 id 及两层包裹节点），`prototype/wireframes.html` 页脚为旧三段式线框示意；id 命名保持一致。
 
 ### 4.7 语义化 ID 契约（v1.16.19）
 

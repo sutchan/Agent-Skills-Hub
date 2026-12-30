@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- src/index.html v1.21.11 — Agent Skills Hub 自包含静态单页应用（站点本体） -->
+<!-- src/index.html v1.21.12 — Agent Skills Hub 自包含静态单页应用（站点本体） -->
 <html lang="zh" data-theme="light" data-lang="zh">
 <head>
   <meta charset="UTF-8" />
@@ -9,7 +9,7 @@
        其余指令按最小权限收紧：禁 object/frame/base 劫持，连接仅允许自身与 GA 采集端点。
        注意：meta 形式的 CSP 不支持 frame-ancestors，响应头版本由本地服务与托管平台补齐。 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.googletagmanager.com; font-src 'self' data:; connect-src 'self' blob: data: https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'" />
-  <meta name="app-version" content="1.21.11" />
+  <meta name="app-version" content="1.21.12" />
   <title>Agent Skills Hub · 开源 AI Agent 技能目录（中文可检索）</title>
   <meta name="description" content="开源 AI Agent 技能目录：按 SKILL.md 规范整理，提供分类浏览、关键词搜索、中英双语描述与一键安装路径；界面支持简体中文、繁体中文与英语，项目整体采用 MIT 协议。" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -369,40 +369,46 @@ html[data-lang="tw"] .zh, html[data-lang="tw"] .en { display: none; }
 .empty-state .empty-desc { font-size: 14px; }
 
 /* ===== 页脚：目录版权页（colophon）===== */
-/* 底层：背景全宽，内容限宽居中（--maxw，与其余栏一致） */
-/* 三段式：左栏 colophon（品牌/协议/版权元数据）· 中段辅助导航 · 右段动作区 */
-.site-footer { border-top: 1px solid var(--border); background: var(--surface-2); padding: 32px 24px 36px; margin-top: 24px; }
-.footer-inner { max-width: var(--maxw); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px; }
+/* 底层全宽、内容限宽居中（--maxw，与其余栏一致）；两层结构（v1.21.12 布局优化）：
+   主行「品牌锁定 + 导航/动作簇」左右锚定 · 底栏细分隔线下置版权与构建元数据，消除原三段式居中悬空导航 */
+.site-footer { border-top: 1px solid var(--border); background: var(--surface-2); padding: 28px 24px 26px; margin-top: 24px; }
+.footer-inner { max-width: var(--maxw); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.footer-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
 
-/* 品牌识别区：名称 + 协议 + 版权元数据三行纵向叠放 */
-.footer-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.footer-name { font-weight: 700; color: hsl(var(--foreground)); }
-.footer-desc { color: var(--text-2); font-size: 13px; }
-
-/* 构建元数据：© 年份 · 版本 · build，等宽字体机器可读；分隔符为独立节点，间距完全可控 */
-.footer-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 6px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
-.footer-copy { white-space: nowrap; }
-.footer-sep { opacity: .45; }
-.footer-ver, .footer-version { font-weight: 600; color: hsl(var(--foreground)); }
-.footer-ver { transition: color .15s ease; }
-.footer-ver:is(:hover, :focus-visible) { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
-.footer-build {
-  color: var(--text-2); background: none; border: 0; padding: 0;
-  font: inherit; font-variant-numeric: tabular-nums; font-family: var(--font-mono); cursor: pointer;
-  transition: color .15s ease;
-}
-.footer-build:is(:hover, :focus-visible) { color: hsl(var(--foreground)); }
-
-/* 识别区链接化 hover：名称变色强调，协议声明下划线提示可点 */
-.footer-name { text-decoration: none; transition: color .15s ease; }
+/* 品牌识别区：缩小版顶栏 logo + 名称 + 协议声明，呼应顶栏形成视觉锚点 */
+.footer-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.footer-brand { display: inline-flex; align-items: center; gap: 9px; }
+.footer-logo { width: 26px; height: 26px; flex: none; border-radius: 7px; box-shadow: 0 1px 4px hsl(var(--primary) / .25); }
+.footer-name { font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.2; color: hsl(var(--foreground)); text-decoration: none; transition: color .15s ease; }
 .footer-name:is(:hover, :focus-visible) { color: hsl(var(--primary)); }
-.footer-desc { text-decoration: none; }
-.footer-desc:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.footer-desc { color: var(--text-2); font-size: 12.5px; text-decoration: none; transition: color .15s ease; }
+.footer-desc:is(:hover, :focus-visible) { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
 
-/* 中段辅助导航：弱化文字链，hover 主色 + 下划线，补齐页脚内容入口 */
-.footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+/* 右侧簇：辅助导航与动作区以细竖线成组，取代此前漂浮在中央的独立导航 */
+.footer-side { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.footer-divider { width: 1px; height: 18px; flex: none; background: var(--border); }
+.footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .footer-links a { color: var(--text-2); font-size: 13px; font-weight: 500; text-decoration: none; transition: color .15s ease; }
 .footer-links a:is(:hover, :focus-visible) { color: hsl(var(--primary)); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 底栏：© 年份 · 版本 · build，等宽字体机器可读；版本号为轻量徽章强调可点 */
+.footer-bottom { border-top: 1px solid var(--border); padding-top: 16px; display: flex; align-items: center; min-width: 0; }
+.footer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.footer-copy { white-space: nowrap; }
+.footer-sep { opacity: .4; }
+.footer-ver, .footer-version {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+  background: hsl(var(--primary) / .12); border: 1px solid hsl(var(--primary) / .26);
+  color: hsl(var(--accent-foreground)); font-weight: 600; font-family: inherit; text-decoration: none;
+  transition: background .15s ease, border-color .15s ease;
+}
+.footer-ver:is(:hover, :focus-visible) { background: hsl(var(--primary) / .2); border-color: hsl(var(--primary) / .42); }
+.footer-build {
+  color: var(--text-2); background: none; border: 0; padding: 2px 4px; border-radius: 4px;
+  font: inherit; font-variant-numeric: tabular-nums; font-family: var(--font-mono); cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.footer-build:is(:hover, :focus-visible) { color: hsl(var(--foreground)); background: hsl(var(--primary) / .08); }
 
 /* 键盘焦点统一可见：页脚所有交互元素使用全站一致的焦点环 */
 .footer-name:focus-visible, .footer-desc:focus-visible, .footer-ver:focus-visible,
@@ -411,45 +417,45 @@ html[data-lang="tw"] .zh, html[data-lang="tw"] .en { display: none; }
   outline: none; border-radius: 6px; box-shadow: 0 0 0 4px hsl(var(--primary) / .45);
 }
 
-/* 动作区：Star 为唯一实心主动作，Share 降为文字链（无药丸/描边，下划线自左侧展开） */
-.footer-cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+/* 动作区：Star 为唯一实心主动作（稳定 hover，不位移），Share 为文字链（下划线自左展开） */
+.footer-cta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .star-btn {
-  display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; min-height: 36px; border-radius: 999px;
   background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: 1px solid hsl(var(--primary));
   font-size: 13px; font-weight: 600; text-decoration: none;
   box-shadow: 0 2px 8px hsl(var(--primary) / .22);
-  transition: background .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
-.star-btn:hover { background: color-mix(in srgb, hsl(var(--primary)) 88%, #000); border-color: color-mix(in srgb, hsl(var(--primary)) 88%, #000); transform: translateY(-1px); box-shadow: 0 4px 12px hsl(var(--primary) / .32); }
+.star-btn:hover { background: color-mix(in srgb, hsl(var(--primary)) 88%, #000); border-color: color-mix(in srgb, hsl(var(--primary)) 88%, #000); box-shadow: 0 4px 14px hsl(var(--primary) / .34); }
 .star-btn svg { flex: none; color: hsl(var(--primary-foreground)); }
 .share-btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 8px; min-height: 36px;
   background: transparent; color: var(--text-2); border: 0; font-size: 13px; font-weight: 600; cursor: pointer;
-  position: relative; text-decoration: none;
+  position: relative; text-decoration: none; transition: color .15s ease;
 }
-.share-btn::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left center; transition: transform .18s ease; }
+.share-btn::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left center; transition: transform .18s ease; }
 .share-btn:is(:hover, :focus-visible) { color: hsl(var(--primary)); }
 .share-btn:is(:hover, :focus-visible)::after { transform: scaleX(1); }
 .share-btn svg { flex: none; }
 
-/* 中屏：品牌与动作同行，辅助导航整行下沉，避免三段互挤 */
+/* 中屏：导航与动作簇整行下沉，左右两端锚定，避免互挤 */
 @media (max-width: 900px) {
-  .footer-inner { justify-content: space-between; gap: 20px 24px; }
-  .footer-cta { order: 1; }
-  .footer-links { width: 100%; order: 2; justify-content: flex-start; }
+  .footer-side { width: 100%; justify-content: space-between; }
+  .footer-divider { display: none; }
 }
 @media (max-width: 640px) {
-  .site-footer { padding: 20px 16px; margin-top: 20px; }
-  /* 移动端三段纵向：品牌版权（居中）→ 辅助导航 → 动作，各占整行 */
-  .footer-info { width: 100%; align-items: center; text-align: center; }
+  .site-footer { padding: 22px 16px 20px; margin-top: 20px; }
+  .footer-inner { gap: 18px; }
+  /* 移动端居中纵向：品牌 → 导航 → 动作 → 版权元数据，各占整行 */
+  .footer-info, .footer-brand { width: 100%; align-items: center; justify-content: center; text-align: center; }
+  .footer-side { width: 100%; flex-direction: column; gap: 14px; }
+  .footer-links { width: 100%; justify-content: center; gap: 8px 16px; }
+  .footer-cta { width: 100%; justify-content: center; gap: 14px; }
+  .footer-bottom { justify-content: center; }
   .footer-meta { justify-content: center; }
-  .footer-links { width: 100%; order: 2; justify-content: center; }
-  .footer-cta { width: 100%; order: 3; justify-content: center; gap: 18px; }
-  /* Star 为主动作取自然宽度，Share 文字链不被拉伸，避免各占 50% 的主次失衡 */
-  .star-btn, .share-btn { flex: 0 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .share-btn::after, .star-btn { transition: none; }
+  .share-btn::after, .star-btn, .footer-ver, .footer-build, .footer-name, .footer-desc, .footer-links a { transition: none; }
 }
 
 /* prototype/src/styles/components.css v1.14.81 — 可复用组件样式（卡片 / 分类 chip / 头像 / 按钮 / 弹窗操作区 / 赞踩行） */
@@ -1533,17 +1539,51 @@ html[data-lang="tw"] .d-title .en { display: block; }
   <!-- 分页器：每页 36 条，数字翻页 + 上下页（renderPager 注入；v1.19.18） -->
   <nav class="pager" id="pager" aria-label="分页 / Pagination"></nav>
 
-  <!-- 页脚区：定位为「目录版权页」—— 左栏品牌/协议/版权元数据，中段辅助导航，右段动作区（v1.16.16 三段式）
+  <!-- 页脚区：定位为「目录版权页」—— 两层布局（v1.21.12）：主行品牌锚点 + 导航/动作簇，底栏版权与构建元数据
        脚本契约（勿改 id）：#footer-ver 版本 / #footer-build 构建号 由 inject-ga.mjs 构建期与 server/pages.js 本地服务注入；#star-btn/#share-btn 绑定交互。
        约定：版本取自 package.json（占位符 __APP_VERSION__，构建/本地服务替换），构建号 = yymmddhhmm（10 位 · 2 位数年份，占位符 __BUILD_ID__）；不再展示更新日期。
        版权年份（含所有者）由 JS 动态写入 #footer-copy；meta 与辅助链接均为静态节点，文案靠 .zh/.tw/.en 互斥显示，aria/title 经 data-i18n-aria/title 随语言切换。 -->
   <footer class="site-footer" id="site-footer">
     <div class="footer-inner" id="footer-inner">
-      <div class="footer-info" id="footer-info">
-        <a class="footer-name" id="footer-name" href="https://github.com/sutchan/Agent-Skills-Hub" target="_blank" rel="noopener" data-i18n-aria="footer.ariaName">Agent Skills Hub</a>
-        <a class="footer-desc zh" id="footer-desc-zh" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">开源免费 · MIT 协议</a>
-        <a class="footer-desc tw" id="footer-desc-tw" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">開源免費 · MIT 授權</a>
-        <a class="footer-desc en" id="footer-desc-en" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">Open source · MIT License</a>
+      <div class="footer-main" id="footer-main">
+        <div class="footer-info" id="footer-info">
+          <div class="footer-brand" id="footer-brand">
+            <svg class="footer-logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <rect width="32" height="32" rx="8" fill="url(#ash-grad)" />
+              <use href="#ash-hub" xlink:href="#ash-hub" width="32" height="32" color="#fff" />
+            </svg>
+            <a class="footer-name" id="footer-name" href="https://github.com/sutchan/Agent-Skills-Hub" target="_blank" rel="noopener" data-i18n-aria="footer.ariaName">Agent Skills Hub</a>
+          </div>
+          <a class="footer-desc zh" id="footer-desc-zh" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">开源免费 · MIT 协议</a>
+          <a class="footer-desc tw" id="footer-desc-tw" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">開源免費 · MIT 授權</a>
+          <a class="footer-desc en" id="footer-desc-en" data-i18n="footer.desc" href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/LICENSE" target="_blank" rel="noopener">Open source · MIT License</a>
+        </div>
+        <div class="footer-side" id="footer-side">
+          <!-- 辅助导航：与动作区以细竖线成组，避免单行业务入口悬空 -->
+          <nav class="footer-links" id="footer-links" data-i18n-aria="footer.ariaNav">
+            <a href="/about.html" id="footer-about-link" data-i18n-aria="footer.about"><span class="zh" data-i18n="footer.about">关于</span><span class="tw" data-i18n="footer.about">關於</span><span class="en" data-i18n="footer.about">About</span></a>
+            <a href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n-aria="footer.changelog"><span class="zh" data-i18n="footer.changelog">更新日志</span><span class="tw" data-i18n="footer.changelog">更新日誌</span><span class="en" data-i18n="footer.changelog">Changelog</span></a>
+            <a href="https://github.com/sutchan/Agent-Skills-Hub/issues" target="_blank" rel="noopener" data-i18n-aria="footer.issue"><span class="zh" data-i18n="footer.issue">提交 Issue</span><span class="tw" data-i18n="footer.issue">提交 Issue</span><span class="en" data-i18n="footer.issue">Report an issue</span></a>
+            <a href="https://github.com/sutchan/Agent-Skills-Hub#readme" target="_blank" rel="noopener" data-i18n-aria="footer.docs"><span class="zh" data-i18n="footer.docs">使用文档</span><span class="tw" data-i18n="footer.docs">使用文件</span><span class="en" data-i18n="footer.docs">Documentation</span></a>
+          </nav>
+          <span class="footer-divider" aria-hidden="true"></span>
+          <nav class="footer-cta" id="footer-cta" data-i18n-aria="footer.ariaActions">
+            <a class="star-btn" id="star-btn" href="https://github.com/sutchan/Agent-Skills-Hub/stargazers" target="_blank" rel="noopener" data-i18n-aria="footer.ariaStar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 2.5z"/></svg>
+              <span class="zh" data-i18n="footer.star">给仓库点个 Star</span>
+              <span class="tw" data-i18n="footer.star">給倉庫點個 Star</span>
+              <span class="en" data-i18n="footer.star">Star this repo</span>
+            </a>
+            <button class="share-btn" id="share-btn" type="button" data-i18n-aria="footer.ariaShare">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+              <span class="zh" data-i18n="share.btn">分享</span>
+              <span class="tw" data-i18n="share.btn">分享</span>
+              <span class="en" data-i18n="share.btn">Share</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+      <div class="footer-bottom" id="footer-bottom">
         <div class="footer-meta" id="footer-meta">
           <!-- 版权年份 + 版本（__APP_VERSION__，链接至 releases）+ 构建号（__BUILD_ID__，按钮可复制） -->
           <span class="footer-copy" id="footer-copy">© 2026 Agent Skills Hub</span>
@@ -1553,27 +1593,6 @@ html[data-lang="tw"] .d-title .en { display: block; }
           <button class="footer-build" id="footer-build" type="button" data-i18n-aria="footer.clickCopy">build __BUILD_ID__</button>
         </div>
       </div>
-      <!-- 辅助导航：补齐页脚此前缺失的内容入口（关于 / 更新日志 / 反馈） -->
-      <nav class="footer-links" id="footer-links" data-i18n-aria="footer.ariaNav">
-        <a href="/about.html" id="footer-about-link" data-i18n-aria="footer.about"><span class="zh" data-i18n="footer.about">关于</span><span class="tw" data-i18n="footer.about">關於</span><span class="en" data-i18n="footer.about">About</span></a>
-        <a href="https://github.com/sutchan/Agent-Skills-Hub/blob/main/CHANGELOG.md" target="_blank" rel="noopener" data-i18n-aria="footer.changelog"><span class="zh" data-i18n="footer.changelog">更新日志</span><span class="tw" data-i18n="footer.changelog">更新日誌</span><span class="en" data-i18n="footer.changelog">Changelog</span></a>
-        <a href="https://github.com/sutchan/Agent-Skills-Hub/issues" target="_blank" rel="noopener" data-i18n-aria="footer.issue"><span class="zh" data-i18n="footer.issue">提交 Issue</span><span class="tw" data-i18n="footer.issue">提交 Issue</span><span class="en" data-i18n="footer.issue">Report an issue</span></a>
-        <a href="https://github.com/sutchan/Agent-Skills-Hub#readme" target="_blank" rel="noopener" data-i18n-aria="footer.docs"><span class="zh" data-i18n="footer.docs">使用文档</span><span class="tw" data-i18n="footer.docs">使用文件</span><span class="en" data-i18n="footer.docs">Documentation</span></a>
-      </nav>
-      <nav class="footer-cta" id="footer-cta" data-i18n-aria="footer.ariaActions">
-        <a class="star-btn" id="star-btn" href="https://github.com/sutchan/Agent-Skills-Hub/stargazers" target="_blank" rel="noopener" data-i18n-aria="footer.ariaStar">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9L12 2.5z"/></svg>
-          <span class="zh" data-i18n="footer.star">给仓库点个 Star</span>
-          <span class="tw" data-i18n="footer.star">給倉庫點個 Star</span>
-          <span class="en" data-i18n="footer.star">Star this repo</span>
-        </a>
-        <button class="share-btn" id="share-btn" type="button" data-i18n-aria="footer.ariaShare">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-          <span class="zh" data-i18n="share.btn">分享</span>
-          <span class="tw" data-i18n="share.btn">分享</span>
-          <span class="en" data-i18n="share.btn">Share</span>
-        </button>
-      </nav>
     </div>
   </footer>
 
