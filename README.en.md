@@ -43,7 +43,8 @@
 Agent-Skills-Hub/
 ├── skills/            # Skill directories (one subdir per skill, with SKILL.md)
 ├── src/index.html     # High-fidelity prototype / site frontend (single-file inline)
-├── server/            # Local preview server modules (config/fs-util/store/ratelimit/api/pages)
+├── server/            # Local preview server & shared backend modules (config/fs-util/store/blob-store/kv-ops/ratelimit/api/pages + file-api/file-auth/file-store/file-validation/security-headers/env)
+├── api/               # Vercel Serverless Functions (/api/votes, /api/favorites, /api/upload, /api/files)
 ├── server.js          # Local preview server entry (Express, thin assembly)
 ├── data/              # skills-data.json (source of truth) / skills-metrics.json (derived)
 ├── scripts/           # sync-inline-data / inject-ga / tag-release (sync · build inject · release)
@@ -73,7 +74,7 @@ npm test                      # data contract / three-backend contract / i18n pa
 npm run validate:yaml         # real YAML frontmatter validation (Bun)
 node tools/check-version.mjs  # version / CHANGELOG / badges / doc headers
 node tools/check-inline-js.mjs # inline JS syntax
-npm run sync:seo              # generate robots/sitemap/llms*/JSON-LD/static index (idempotent)
+npm run sync:seo              # generate robots/sitemap/llms*/JSON-LD/about page (idempotent; no static homepage index)
 npm run sync:metrics          # recompute skill metrics from disk (size / files / popularity)
 npm run check:metrics         # verify metrics match disk (also runs in CI)
 npm run build                 # sync data + SEO assets -> emit out/ -> inject GA/version/build id
@@ -143,15 +144,28 @@ Per-skill licenses are in each directory's `LICENSE` file (e.g. [`pdf/LICENSE.tx
 
 ## Environment Variables (Deployment)
 
-The site is a pure static artifact (`npm run build` = sync data -> `scripts/build-static.mjs` emits `out/` -> `scripts/inject-ga.mjs` injects GA / version / build id). The Google Analytics 4 measurement ID is **no longer hard-coded** and is injected via the `GA_MEASUREMENT_ID` environment variable at deploy time:
+The site is a pure static artifact (`npm run build` = sync data -> `scripts/build-static.mjs` emits `out/` -> `scripts/inject-ga.mjs` injects GA / version / build id). The Google Analytics 4 measurement ID defaults to the fallback `G-WQDDVB14PF` and can be overridden with the `GA_MEASUREMENT_ID` environment variable. See `.env.example` for the full template (locally, write actual values to `.env.local`, loaded by `server/env.js`; system/CI variables take precedence).
 
-| Variable | Description | Required | Default |
+| Variable | Purpose | Required | Default |
 |---|---|---|---|
-| `GA_MEASUREMENT_ID` | GA4 measurement ID (e.g. `G-XXXXXXXXXX`) | No (falls back to `G-WQDDVB14PF`) | `G-WQDDVB14PF` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob read/write token (votes/favorites storage; Vercel dashboard → Storage → Blob) | Required in production; local falls back to file | — |
-| `USE_BLOB` | Force Vercel Blob locally (set to `1`); auto-enabled in production (`VERCEL=1`) | No | — |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob read/write token (private `kv-store.json` plus `files/` objects) | Required in production (`VERCEL=1`); local falls back to file | — |
+| `BLOB_SKILLS_READ_WRITE_TOKEN` | Local `.env.local` compatibility alias mapped to `BLOB_READ_WRITE_TOKEN` | No | — |
+| `USE_BLOB` | Force Vercel Blob locally (`1`); auto-enabled in production (`VERCEL=1`) | No | unset |
+| `VERCEL` | Platform-injected (`1` enables Blob and production fail-closed checks) | No (platform-injected) | — |
+| `FILE_API_TOKEN` | File API Bearer token (upload/list/delete; Vercel GET reads also require auth) | Required in production (`VERCEL=1`); local zero-config when empty | — |
+| `BLOB_MAX_FILE_BYTES` | Per-file upload byte limit | No | `4194304` (4 MB) |
+| `BLOB_CACHE_MAX_AGE` | CDN/browser cache seconds for public objects (only `>0` enforced) | No | `2592000` (30 days) |
+| `BLOB_ACCESS` | Default access when `x-file-access` is omitted (`public` \| `private`) | No | `private` |
+| `BLOB_ALLOWED_MIME` | Comma-separated MIME allowlist (SVG/HTML/JS always rejected) | No | `image/png,image/jpeg,image/gif,image/webp,text/plain,text/csv,application/pdf,application/json,application/zip` |
+| `API_RATE_LIMIT` | Serverless / edge write limit per IP per minute (local Express is fixed at 120) | No | `30` |
+| `RATELIMIT_FILE` | Local Express rate-limit persistence path | No | `data/ratelimit.json` |
+| `PORT` | Local Express listen port | No | `3000` |
+| `HOST` | Local Express listen address (currently fixed to `0.0.0.0` in `server/config.js`) | No | `0.0.0.0` |
+| `BASE_URL` | Target base URL for `scripts/verify-file-store.mjs` | No | `http://localhost:3000` |
+| `GA_MEASUREMENT_ID` | GA4 measurement ID (e.g. `G-XXXXXXXXXX`) | No | `G-WQDDVB14PF` |
 
-- **Vercel build**: `vercel.json` declares `framework: null` (publish as a pure static site — framework detection disabled), `buildCommand: "npm run build"` and `outputDirectory: "out"`. **Project settings override repo config**: set Framework Preset to Other / Static in the Vercel dashboard; if Output Directory was set manually, change it to `out` or clear it — otherwise `STATIC_BUILD_NO_OUT_DIR` persists. Vercel publishes the static `out/` and auto-detects root `api/` as Serverless Functions: `/api/votes` and `/api/favorites` are served by `api/*.js` + Vercel Blob (**since v1.16.25**; the EdgeOne edge worker is the legacy approach).
-- **GitHub Actions build**: add `GA_MEASUREMENT_ID` (your GA4 ID) under repo **Settings → Variables**. The `build` job injects it, and `scripts/inject-ga.mjs` writes it into `out/index.html` at build time.
-- **EdgeOne Pages build** (if using platform build instead of deploy-only): the root `edgeone.json` explicitly declares `buildCommand: "npm run build"` and `outputDirectory: "out"`, overriding console defaults — in v1.21.1 the platform used a stale preset and failed at `lstat .next` after a successful build (CLI exit 18). Pure static sites need no `framework` field; this file is distinct from `edgeone.config.json` (edge function routes / KV bindings). Set `GA_MEASUREMENT_ID` in the EdgeOne project environment variables.
+- **Production API contract**: the production API contract is implemented by `api/` (Vercel Serverless Functions) + `server/blob-store.js` (Vercel Blob); `edge-worker.js` and `edgeone.config.json` are the legacy EdgeOne fallback and are not part of the current CI deployment. CI currently deploys only the static `out/` to EdgeOne Pages; online `/api/*` reachability must be confirmed on the platform side (see the P0 task in `docs/tasks.md`).
+- **Vercel build**: `vercel.json` declares `framework: null` (publish as a pure static site — framework detection disabled), `buildCommand: "npm run build"` and `outputDirectory: "out"`. **Project settings override repo config**: set Framework Preset to Other / Static in the Vercel dashboard; if Output Directory was set manually, change it to `out` or clear it — otherwise `STATIC_BUILD_NO_OUT_DIR` persists. Vercel publishes the static `out/` and auto-detects root `api/` as Serverless Functions (`/api/votes`, `/api/favorites`, `/api/upload`, `/api/files`).
+- **GitHub Actions build**: add `GA_MEASUREMENT_ID` (your GA4 ID) under repo **Settings → Variables**. The `build` job injects it, and `scripts/inject-ga.mjs` writes `out/index.html` using `src/index.html` as its source.
+- **EdgeOne Pages build** (if using platform build instead of deploy-only): the root `edgeone.json` explicitly declares `buildCommand: "npm run build"` and `outputDirectory: "out"`, overriding console defaults — in v1.21.1 the platform used a stale preset and failed at `lstat .next` after a successful build (CLI exit 18). Pure static sites need no `framework` field; this file is distinct from `edgeone.config.json` (legacy edge function routes / KV bindings). Set `GA_MEASUREMENT_ID` in the EdgeOne project environment variables.
 - **Local preview**: `server.js` reads `process.env.GA_MEASUREMENT_ID` directly, falling back to the default when unset — local GA is unaffected.
