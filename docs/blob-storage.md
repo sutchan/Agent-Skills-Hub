@@ -111,7 +111,9 @@ curl -X POST 'http://localhost:3000/api/upload?name=images/logo.png' \
 | MIME 不在白名单 | 415 | `TYPE_NOT_ALLOWED` |
 | 文件不存在 | 404 | `NOT_FOUND` |
 | ETag 不匹配（目标契约） | 412 | `PRECONDITION_FAILED`（当前 `errorResponse()` 尚未映射，实测返回 `500 STORAGE_ERROR`，待修复） |
-| token 缺失/无效 | 503 | `STORE_UNAVAILABLE` |
+| `VERCEL=1` 缺 `FILE_API_TOKEN` | 503 | `FILE_API_NOT_CONFIGURED`（`server/file-auth.js:13-18`） |
+| `FILE_API_TOKEN` 不匹配 | 401 | `UNAUTHORIZED`（`server/file-auth.js:19-24`） |
+| `BLOB_READ_WRITE_TOKEN` / SDK 凭据错误 | 503 | `STORE_UNAVAILABLE`（`server/file-store.js:178`） |
 | 平台限流 | 429 | `RATE_LIMITED` |
 | 其他 | 500 | `STORAGE_ERROR` |
 

@@ -66,7 +66,7 @@
 - ✅ 密钥不入库：GA ID 用 `vars`，`EDGEONE_API_TOKEN` / `BLOB_READ_WRITE_TOKEN` 经 Actions secrets 注入；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
 - ⚠️ 三后端鉴权与限流响应尚待统一：本地 Express 文件读取当前未鉴权、Vercel `api/files.js` 强制鉴权；`429` 响应体在 Express 与 Serverless/边缘函数间文案不同（见代码审查报告）。
-- ⚠️ `SECURITY.md` 仅写「定期执行 npm audit / 关注 dependabot」，但仓库无 Dependabot 配置、CI 无漏洞审计步骤；限流阈值、权限矩阵、隐私与许可证合规未成文。
+- ⚠️ `SECURITY.md` 仅写「定期执行 npm audit / 关注 dependabot」；CI 自 v1.21.4 起已在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1），但仓库仍无 Dependabot 配置；限流阈值、权限矩阵、隐私与许可证合规未成文。
 
 ### 目标规范与改进建议
 
