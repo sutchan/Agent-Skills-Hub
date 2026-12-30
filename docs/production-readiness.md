@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.17
+> 路径：`docs/production-readiness.md` · 版本：1.21.18
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -66,14 +66,14 @@
 - ✅ 密钥不入库：GA ID 用 `vars`，`EDGEONE_API_TOKEN` / `BLOB_READ_WRITE_TOKEN` 经 Actions secrets 注入；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
 - ⚠️ 限流响应文案尚待统一：本地 Express 与 Vercel `api/files.js` 对文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体在 Express 与 Serverless/边缘函数间文案不同（见代码审查报告）。
-- ⚠️ `SECURITY.md` 仅写「定期执行 npm audit / 关注 dependabot」；CI 自 v1.21.4 起已在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1），但仓库仍无 Dependabot 配置；限流阈值、权限矩阵、隐私与许可证合规未成文。
+- ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。⚠️ 限流阈值、权限矩阵、隐私与许可证合规仍未成文。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 3.1 | CI 增加依赖漏洞审计（`npm audit --audit-level=high` 或 OSV Scanner），高危阻断合并；配套 `package-lock.json` 或可复现的 lockfile | P0 | ✅ 已落地（v1.21.4：validate job 临时生成 `package-lock.json` 并审计，高危阻断；仓库仍只提交 `bun.lock`，构建侧由 frozen lockfile 保证可复现） |
-| 3.2 | 启用 Dependabot（npm + GitHub Actions）与 secret push protection；每季度人工复核权限与密钥轮换 | P1 | 待落地 |
+| 3.2 | 启用 Dependabot（npm + GitHub Actions）与 secret push protection；每季度人工复核权限与密钥轮换 | P1 | ⚠️ 部分落地（v1.21.18：新增 `.github/dependabot.yml`，覆盖 `bun` 与 `github-actions` 周更；Dependabot alerts、secret push protection 与季度权限/密钥复核属平台设置与运维流程，需在仓库 Settings 开启） |
 | 3.3 | 新增「权限矩阵」：本地服务 / Vercel Functions / EdgeOne 边缘函数各自的读写范围、限流阈值、失败降级行为 | P1 | 待落地 |
 | 3.4 | 明确隐私与合规：GA4 数据用途告知、无 PII 写入日志/Blob、技能正文许可证与上游来源标注、MIT 全仓许可 | P2 | 部分落地 |
 
@@ -148,7 +148,7 @@
 | 7.1 | CHANGELOG 每条须标注类型（feat/fix/docs/chore...）与影响范围；破坏性变更显式 `BREAKING CHANGE` | P2 | 部分落地 |
 | 7.2 | 新增 hotfix 流程：从最新 tag 建 `hotfix/*` 分支、仅 cherry-pick 修复、发 patch 版本并记录 | P2 | 待落地 |
 | 7.3 | 版本回退规则：回滚后须 bump 新 patch 版本并在 CHANGELOG 说明，禁止「版本倒退」 | P2 | 待落地 |
-| 7.4 | `docs/tasks.md` 的版本头纳入 `check-version.mjs` 校验清单（当前未纳入） | P2 | 待落地 |
+| 7.4 | `docs/tasks.md` 的版本头纳入 `check-version.mjs` 校验清单（当前未纳入） | P2 | ✅ 已落地（`tools/check-version.mjs` 的 `docChecks` 已覆盖 `docs/tasks.md` 与 `docs/tasks-done.md` 版本头） |
 
 ---
 
@@ -176,11 +176,11 @@
 |---|---|---|---|
 | 代码质量与审查 | strict=false、无 lint/format 规则、无强制审批与审查清单 | P1 | 1.1–1.4：启用规则、分阶段 strict、CODEOWNERS、PR 清单 |
 | 测试与覆盖率 | 无覆盖率门槛；E2E 仅 2 条冒烟；无分层定义 | P1 | 2.1–2.4：金字塔、覆盖率门禁、关键路径补全 |
-| 安全与合规 | 无 CI 漏洞审计、无 Dependabot、权限矩阵/隐私未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵、合规说明 |
+| 安全与合规 | 有 CI 漏洞审计与 Dependabot 配置；权限矩阵/隐私未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵、合规说明 |
 | 性能与可用性 | 无任何量化指标或预算 | P1/P2 | 4.1–4.4：CWV、资源预算、API p95、可用性目标 |
 | 日志监控告警 | 无运行时日志/错误聚合/告警/失败通知 | P0/P1 | 5.1–5.4：结构化日志、错误上报、告警、失败通知 |
 | 部署与回滚 | 无回滚、无部署后健康检查、token 缺失仍发版、双平台 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook、环境审批、统一平台 |
-| 版本与变更 | 基本完备；tasks.md 头未纳入校验，hotfix 未定义 | P2 | 7.1–7.4：变更类型、hotfix、回退版本规则、扩展校验 |
+| 版本与变更 | 基本完备；hotfix 与回退版本规则未定义 | P2 | 7.1–7.4：变更类型、hotfix、回退版本规则 |
 | 文档完整性 | 责任人与复审周期缺失，历史数字易脱节 | P1/P2 | 8.1–8.4：触发矩阵、数字实算、季度复审、状态可信 |
 
 ### P0 落地记录（v1.21.4，2026-11-24）

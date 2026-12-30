@@ -1,9 +1,9 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.17
+> 路径：`docs/spec.md` · 版本：1.21.18
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 全量文档索引与交叉引用见 [docs/README.md](README.md)；仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
-> ⚠️ 本 spec 反映**截至 v1.21.17 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
+> ⚠️ 本 spec 反映**截至 v1.21.18 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
 
 ---
 
@@ -13,7 +13,7 @@
 - **应用形态**：自包含静态单页 `src/index.html`（原生 JS、内联 `window.SKILLS_DATA` + CSS）为站点本体，**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与投票/收藏 API。
 - **生产后端表述**：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
 - **设计规范权威源**：`prototype/`（`DESIGN.md` / `COMPONENTS.md` 等）；设计令牌历史上源自 `prototype/src/styles/tokens.css`，现随产物**内联进 `src/index.html`**。
-- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.17**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
+- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.18**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
 
 ---
 
@@ -207,7 +207,7 @@ type SkillsData = {
 - **8.2 无 `SKILL.md`→`data` 生成器**：`data/skills-data.json` 由外部 skills-manager 基于 §2 六字段 frontmatter 生成并手工提交仓库；仓库内不保留反向生成脚本，**属已确认设计取舍**（非 bug）。新增/修改技能须先满足 §2 契约（`validate-skills.mjs` 软门禁提示缺失字段），再经 skills-manager 落 `data/`。注意与 §3 的 `skills-metrics.json` 区分：后者**有**脚本（`npm run sync:metrics`）按磁盘实算生成，不依赖 skills-manager。
 - **8.3 `live_page.html`（已失效）**：该并行快照文件已从仓库移除，本条仅存档；`npm run sync:data` 现只更新 `src/index.html`（唯一站点本体）、`public/data/skills-data.json`（发布副本）与两处白名单清单，若未来恢复快照文件需重新评估同步策略。
 - **8.4 过期引用残留（v1.16.18 部分清理）**：`src/index.html` 头注释与 og 注释、`.gitignore` 幽灵规则已清理；历史 CHANGELOG 中旧双轨版本号（1.20.x / 2026-08 的 1.16.x 与现行体系重名）仅存档不动。
-- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件改为内联技能名白名单 + fail-closed（当前 v1.21.17 为 61 个技能名，由 `npm run sync:data` 派生），**重新部署需在控制台粘贴最新文件**（生产主路径已是 Vercel Functions + Blob，边缘方案仅作回退参考）。
+- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件改为内联技能名白名单 + fail-closed（当前 v1.21.18 为 61 个技能名，由 `npm run sync:data` 派生），**重新部署需在控制台粘贴最新文件**（生产主路径已是 Vercel Functions + Blob，边缘方案仅作回退参考）。
 - **8.6 投票/收藏未引入内存缓存（有意取舍）**：`server/blob-store.js` 每次写请求走「读-改-写」全量覆盖，理论上可加内存缓存降低 Blob 读放大；但 Vercel Blob 无原子自增，缓存会让并发写互相覆盖、造成计数丢失（数据正确性优先于读性能），故**保持无缓存**。当前写入量级（展示型投票/收藏）下该取舍可接受；若未来写入量显著上升，需改用支持原子自增的存储而非加缓存。
 
 **历史已修复（记录备查，勿再标为问题）**：

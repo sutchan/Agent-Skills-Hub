@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.18] - 2026-12-30
+
+### chore: 启用 Dependabot 并修正治理文档中的过时状态
+
+- 新增 `.github/dependabot.yml`：`bun`（读取文本锁文件 `bun.lock`）与 `github-actions` 两个生态每周一检查，minor/patch 分组提 PR（分别以 `chore` / `ci` 前缀提交），单生态最多 5 个开放 PR；合并前仍须通过 CI 全量门禁（含 `npm audit --audit-level=high`）
+- `docs/production-readiness.md`：§3 现状改为已落地依赖治理（CI 审计门禁 + Dependabot 配置），3.2 标为「部分落地」（Dependabot alerts / secret push protection / 季度权限与密钥复核属仓库 Settings 与运维流程）；7.4 更正为「已落地」（`tools/check-version.mjs` 的 `docChecks` 早已覆盖 `docs/tasks.md` 与 `docs/tasks-done.md` 版本头）；同步 §9 汇总表两处现状描述
+- `.github/SECURITY.md` 依赖审计条款同步为「CI `npm audit` 门禁 + Dependabot 周更」；`docs/README.md` 仓库清单补 `.github/dependabot.yml` 行
+- 版本展示位统一至 v1.21.18
+
 ## [1.21.17] - 2026-12-30
 
 ### fix: 升级锁文件 cross-spawn 至 7.1.2，消除依赖审计关键漏洞

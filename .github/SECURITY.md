@@ -1,6 +1,6 @@
 # 安全政策
 
-> 路径：`.github/SECURITY.md` · 版本：1.21.17
+> 路径：`.github/SECURITY.md` · 版本：1.21.18
 > 项目地址：https://github.com/sutchan/Agent-Skills-Hub
 
 ## 受支持版本
@@ -41,7 +41,7 @@
 
 - **密钥与令牌**：代码与日志中不得包含任何密钥、Token、凭据；技能 `SKILL.md` 不得要求硬编码密钥。
 - **输入校验**：用户输入必须校验，防范 XSS 与注入；技能脚本对不可信输入应做净化与边界检查。
-- **依赖审计**：定期执行 `npm audit`，关注 `dependabot` 自动升级提示。
+- **依赖审计**：CI 在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断），并由 `.github/dependabot.yml` 每周检查 `bun` 与 `github-actions` 依赖升级；请关注 Dependabot 安全公告。
 - **生产环境**：部署场景应启用 HTTPS。
 
 ## 安全相关反馈

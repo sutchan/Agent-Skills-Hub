@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.17
+> 路径：`docs/README.md` · 版本：1.21.18
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -71,6 +71,7 @@
 | [`bun.lock`](../bun.lock) | 依赖可复现锁文件 | `.github/actions/setup-env/action.yml` | `bun install --frozen-lockfile` |
 | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 校验 → 构建 → E2E → EdgeOne Pages 静态部署 → Release | 全仓 | CI 实跑 |
 | [`.github/actions/setup-env/action.yml`](../.github/actions/setup-env/action.yml) | Bun / Node 版本与依赖缓存 | CI 各 job | CI 实跑 |
+| [`.github/dependabot.yml`](../.github/dependabot.yml) | [`bun.lock`](../bun.lock)、`.github/workflows/ci.yml` | 依赖升级与安全公告 PR | 平台侧（Dependabot 运行时）；合并仍走 CI 全量门禁 |
 
 ---
 
