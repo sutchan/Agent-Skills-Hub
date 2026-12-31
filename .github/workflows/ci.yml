@@ -437,7 +437,7 @@ jobs:
 
       - name: 发布 GitHub Release（main 全绿时经 API 自动创建 v* 注解 tag，基于本次 HEAD）
         if: steps.gate.outputs.published == 'false'
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5
         with:
           tag_name: v${{ steps.meta.outputs.version }}
           # 仅当 tag 不存在时用于建 tag（指向已部署的同一提交）；标签触发时 tag 已存在，此值被忽略。
