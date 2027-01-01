@@ -669,12 +669,14 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
         run: |
           {
             echo "### 🚨 流水线失败"
             echo ""
             echo "- 事件：\`$EVENT_NAME\` / 分支或标签：\`$REF_NAME\`"
             echo "- 版本：v$(node -p "require('./package.json').version") / 构建号：${GITHUB_SHA::7}"
+            echo "- 部署地址：${DEPLOY_URL:-（未产生新部署或部署前已失败）}"
             echo "- 运行链接：$RUN_URL"
             echo "- 失败阶段：见上方各 job 状态（validate / build / e2e / deploy / release）"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -688,6 +690,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVENT_NAME: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
         run: |
           set -uo pipefail
           if [ -z "${ALERT_WEBHOOK_URL:-}" ]; then
@@ -695,7 +698,7 @@ jobs:
             exit 0
           fi
           version=$(node -p "require('./package.json').version")
-          text="🚨 CI/CD 失败｜v${version}｜${EVENT_NAME}/${REF_NAME}｜构建号 ${GITHUB_SHA::7}｜${RUN_URL}"
+          text="🚨 CI/CD 失败｜v${version}｜${EVENT_NAME}/${REF_NAME}｜构建号 ${GITHUB_SHA::7}｜部署 ${DEPLOY_URL:-无}｜${RUN_URL}"
           payload=$(TEXT="$text" RUN_URL="$RUN_URL" REF_NAME="$REF_NAME" URL="$ALERT_WEBHOOK_URL" node -e '
             const { TEXT: text, RUN_URL: runUrl, REF_NAME: ref, URL: url } = process.env;
             let body;
@@ -720,9 +723,11 @@ jobs:
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DEPLOY_URL: ${{ needs.deploy.outputs.url }}
         with:
           script: |
-            const body = `🚨 CI/CD 流水线失败：${context.eventName} / ${context.ref}\n\n运行日志：${process.env.RUN_URL}`;
+            const deploy = process.env.DEPLOY_URL || '（未产生新部署或部署前已失败）';
+            const body = `🚨 CI/CD 流水线失败：${context.eventName} / ${context.ref}\n\n部署地址：${deploy}\n运行日志：${process.env.RUN_URL}`;
             if (context.issue.number) {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,

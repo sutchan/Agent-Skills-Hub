@@ -1,3 +1,11 @@
+## [1.21.46] - 2027-01-01
+
+### ci: 失败上下文补齐部署地址（三个出口统一）
+
+- `notify` job 的 Step Summary 新增「部署地址」行，取 `needs.deploy.outputs.url`，未产生部署时显示「未产生新部署或部署前已失败」，不再留下空格无法判断失败发生在部署前还是部署后
+- 外部告警文本（`ALERT_WEBHOOK_URL`）末尾追加 `部署 <URL>`；PR / Commit 留言正文新增「部署地址」一行
+- 至此 §5.4「部署 URL/版本/构建号」三项在三个出口全部齐备，该条由 ⚠️ 转 ✅；`docs/production-readiness.md` 明细行与 §9 汇总行同步
+- 校验：`npm run validate:yaml` 61 技能通过、`npm run check:workflows` 2 个 workflow 通过
 ## [1.21.45] - 2027-01-01
 
 ### feat: 发布漂移检测（--expect-version / --local / check:artifacts）
