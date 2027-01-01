@@ -112,6 +112,9 @@ jobs:
       - name: 校验技能指标与磁盘实算一致（size / files / popularity）
         run: bun run check:metrics
 
+      - name: 校验繁体派生字段与简中源一致（tw / twDescription）
+        run: bun run check:tw
+
       - name: 版本 / CHANGELOG / Tag 与文档链接一致性校验
         run: npm run check:docs
 

@@ -2,6 +2,18 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.20] - 2027-01-01
+
+### feat: 技能数据级繁体化（tw / twDescription 由 OpenCC s2twp 派生）
+
+- 新增 `scripts/sync-tw.mjs`（`npm run sync:tw` / `npm run check:tw`）：以简中为唯一派生源，用 `opencc-js` 的 `s2twp`（简体→繁体·台湾正体/台湾用语）为每条技能生成 `tw`（繁体名）与 `twDescription`（繁体描述），固定字段顺序、幂等可重跑
+- `data/skills-data.json` 61 条技能全部补齐 `tw` / `twDescription`（如 `ad-creative`：`廣告創意生成` / `規模化生成與迭代廣告創意文案、標題與變體`）；经 `npm run sync:data` 单向同步内联 `window.SKILLS_DATA` 与 `public/data/skills-data.json` 发布副本
+- `src/index.html` 繁体态改为读取真实繁体字段：卡片标题/描述、详情标题/描述、相关技能名均优先 `tw` / `twDescription`，缺省回退简中；检索串与 `scoreSkill` 纳入繁体字段，繁体关键词可直接命中
+- 门禁：`.github/workflows/ci.yml` 的 `validate` 新增 `bun run check:tw`（手改简中未重跑派生即失败）；`tools/lib/skills-data.test.mjs` 新增「每条技能具备繁体字段且非空」用例（58 项全绿）
+- 依赖：新增 devDependency `opencc-js@1.4.2`（`bun.lock` 同步）
+- 文档：`docs/spec.md` §3.1 补繁体字段类型、§3 补派生链路说明、§5 搜索与三语界面表述更新
+- 版本展示位统一至 v1.21.20
+
 ## [1.21.19] - 2027-01-01
 
 ### feat: 生产平台收敛至 Vercel，CI 部署与健康检查覆盖 `/api/*`

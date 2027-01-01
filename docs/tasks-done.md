@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.19
+> 路径：`docs/tasks-done.md` · 版本：1.21.20
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.19，迭代一至四十四）。
+> 归档时间：2027-01-01（截至 v1.21.20，迭代一至四十五）。
 
 ---
 
@@ -853,3 +853,18 @@
 | 4 | 任务台账与版本 | P2 | ✅ 已完成 | `docs/tasks.md` #2 改为「平台侧待配置」并记录 2027-01-01 复核（域名无 A 记录）；CHANGELOG 新增 1.21.19；版本展示位统一至 v1.21.19；构建构件留存期 1 天 → 7 天 |
 
 > **剩余未完成项**：`docs/tasks.md` #2 平台侧配置（Vercel 项目 + 三个密钥 + `BLOB_READ_WRITE_TOKEN` / `GA_MEASUREMENT_ID` + `skills.ewuse.com` 解析 + 首部署复测）；#1 缺真实桌面/客户端技能素材；#3 需授权安装 `opencc-js`。v1.21.14–v1.21.18 的变更记录见 `CHANGELOG.md`，未在本文件补写编年。
+
+---
+
+## 迭代四十五：技能数据级繁体化（v1.21.20，2027-01-01 UTC+8）
+
+> 来源：用户指令「以后自动继续，不用问我」——据此解除 `docs/tasks.md` #3「需授权安装工具」的阻塞前提，按既有复核结论推进。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 派生脚本与工具授权 | P1 | ✅ 已完成 | 新增 `scripts/sync-tw.mjs`（`npm run sync:tw` / `check:tw`），`bun add -d opencc-js@1.4.2`（`bun.lock` 同步）；以 `s2twp` 简体→繁体·台湾正体派生 `tw` / `twDescription`，固定字段序、幂等 |
+| 2 | 数据与内联链路 | P0 | ✅ 已完成 | 61 条技能全部补齐繁体字段；`npm run sync:data` 单向同步内联 `window.SKILLS_DATA`、`public/data/skills-data.json` 副本与白名单；`check:metrics` 0 差异 |
+| 3 | 前端繁体态读取真实数据 | P1 | ✅ 已完成 | `src/index.html`：卡片标题/描述、详情标题/描述、相关技能名在 `tw` 态取 `tw` / `twDescription`（缺省回退简中）；检索串与 `scoreSkill` 纳入繁体字段 |
+| 4 | 门禁、文档与版本 | P2 | ✅ 已完成 | CI `validate` 增 `check:tw`；`skills-data.test.mjs` 增繁体字段用例（58 项全绿）；`docs/spec.md` §3.1/§3/§5 同步；CHANGELOG 1.21.20；版本展示位统一至 v1.21.20 |
+
+> **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材，不编造）、#2（平台侧配置 Vercel 三密钥 + 域名解析 + 首部署复测）。

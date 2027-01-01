@@ -35,6 +35,16 @@ test("每条技能具备核心契约字段", () => {
   }
 });
 
+// v1.21.20：数据级繁体化后，繁体字段为必备项（由 npm run sync:tw 从简中派生）
+test("每条技能具备繁体字段 tw / twDescription 且非空", () => {
+  for (const s of data.skills) {
+    assert.equal(typeof s.tw, "string", `${s.name} 缺少 tw`);
+    assert.ok(s.tw.length > 0, `${s.name} 的 tw 不应为空`);
+    assert.equal(typeof s.twDescription, "string", `${s.name} 缺少 twDescription`);
+    assert.ok(s.twDescription.length > 0, `${s.name} 的 twDescription 不应为空`);
+  }
+});
+
 test("技能 name 唯一且无重复", () => {
   const names = data.skills.map((s) => s.name);
   assert.equal(new Set(names).size, names.length, "存在重复技能名");

@@ -1,9 +1,9 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.19
+> 路径：`docs/spec.md` · 版本：1.21.20
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 全量文档索引与交叉引用见 [docs/README.md](README.md)；仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
-> ⚠️ 本 spec 反映**截至 v1.21.19 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
+> ⚠️ 本 spec 反映**截至 v1.21.20 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
 
 ---
 
@@ -13,7 +13,7 @@
 - **应用形态**：自包含静态单页 `src/index.html`（原生 JS、内联 `window.SKILLS_DATA` + CSS）为站点本体，**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与投票/收藏 API。
 - **生产后端表述**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **设计规范权威源**：`prototype/`（`DESIGN.md` / `COMPONENTS.md` 等）；设计令牌历史上源自 `prototype/src/styles/tokens.css`，现随产物**内联进 `src/index.html`**。
-- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.19**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
+- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.20**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
 
 ---
 
@@ -75,6 +75,8 @@
 
 三者关系：`data/skills-data.json` 为唯一权威源；`npm run sync:data` 单向派生 ①`src/index.html` 内联 `window.SKILLS_DATA`（前端唯一读取源，不 `fetch` data json）、②`public/data/skills-data.json` 静态发布副本（保证 `/data/skills-data.json` 在 `out/` 中可达）、③`server/skill-names.json` 与 `edge-worker.js` 内联白名单；历史并行快照 `live_page.html` **已从仓库移除**（见 §8.3）。一致性由 `tools/lib/data-sync.test.mjs` 断言。
 
+**繁体字段派生（v1.21.20）**：`tw` / `twDescription` 不手工维护，由 `npm run sync:tw`（`scripts/sync-tw.mjs`，OpenCC `s2twp` 简体→繁体·台湾正体）从 `zh` / `description` 幂等派生；`npm run check:tw` 在 CI 校验派生结果与简中源一致，手工改动简中而未重跑即失败。
+
 ### 3.1 技能条目（SkillEntry）
 
 ```ts
@@ -82,8 +84,10 @@ type SkillEntry = {
   name: string;            // 目录名（kebab-case），唯一键
   category: string;        // 中文分类名（稳定键）
   enCategory: string;      // 英文分类名（en_category）
-  zh: string;              // 中文一句话摘要（zh_displayName）
-  description: string;     // 中文完整描述（默认展示语言）
+  zh: string;              // 中文一句话摘要（zh_displayName，简体）
+  tw: string;              // 繁体一句话摘要（v1.21.20 派生：OpenCC s2twp，`npm run sync:tw`）
+  description: string;     // 中文完整描述（默认展示语言，简体）
+  twDescription: string;   // 繁体完整描述（v1.21.20 派生，`npm run check:tw` 校验一致性）
   enDescription: string;   // 英文原文描述（en_description）
   allowedTools: string[];  // allowed-tools（无则 []）
   hidden: boolean;         // 是否隐藏（hidden:true）
@@ -157,7 +161,7 @@ type SkillsData = {
 
 自包含静态单页（原生 JS、无框架运行时）。完整视觉/组件规范以 `prototype/DESIGN.md` / `prototype/COMPONENTS.md` 为准，交互要点：
 
-- **搜索**：前端关键词匹配 `name` / `zh` / `description`，支持中文子序列模糊匹配与 `scoreSkill` 加权（名称/中文名 > 标签 > 分类 > 描述），查询态按相关性降序。
+- **搜索**：前端关键词匹配 `name` / `zh` / `tw` / `description` / `twDescription`（v1.21.20 起繁体字段一并入检索串，繁体关键词可直接命中），支持中文子序列模糊匹配与 `scoreSkill` 加权（名称/中文名 > 标签 > 分类 > 描述），查询态按相关性降序。
 - **分类筛选**：分类 chip **单选**（同一时刻至多一个分类；点「全部」或再次点击当前项即复位为空）。
 - **标签筛选**：功能标签 chip **多选**（OR），与分类以 AND 交叉过滤；空结果页提供热门标签一键直达。
 - **分页**：`PAGE_SIZE=36` 数字翻页（覆盖全部技能）。
@@ -165,7 +169,7 @@ type SkillsData = {
 - **详情弹窗**：语义化 `id` + `aria-modal` + `aria-labelledby`，展示中英描述、分类、allowedTools、安装命令/复制、相关技能；含焦点陷阱、ESC 关闭、背景滚动锁定、`prefers-reduced-motion` 适配。
 - **投票 / 收藏**：`localStorage`（`ash-votes` / `ash-favorites`）+ `initCloudSync()` 与 `/api/votes`、`/api/favorites` 云同步；赞为累加制 + 独立撤销，无「踩」。
 - **语义化 id**：主要容器/弹窗均加 kebab-case 语义化 `id` 与 ARIA 属性（便于调试/无障碍/e2e 定位）。**v1.16.19 全量迁移**：应用与原型中历史的 92 个 camelCase id（如 `searchInput` / `siteFooter`）统一为 kebab-case（`search-input` / `site-footer`），动态前缀（`tag-chip-*` / `cat-slice-*` / `cat-legend-*`）同步；CSS 选择器、`$("#…")`、`getElementById()`、ARIA 关联、e2e 选择器与三份原型 HTML 一次性对齐。详情标题 `id="detail-title"` 只声明一次，消除互斥模板中的重复 id；历史 `data-alias` 双 id 语义已移除。
-- **三语界面（v1.16.17）**：语言优先级 = 简体中文 `zh`（默认）> 繁体中文 `tw` > 英语 `en`；`SUPPORTED` / 回退链（tw、en 缺词回退 zh）/ 顶栏三语循环 / 设置面板三选项 / `loadEnum(LS_LANG, …)` 枚举校验均已落地。`html lang` 映射为 `zh` / `zh-Hant` / `en`；静态文案用 `.zh`/`.tw`/`.en` + `data-i18n` 三节点互斥显隐，图标提示另配 `data-tip-tw`。技能数据本身仅有简体中文名与英文原文（**暂无繁体数据**），繁体界面下卡片/详情标题回退「简体名 + 英文副标题」，数据级繁体化为后续任务。
+- **三语界面（v1.16.17）**：语言优先级 = 简体中文 `zh`（默认）> 繁体中文 `tw` > 英语 `en`；`SUPPORTED` / 回退链（tw、en 缺词回退 zh）/ 顶栏三语循环 / 设置面板三选项 / `loadEnum(LS_LANG, …)` 枚举校验均已落地。`html lang` 映射为 `zh` / `zh-Hant` / `en`；静态文案用 `.zh`/`.tw`/`.en` + `data-i18n` 三节点互斥显隐，图标提示另配 `data-tip-tw`。**数据级繁体化（v1.21.20 已落地）**：`data/skills-data.json` 的每条技能含 `tw` / `twDescription`（由 `npm run sync:tw` 派生），卡片标题/描述、详情标题/描述与相关技能名在 `tw` 态优先取繁体字段，缺省回退简中。
 
 ---
 
