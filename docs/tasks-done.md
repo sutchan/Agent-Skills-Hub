@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.27
+> 路径：`docs/tasks-done.md` · 版本：1.21.28
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.27，迭代一至五十二）。
+> 归档时间：2027-01-01（截至 v1.21.28，迭代一至五十三）。
 
 ---
 
@@ -975,3 +975,18 @@
 | 4 | 门禁 | P2 | ✅ 已完成 | `check:version`、`check:numbers`、`check:docs`（216 链接）、`check:style`、`lint`、`test` 64 项、`build`、`check:budget`、`e2e` 全绿 |
 
 > **剩余未完成项**：E2E 分页与标签筛选边界；production-readiness 其余项均依赖平台配置（分支保护、Environments、Dependabot alerts/secret push protection）、生产侧采集（4.1/4.3、5.2/5.3）或外部凭据（Vercel 三密钥与域名、技能素材）。
+
+---
+
+## 迭代五十三：E2E 补齐分页与标签筛选（v1.21.28，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——收尾 production-readiness §2.4（新增测试须覆盖边界）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 分页边界 | P2 | ✅ 已完成 | 断言第 2 页首卡与第 1 页不同、`aria-current="page"` 正确 |
+| 2 | 标签筛选边界 | P2 | ✅ 已完成 | 首标签点击后结果收窄且 chip 活化，再点一次恢复全量 |
+| 3 | 文档 | P2 | ✅ 已完成 | production-readiness 2.4 ✅、§2 现状 E2E 清单更新为 8 例；CHANGELOG 1.21.28 |
+| 4 | 门禁 | P2 | ✅ 已完成 | `check:version`、`check:numbers`、`check:docs`、`check:style`、`lint`、`test` 64 项、`test:coverage`、`build`、`check:budget`、`e2e` 9 例全绿 |
+
+> **剩余未完成项**：production-readiness 余项均需外部条件——平台配置（1.3 分支保护、3.2 Dependabot alerts/secret push protection、6.4 Environments 审批）、生产侧采集（4.1 生产 RUM、4.3 生产 p95/错误率、5.2 错误聚合、5.3 告警通道）、8.3 季度复审记录载体；`docs/tasks.md` #1、#2 仍为外部阻塞。

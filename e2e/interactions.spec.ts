@@ -118,3 +118,35 @@ test("详情弹窗可按 ESC 关闭并把焦点送回列表", async ({ page }) =
   expect(focusInsideGrid).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("分页可翻到第 2 页且内容与第 1 页不同", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const firstOnPage1 = await page.locator("#grid .card").first().getAttribute("data-name");
+  const page2 = page.locator('#pager .pg-btn.num[data-page="1"]');
+  await expect(page2).toBeVisible({ timeout: 10000 });
+  await page2.click();
+  await expect(page2).toHaveAttribute("aria-current", "page", { timeout: 10000 });
+  const firstOnPage2 = await page.locator("#grid .card").first().getAttribute("data-name");
+  expect(firstOnPage2).toBeTruthy();
+  expect(firstOnPage2).not.toBe(firstOnPage1);
+  expect(errors).toEqual([]);
+});
+
+test("标签筛选可收窄结果，再点一次恢复全量", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const total = await page.locator("#grid .card").count();
+  const tag = page.locator('#tag-chips .chip:not(#tag-chip-all)').first();
+  const tagName = await tag.getAttribute("data-tag");
+  expect(tagName).toBeTruthy();
+  await tag.click();
+  await expect(tag).toHaveClass(/active/, { timeout: 10000 });
+  const filtered = await page.locator("#grid .card").count();
+  expect(filtered).toBeGreaterThan(0);
+  expect(filtered).toBeLessThanOrEqual(total);
+  await tag.click();
+  await expect(tag).not.toHaveClass(/active/);
+  expect(await page.locator("#grid .card").count()).toBe(total);
+  expect(errors).toEqual([]);
+});

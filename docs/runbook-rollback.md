@@ -1,6 +1,6 @@
 # 生产回滚 Runbook（Rollback Runbook）
 
-> 路径：`docs/runbook-rollback.md` · 版本：1.21.27
+> 路径：`docs/runbook-rollback.md` · 版本：1.21.28
 > 适用平台：**Vercel 唯一生产平台**（v1.21.19 起；EdgeOne 配置仅作回退，不参与 CI）。能力契约以 [`docs/spec.md`](spec.md) §4 为准，治理目标见 [`docs/production-readiness.md`](production-readiness.md) §6.3 / §6.4。
 
 ---

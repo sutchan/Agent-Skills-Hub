@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.27
+> 路径：`docs/production-readiness.md` · 版本：1.21.28
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -45,7 +45,7 @@
 
 - ✅ 单元测试：`npm test` = `node --test tools/lib/*.test.mjs`，现有 7 个套件（skills-data / kv-store / api-contract / i18n-parity / data-sync / edge-worker / ratelimit）。
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
-- ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果状态与清除筛选、收藏夹筛选空态、详情 ESC 关闭与焦点返回，v1.21.27 起共 6 例），CI `e2e` job 执行并在失败时上传报告。
+- ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果与清除筛选、收藏夹空态、ESC 关闭与焦点返回、分页翻页、标签筛选复位，v1.21.28 起共 8 例），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
 - ✅ 覆盖率门禁（v1.21.23）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%（基线 84.75% / 80.67% / 86.49%），结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`。
 - ❌ 无测试分层职责定义（单元/集成/E2E 各测什么）；无「新增功能必须补测试」的强制检查；`scripts/` 覆盖率未单列；E2E 仅覆盖渲染、搜索与详情弹窗，未覆盖投票/收藏/语言切换。
@@ -57,7 +57,7 @@
 | 2.1 | 定义测试金字塔：单元测纯函数与数据契约；集成测 API + 存储（本地文件与 Blob 双后端）；E2E 只测关键用户旅程 | P1 | ✅ 已落地（v1.21.26：[`docs/project.md`](project.md) §3.3 给出分层表——单元 / 集成 / 端到端 / 门禁类 / 性能各测什么、在哪个文件、何时补，并写明覆盖率口径与豁免） |
 | 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | ⚠️ 部分落地（v1.21.23：新增 `tools/check-coverage.mjs`（`npm run test:coverage`）以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；当前基线 84.75% / 80.67% / 86.49%。**口径为「测试加载视图」**：未被单测 import 的 `scripts/` 与 `file-store.js` 等不计入分母，其行为由 `validate-skills`、`build`、E2E 覆盖；`scripts/` ≥60% 与 E2E 关键路径补全待续） |
 | 2.3 | CI 增加覆盖率门禁与趋势输出（写入 `GITHUB_STEP_SUMMARY`），低于门槛即失败 | P1 | ✅ 已落地（v1.21.23：`validate` job 新增「覆盖率门禁」步骤调用 `bun run test:coverage`，三项指标与最低覆盖文件写入 Step Summary，低于门槛即失败） |
-| 2.4 | 新增测试必须覆盖边界：空数据、隐藏技能、非法技能名、限流 429、Blob 不可用 503、token 缺失 | P2 | ⚠️ 部分落地（v1.21.27：E2E 增至 6 例——语言切换、投票累加/撤销、收藏切换、空结果状态与一键清除、收藏夹筛选空态、详情 ESC 关闭与焦点返回；隐藏技能/非法名称/429/503/缺 token 由 `tools/lib/*.test.mjs` 契约用例覆盖。E2E 侧的分页与标签筛选边界仍待补） |
+| 2.4 | 新增测试必须覆盖边界：空数据、隐藏技能、非法技能名、限流 429、Blob 不可用 503、token 缺失 | P2 | ✅ 已落地（v1.21.28：E2E 8 例覆盖空结果状态、收藏夹空态、分页翻页、标签筛选收窄/复位、ESC 焦点返回；隐藏技能/非法名称/429/503/缺 token 由 `tools/lib/*.test.mjs` 契约用例覆盖，CI 每次全跑） |
 
 ---
 
