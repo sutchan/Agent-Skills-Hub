@@ -29,8 +29,12 @@ function localPath(fullPathname) {
   return path.join(LOCAL_DIR, rel);
 }
 
-/** 上传文件：body 为 Buffer/Uint8Array；返回统一元数据 */
-export async function uploadFile({ pathname, body, contentType, access }) {
+/**
+ * 上传文件：body 为 Buffer/Uint8Array；返回统一元数据
+ * @param {{pathname: string, body: Buffer|Uint8Array, contentType?: string, access?: string}} input
+ * @param {{put?: Function}} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
+ */
+export async function uploadFile({ pathname, body, contentType, access }, sdk = null) {
   const full = safePathname(pathname);
   const bytes = Buffer.isBuffer(body) ? body : Buffer.from(body || []);
   const mime = assertUpload(bytes, contentType);
@@ -50,7 +54,7 @@ export async function uploadFile({ pathname, body, contentType, access }) {
     };
   }
 
-  const { put } = await import('@vercel/blob');
+  const { put } = sdk || (await import('@vercel/blob'));
   const result = await put(full, bytes, {
     access: mode,
     contentType: mime,
@@ -70,8 +74,11 @@ export async function uploadFile({ pathname, body, contentType, access }) {
   };
 }
 
-/** 列出文件（仅 files/ 前缀，排除投票状态对象） */
-export async function listFiles({ prefix, limit } = {}) {
+/** 列出文件（仅 files/ 前缀，排除投票状态对象）
+ * @param {{prefix?: string, limit?: number|string}} [options]
+ * @param {{list?: Function}} [sdk] 可注入的 Blob SDK（仅单测用）
+ */
+export async function listFiles({ prefix, limit } = {}, sdk = null) {
   const take = Math.min(Math.max(Number(limit) || 100, 1), 1000);
   if (!isBlobEnabled()) {
     const out = [];
@@ -89,7 +96,7 @@ export async function listFiles({ prefix, limit } = {}) {
     walk(LOCAL_DIR);
     return out.slice(0, take);
   }
-  const { list } = await import('@vercel/blob');
+  const { list } = sdk || (await import('@vercel/blob'));
   const filterPrefix = FILES_PREFIX + String(prefix || '').replace(/^\/+/, '');
   const result = await list({ prefix: filterPrefix, limit: take });
   return result.blobs.map((b) => ({
@@ -103,7 +110,7 @@ export async function listFiles({ prefix, limit } = {}) {
 }
 
 /** 读取/下载：public 返回 302 目标；private 返回流 + no-store 头，由服务端代理 */
-export async function readFile(name, { asAttachment = false } = {}) {
+export async function readFile(name, { asAttachment = false } = {}, sdk = null) {
   const full = safePathname(name);
   if (!isBlobEnabled()) {
     const target = localPath(full);
@@ -118,7 +125,7 @@ export async function readFile(name, { asAttachment = false } = {}) {
       storage: 'local',
     };
   }
-  const { get, getDownloadUrl, head } = await import('@vercel/blob');
+  const { get, getDownloadUrl, head } = sdk || (await import('@vercel/blob'));
   let meta;
   try {
     meta = await head(full);
@@ -155,7 +162,7 @@ export async function readFile(name, { asAttachment = false } = {}) {
 }
 
 /** 删除文件（private/public 均可），支持 ifMatch 乐观锁避免误删已变更对象 */
-export async function deleteFile(name, { ifMatch } = {}) {
+export async function deleteFile(name, { ifMatch } = {}, sdk = null) {
   const full = safePathname(name);
   if (!isBlobEnabled()) {
     const target = localPath(full);
@@ -163,7 +170,7 @@ export async function deleteFile(name, { ifMatch } = {}) {
     fs.unlinkSync(target);
     return { pathname: full, deleted: true, storage: 'local' };
   }
-  const { list, del } = await import('@vercel/blob');
+  const { list, del } = sdk || (await import('@vercel/blob'));
   const { blobs } = await list({ prefix: full });
   const hit = blobs.find((b) => b.pathname === full);
   if (!hit) throw new FileStoreError(404, 'NOT_FOUND', '文件不存在');

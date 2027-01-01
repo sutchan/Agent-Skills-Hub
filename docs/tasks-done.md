@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.48
+> 路径：`docs/tasks-done.md` · 版本：1.21.49
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.48，迭代一至七十二）。
+> 归档时间：2027-01-01（截至 v1.21.49，迭代一至七十三）。
 
 ---
 
@@ -1295,3 +1295,21 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | 单测 109→113、check:docs / style / workflows / numbers / tw / build / budget / artifacts 全绿 |
 
 > **剩余未完成项**：历史重复编号（迭代六 x3、七 x2、九 x2）未清理，属既有归档不宜重写；平台侧阻断项见 `docs/launch-readiness.md`。
+
+---
+
+## 迭代七十三：假 SDK 注入覆盖 Blob 生产路径（v1.21.49，2027-01-01 UTC+8）
+
+> 来源：覆盖率报告长期把 `file-store.js` / `blob-store.js` 顶在「最低 5 档」——未覆盖的全是 `@vercel/blob` 调用分支，而这条路径才是生产实际跑的。无凭据不能真连，但可以注入。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 依赖注入 | P1 | ✅ 已完成 | file-store 四个函数加可选 `sdk` 参数（默认 null 仍动态 import），生产调用零改动 |
+| 2 | token 惰性读取 | P1 | ✅ 已完成 | blob-store 的 token 从模块常量改为调用时读环境变量，测试与热更新可切换 |
+| 3 | 假 SDK 测试 | P1 | ✅ 已完成 | 6 例：上传传参、public 302、附件代读、private no-store、head/get 失败 404、delete ifMatch、kv 绕缓存读写 |
+| 4 | 行为确认 | P2 | ✅ 已完成 | `?download=1` 对 public 也走服务端代读（非 302），按现状固化断言 |
+| 5 | 实测 | P1 | ✅ 已完成 | 单测 113→119；行 93.45→96.04% / 分支 87.33% / 函数 94.64% |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+| 7 | 真 bug 修复 | P1 | ✅ 已完成 | E2E 偶发失败定位为收藏连点响应乱序覆盖：`toggleFavorite` 加请求序号，只应用最后一次响应 |
+
+> **剩余未完成项**：Blob 真实网络行为（CDN 缓存、token 轮换、限流）仍需生产复测；平台侧阻断项见 `docs/launch-readiness.md`。

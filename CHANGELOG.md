@@ -1,3 +1,18 @@
+## [1.21.49] - 2027-01-01
+
+### test: 注入式假 SDK 覆盖 Vercel Blob 生产路径（113→119 项，行覆盖 93.45→96.04%）
+
+- `server/file-store.js`：`uploadFile` / `listFiles` / `readFile` / `deleteFile` 增加可选的第二个参数 `sdk`（默认 `null` → 仍走 `await import('@vercel/blob')`），生产调用方式完全不变，单测可注入假 SDK
+- `server/blob-store.js`：token 由模块加载时固化改为**调用时读取**（`blobToken()` 直接读 `process.env`），`loadKv` / `saveKv` 同样支持注入 SDK
+- 新增 `tools/lib/blob-path.test.mjs` 6 例：`isBlobEnabled`（占位符/过短 token 判无效）、上传传参（`access` / `allowOverwrite` / public 长期缓存 vs private 不缓存）、public 读取 302 vs 附件代读、private 代读强制 `no-store`、`head` 失败与 `get` 非 200 一律 404、列举前缀映射与删除 `ifMatch`、`kv` 读写绕缓存 + 私有覆盖
+- 发现一处行为确认：`?download=1` 对 public 对象也走**服务端代读**（而非 302 到 CDN 下载链接），测试按现行为固化并断言 `Cache-Control: private, no-store`
+- 覆盖率：行 93.45→**96.04%**、分支 84.82→**87.33%**、函数 93.48→**94.64%**；`file-store.js` 与 `blob-store.js` 退出「最低 5 档」
+
+### fix: 收藏连点时的响应乱序覆盖（E2E 抓到的真 bug）
+
+- `src/index.html` 的 `toggleFavorite` 增加按技能名递增的请求序号：只应用最后一次请求的响应，丢弃过期响应
+- 现象：快速点两次收藏后，第一次（add）的响应晚到，会用服务端旧列表覆盖已清除的本地态，导致按钮显示「未收藏」而 `localStorage` 里仍有该技能
+- 验证：`e2e/interactions.spec.ts` 的「收藏可切换，并写入本地状态」由偶发失败转为稳定通过，E2E 11/11 全绿
 ## [1.21.48] - 2027-01-01
 
 ### chore: 迭代计数与正文交叉校验（中文数字互转落地）

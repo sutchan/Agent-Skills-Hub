@@ -11,12 +11,13 @@ import { readJsonFile, writeJsonAtomic } from './fs-util.js';
 import { STORE_FILE } from './config.js';
 
 const BLOB_PATH = 'kv-store.json';
-const RAW_TOKEN = process.env.BLOB_READ_WRITE_TOKEN || '';
 const PLACEHOLDER = /^(your|replace|changeme|xxx|<)/i;
 
+// v1.21.49：token 改为调用时读取（此前在模块加载时固化，测试与热更新场景无法切换）。
 function blobToken() {
-  if (!RAW_TOKEN || PLACEHOLDER.test(RAW_TOKEN) || RAW_TOKEN.length < 20) return null;
-  return RAW_TOKEN;
+  const raw = process.env.BLOB_READ_WRITE_TOKEN || '';
+  if (!raw || PLACEHOLDER.test(raw) || raw.length < 20) return null;
+  return raw;
 }
 
 /** 是否启用 Vercel Blob（生产或显式开启，且 token 有效） */
@@ -51,10 +52,13 @@ export async function parseKvResponse(res) {
   }
 }
 
-/** 读取全量投票/收藏状态 */
-export async function loadKv() {
+/**
+ * 读取全量投票/收藏状态
+ * @param {{ list?: Function, get?: Function }} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
+ */
+export async function loadKv(sdk = null) {
   if (!isBlobEnabled()) return readJsonFile(STORE_FILE, emptyKv());
-  const { list, get } = await import('@vercel/blob');
+  const { list, get } = sdk || (await import('@vercel/blob'));
   const token = blobToken();
   const { blobs } = await list({ prefix: BLOB_PATH, token });
   const hit = blobs.find((b) => b.pathname === BLOB_PATH);
@@ -65,15 +69,19 @@ export async function loadKv() {
   return parseKvResponse(res);
 }
 
-/** 写入全量投票/收藏状态（覆盖同一 pathname，URL 保持稳定） */
-export async function saveKv(data) {
+/**
+ * 写入全量投票/收藏状态（覆盖同一 pathname，URL 保持稳定）
+ * @param {object} data
+ * @param {{ put?: Function }} [sdk] 可注入的 Blob SDK（仅单测用）
+ */
+export async function saveKv(data, sdk = null) {
   const issue = writableStoreIssue();
   if (issue) throw Object.assign(new Error(issue), { code: 'STORE_UNAVAILABLE', status: 503 });
   if (!isBlobEnabled()) {
     writeJsonAtomic(STORE_FILE, data);
     return;
   }
-  const { put } = await import('@vercel/blob');
+  const { put } = sdk || (await import('@vercel/blob'));
   await put(BLOB_PATH, JSON.stringify(data), {
     access: 'private',
     addRandomSuffix: false,
