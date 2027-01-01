@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.38] - 2027-01-01
+
+### feat: 生产复测脚本（DNS + 7 项 HTTP + 写接口 400 语义）
+
+- 新增 `tools/check-production.mjs`（`npm run check:production`）：先查目标域名 `A/CNAME`（无记录直接判失败并提示先配解析），再按部署后同口径探测 7 项（首页 / `llms.txt` / `data/skills-data.json` GET 200；`/api/votes`、`/api/favorites` OPTIONS 204 与 GET 200），最后 `POST /api/votes` 传非法名称断言 400（验证写接口真的走到契约校验）；`--dns-only` 只查解析，阈值 `PROBE_TIMEOUT_MS`
+- 实跑现状：`skills.ewuse.com` 仍为 NXDOMAIN，脚本据此判失败并给出下一步（即 tasks #2 的 DNS 动作）
+- 文档：`docs/tasks.md` #2 第 ③ 步改用该命令、`docs/README.md` 工具索引、`package.json` 脚本
+
 ## [1.21.37] - 2027-01-01
 
 ### feat: 平台侧设置落成可执行脚本（分支保护 / Dependabot / secret push protection / Environments）

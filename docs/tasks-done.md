@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.37
+> 路径：`docs/tasks-done.md` · 版本：1.21.38
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.37，迭代一至六十二）。
+> 归档时间：2027-01-01（截至 v1.21.38，迭代一至六十三）。
 
 ---
 
@@ -1131,3 +1131,19 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（24 文档 233 链接）/风格/workflow/单测 76 项全绿；`check-version` 纳入本 runbook 版本头 |
 
 > **剩余未完成项**：只剩需要凭据/平台访问的动作——`--apply` 需要仓库 admin token；Vercel 三密钥与项目环境变量；`skills.ewuse.com` 解析；`PRODUCTION_URL` / `ALERT_WEBHOOK_URL`；技能素材（tasks #1）。
+
+---
+
+## 迭代六十三：生产复测脚本（v1.21.38，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续所有剩余的任务」——把 tasks #2 第 ③ 步「首次部署后复测」固化成一条命令。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | DNS 前置判定 | P0 | ✅ 已完成 | `resolve4` / `resolveCname`（4s 超时），无记录直接判失败并提示先配解析，避免拿空解析去跑 HTTP 得出误导结论 |
+| 2 | HTTP 复测 | P0 | ✅ 已完成 | 与部署后健康检查同口径 7 项（首页 / `llms.txt` / 数据资产 GET 200；两个读接口 OPTIONS 204 与 GET 200） |
+| 3 | 写接口语义 | P1 | ✅ 已完成 | `POST /api/votes` 传非法名称断言 400，验证线上确实走到契约校验而非 404/500 |
+| 4 | 实跑结论 | P0 | ✅ 已完成 | `skills.ewuse.com` 当前 NXDOMAIN，脚本按预期失败并输出下一步动作（tasks #2 的 DNS 动作） |
+| 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（24 文档 234 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
+
+> **剩余未完成项**：全部需要凭据或平台访问——`setup:repo --apply` 需 admin token；Vercel 三密钥与项目环境变量；`skills.ewuse.com` 解析；`PRODUCTION_URL` / `ALERT_WEBHOOK_URL`；技能素材（tasks #1）。

@@ -1,6 +1,6 @@
 {
   "name": "agent-skills-hub",
-  "version": "1.21.37",
+  "version": "1.21.38",
   "private": true,
   "description": "Agent Skills Hub — 高质量 agent 技能目录与高保真原型（纯静态站点）",
   "type": "module",
@@ -28,6 +28,7 @@
     "check:perf": "node tools/perf-baseline.mjs --gate",
     "check:workflows": "node tools/check-workflows.mjs",
     "setup:repo": "node tools/apply-repo-settings.mjs",
+    "check:production": "node tools/check-production.mjs",
     "report:logs": "node tools/report-logs.mjs",
     "report:logs:gate": "node tools/report-logs.mjs --gate",
     "check:style": "node tools/check-style.mjs",
