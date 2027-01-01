@@ -1,6 +1,6 @@
 # AI 协作指引（AGENTS）
 
-> 路径：`docs/AGENTS.md` · 版本：1.21.26
+> 路径：`docs/AGENTS.md` · 版本：1.21.27
 > 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。全量文档索引见 [docs/README.md](README.md)，能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 
 ---
@@ -41,7 +41,12 @@
 
 - **生产级规范**：[docs/production-readiness.md](production-readiness.md) 定义八维度目标与完善清单；下列门禁是其中「代码质量与审查」的已落地部分。新增规范须同步该清单并标注状态，禁止把「待落地」写成「已落地」。
 - 涉及展示效果的改动须对齐 `prototype/DESIGN.md`（配色令牌、响应式、可访问性）；改后确认 `src/index.html` 内联产物一致，并运行 `npm run sync:data` 同步内联数据。
-- 提交前运行 `node tools/validate-skills.mjs`（校验 `skills/*/SKILL.md` frontmatter：硬失败=缺 name/description、name≠目录名、category 非法；软警告=缺 en_description/zh_displayName/category/en_category）+ `node --test tools/lib/*.test.mjs`（data JSON + 三后端契约 + i18n 键位 + 数据链路 回归）+ `npm run check:metrics`（指标与磁盘实算一致）；`tsc --noEmit` 过类型；`node tools/check-version.mjs` 校验 `package.json` == 最新 CHANGELOG（== git tag，仅标签触发时）。
+- 提交前按层跑门禁（完整清单见 [docs/project.md](project.md) §3.1 变更触发矩阵）：
+  - 契约与数据：`node tools/validate-skills.mjs`（SKILL.md frontmatter：硬失败=缺 name/description、name≠目录名、category 非法；软警告=缺 en_description/zh_displayName/category/en_category）+ `npm run validate:yaml` + `npm run check:metrics` + `npm run check:tw` + `npm run check:numbers`（文档数字须等于数据实算）
+  - 代码：`npm run lint`（tsc strict，含 e2e）+ `npm run check:style`（≤200 行 / 无 debugger / 服务端禁 console.log / LF）+ `npm test` + `npm run test:coverage`
+  - 产物：`npm run build` + `npm run check:budget`（gzip ≤200KB、外链脚本 async）+ `node tools/check-inline-js.mjs` + `npm run check:docs`
+  - 交互：`npm run e2e`；首屏或外部资源变化后重采 `npm run perf:baseline`
+  - 版本：`node tools/check-version.mjs`（`package.json` == 最新 CHANGELOG 小节 == git tag（仅标签触发）），且最新小节首个三级标题须带类型。
 - 提交信息遵循 `<type>: <描述>` 规范（Conventional Commits，详见 CONTRIBUTING「提交规范」）。
 - 变更完成后更新 `CHANGELOG.md`（新增版本小节，含 release tag 锚点）。
 - 任何修改都 bump 最小版本号，仅更新被改文件的头注释版本号（禁止全仓库批量刷写）。

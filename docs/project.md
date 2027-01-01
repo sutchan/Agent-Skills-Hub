@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.26
+> 路径：`docs/project.md` · 版本：1.21.27
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -66,6 +66,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | 语言包（`src/index.html` i18n） | 三语键位一致（zh/tw/en 三节点互斥） | `npm test`（`i18n-parity`）、`npm run e2e` |
 | 首屏体积 / 外部资源（`public/`、`src/index.html`） | production-readiness §4.2 预算基线 | `npm run build`、`npm run check:budget`；性能基线用 `npm run perf:baseline`（人工，§4.1/§4.3） |
 | 任意文件改动（版本纪律） | `package.json` version + `CHANGELOG.md` + 全部版本展示位 | `node tools/check-version.mjs`、`npm run check:docs` |
+| 文档数字（技能数 / 可见数 / 分类数） | 只允许与 `data/skills-data.json` 实算一致，禁止手填新数字 | `npm run check:numbers` |
 
 ### 3.2 发版类型与回退规则（§7.1–§7.3）
 

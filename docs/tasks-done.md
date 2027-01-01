@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.26
+> 路径：`docs/tasks-done.md` · 版本：1.21.27
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.26，迭代一至五十一）。
+> 归档时间：2027-01-01（截至 v1.21.27，迭代一至五十二）。
 
 ---
 
@@ -960,3 +960,18 @@
 | 5 | 规范同步 | P2 | ✅ 已完成 | spec §7 红线 10 补 `edge-worker.js` 单文件豁免；README 索引补 4 项；门禁全绿（64 项单测、check:style、check:docs 209 链接、build、budget） |
 
 > **剩余未完成项**：仓库 Settings 侧配置（分支保护、Code Owners 强制审查、Environments 审批、Dependabot alerts/secret push protection）；生产侧指标与告警通道（4.1/4.3 生产采集、5.2/5.3）；`docs/tasks.md` #1、#2 外部阻塞。
+
+---
+
+## 迭代五十二：数字实算门禁与 E2E 边界补全（v1.21.27，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——production-readiness §8.2 与 §2.4 中仍可本地落地的部分。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 数字实算门禁（§8.2） | P1 | ✅ 已完成 | 新增 `tools/check-numbers.mjs`（10 类表述 × 6 份文档 = 36 处断言）与 data 实算比对，CI `validate` 增步骤 |
+| 2 | E2E 边界（§2.4） | P2 | ⚠️ 部分落地 | `interactions.spec.ts` 增至 6 例：空结果状态与一键清除、收藏夹筛选空态、详情 ESC 关闭与焦点返回；分页/标签筛选边界仍待补 |
+| 3 | 门禁清单成文 | P2 | ✅ 已完成 | `docs/AGENTS.md` 质量门禁改为「契约与数据 / 代码 / 产物 / 交互 / 版本」五层可执行清单 |
+| 4 | 门禁 | P2 | ✅ 已完成 | `check:version`、`check:numbers`、`check:docs`（216 链接）、`check:style`、`lint`、`test` 64 项、`build`、`check:budget`、`e2e` 全绿 |
+
+> **剩余未完成项**：E2E 分页与标签筛选边界；production-readiness 其余项均依赖平台配置（分支保护、Environments、Dependabot alerts/secret push protection）、生产侧采集（4.1/4.3、5.2/5.3）或外部凭据（Vercel 三密钥与域名、技能素材）。

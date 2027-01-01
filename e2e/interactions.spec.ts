@@ -78,3 +78,43 @@ test("收藏可切换，并写入本地状态", async ({ page }) => {
   expect(finalFavs.includes(name)).toBe(initial);
   expect(errors).toEqual([]);
 });
+
+test("无匹配结果时显示空状态，一键清除筛选可恢复列表", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.locator("#search-input").fill("zzz-nonexistent-skill");
+  await expect(page.locator("#empty-state")).toBeVisible({ timeout: 10000 });
+  await page.locator("#clear-filters").click();
+  await expect(page.locator("#empty-state")).toHaveCount(0);
+  expect(await page.locator("#grid .card").count()).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test("收藏夹筛选在无收藏时显示空状态（内存过滤路径）", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const total = await page.locator("#grid .card").count();
+  expect(total).toBeGreaterThan(0);
+  await page.locator("#fav-toggle-btn").click();
+  // 本地态已清空：仅看收藏必然无结果，应落到空状态而非残留旧卡片
+  await expect(page.locator("#empty-state")).toBeVisible({ timeout: 10000 });
+  await page.locator("#fav-toggle-btn").click();
+  await expect(page.locator("#grid .card")).not.toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("详情弹窗可按 ESC 关闭并把焦点送回列表", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.locator("#grid .card .card-open").first().click();
+  await expect(page.locator("#dialog.show")).toHaveCount(1, { timeout: 10000 });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#dialog.show")).toHaveCount(0, { timeout: 5000 });
+  const focusInsideGrid = await page.evaluate(() => {
+    const active = document.activeElement;
+    const grid = document.getElementById("grid");
+    return Boolean(active && grid && grid.contains(active));
+  });
+  expect(focusInsideGrid).toBe(true);
+  expect(errors).toEqual([]);
+});

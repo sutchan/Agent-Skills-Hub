@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.27] - 2027-01-01
+
+### ci: 数据型数字实算门禁，E2E 补空态/筛选/ESC 焦点
+
+- **数字实算门禁（production-readiness §8.2）**：新增 `tools/check-numbers.mjs`（`npm run check:numbers`），把 README 中英、`docs/README.md`、`docs/AGENTS.md`、`docs/spec.md`、`docs/project.md` 里 10 类数据表述（`N 条技能`、`N 可见`、`内联分类键 N 个`、`可见分类 N 个`、`N records`、`(N visible, …)`、`Total skills`、`Visible skills`、`inline keys`、`visible categories`）与 `data/skills-data.json` 实算比对，当前 36 处断言全部一致；CI `validate` 增步骤
+- **E2E 边界补全（§2.4）**：`e2e/interactions.spec.ts` 增至 6 例，新增「搜索无匹配 → 空状态 → 一键清除恢复列表」「收藏夹筛选无收藏时的空态」「详情弹窗 ESC 关闭且焦点回到 `#grid`」
+- 文档：`docs/AGENTS.md` 质量门禁改为按层列出的可执行清单（契约与数据 / 代码 / 产物 / 交互 / 版本）；`docs/project.md` §3.1 变更触发矩阵增「文档数字」行；`docs/README.md` 索引补 `check-numbers`；production-readiness §8 现状、2.4、§9 汇总同步
+- 版本展示位统一至 v1.21.27
+
 ## [1.21.26] - 2027-01-01
 
 ### ci: tsc strict 与风格门禁，CODEOWNERS、PR 审查清单与测试分层成文
