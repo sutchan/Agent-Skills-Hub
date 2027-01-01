@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.22
+> 路径：`docs/README.md` · 版本：1.21.23
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -16,6 +16,7 @@
 | [`prototype/COMPONENTS.md`](../prototype/COMPONENTS.md) | [`prototype/DESIGN.md`](../prototype/DESIGN.md) | 组件实现与评审 | `node tools/check-version.mjs` |
 | [`tools/check-version.mjs`](../tools/check-version.mjs) | [`package.json`](../package.json) | CI `validate` job（`npm run check:docs`） | `npm run check:docs` |
 | [`tools/check-doc-links.mjs`](../tools/check-doc-links.mjs) | 仓库内相对链接 | CI `validate` job（`npm run check:docs`）、提交前检查 | `npm run check:docs` |
+| [`tools/check-coverage.mjs`](../tools/check-coverage.mjs) | `node --test` 覆盖率输出（`--experimental-test-coverage`） | CI `validate` job（`npm run test:coverage`） | `npm run test:coverage` |
 
 ## 2. 约定与操作层（引用权威层，不重复定义）
 

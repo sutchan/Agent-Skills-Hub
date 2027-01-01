@@ -115,6 +115,9 @@ jobs:
       - name: 单元测试 + 集成测试
         run: bun run test
 
+      - name: 覆盖率门禁（行 ≥80% / 分支 ≥75% / 函数 ≥80%）
+        run: bun run test:coverage
+
       - name: 校验 SKILL.md frontmatter 契约（§2）
         run: node tools/validate-skills.mjs
 

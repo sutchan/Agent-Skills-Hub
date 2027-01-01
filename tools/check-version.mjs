@@ -19,6 +19,14 @@ if (!headingMatch) {
 }
 const changelogVersion = headingMatch[1];
 
+// 变更类型标注（§7.1）：最新小节内第一个三级标题须为 Conventional Commits 类型
+// （feat/fix/docs/chore/refactor/perf/test/ci/build/revert，可带 scope）。缺失即失败，避免「裸改动」入记录。
+const latestSection = changelog.slice(changelog.indexOf(headingMatch[0]));
+const nextHeadingIndex = latestSection.slice(headingMatch[0].length).search(/^##\s/m);
+const latestBody = nextHeadingIndex === -1 ? latestSection : latestSection.slice(0, headingMatch[0].length + nextHeadingIndex);
+const TYPE_RE = /^###\s+(feat|fix|docs|chore|refactor|perf|test|ci|build|revert)(\([^)]+\))?[:：]/m;
+const hasType = TYPE_RE.test(latestBody);
+
 // git tag 版本：优先取 GITHUB_REF（refs/tags/v1.14.96），其次命令行参数
 let tagVersion = null;
 const ref = process.env.GITHUB_REF || '';
@@ -32,6 +40,9 @@ if (pkgVersion !== changelogVersion) {
 }
 if (tagVersion && tagVersion !== pkgVersion) {
   errors.push(`git tag 版本(v${tagVersion}) 与 package.json 版本(${pkgVersion}) 不一致`);
+}
+if (!hasType) {
+  errors.push(`CHANGELOG 最新小节(${changelogVersion}) 缺少变更类型标注（### feat: / ### fix: / ### docs: …）`);
 }
 
 // 扩展（1.16.7）：校验 README 徽章与文档头版本与 package.json 一致，防止展示位漂移。

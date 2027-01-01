@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.22
+> 路径：`docs/project.md` · 版本：1.21.23
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -65,6 +65,12 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | 构建与部署（`scripts/`、`vercel.json`、`.github/workflows/ci.yml`） | [`docs/spec.md`](spec.md) §4 CI/CD 链路、[`docs/runbook-rollback.md`](runbook-rollback.md)（回滚/环境变更时）、[`docs/README.md`](README.md) 配置清单 | `npm run build`、`bun -e` YAML 解析（工作流改动）、`npm run e2e` |
 | 语言包（`src/index.html` i18n） | 三语键位一致（zh/tw/en 三节点互斥） | `npm test`（`i18n-parity`）、`npm run e2e` |
 | 任意文件改动（版本纪律） | `package.json` version + `CHANGELOG.md` + 全部版本展示位 | `node tools/check-version.mjs`、`npm run check:docs` |
+
+### 3.2 发版类型与回退规则（§7.1–§7.3）
+
+- **变更类型必须在 CHANGELOG 显式标注**：每个版本小节的第一个三级标题写成 `### <type>: <摘要>`，`type` 取 `feat|fix|docs|chore|refactor|perf|test|ci|build|revert`（可带 scope，如 `### fix(api): …`）。`node tools/check-version.mjs` 会校验最新小节的类型标注，缺失即阻断（v1.21.23 起）。破坏性变更在小节内显式写 `BREAKING CHANGE:` 段落。
+- **hotfix 流程**：从受影响的 `vX.Y.Z` tag 切 `hotfix/<slug>` 分支 → 只 cherry-pick 修复提交（不改无关文件、不做重构）→ bump 到 `X.Y.Z+1`（patch）并补 CHANGELOG → 合回 `main` → 走完整 CI 发版；禁止直接在 tag 上提交。
+- **版本回退规则**：线上回滚**不改版本号**（[`runbook-rollback.md`](runbook-rollback.md) 用 `vercel promote` 回到旧部署）；随后的代码修复必须 **bump 新的 patch 版本** 并在 CHANGELOG 说明「回退了哪个版本的什么行为」，**禁止把 `package.json` 版本改小**——版本单调递增，历史 tag 不可移动或删除。
 
 ---
 

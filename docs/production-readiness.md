@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.22
+> 路径：`docs/production-readiness.md` · 版本：1.21.23
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -45,15 +45,16 @@
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
 - ✅ E2E：`npm run e2e` = Playwright（`e2e/smoke.spec.ts`，验证网格渲染与搜索过滤），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
-- ❌ 无覆盖率统计与最低门槛；无测试分层职责定义（单元/集成/E2E 各测什么）；无「新增功能必须补测试」的强制检查；E2E 仅覆盖渲染与搜索，未覆盖投票/收藏/收藏夹/详情弹窗/语言切换。
+- ✅ 覆盖率门禁（v1.21.23）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%（基线 84.75% / 80.67% / 86.49%），结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`。
+- ❌ 无测试分层职责定义（单元/集成/E2E 各测什么）；无「新增功能必须补测试」的强制检查；`scripts/` 覆盖率未单列；E2E 仅覆盖渲染、搜索与详情弹窗，未覆盖投票/收藏/语言切换。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 2.1 | 定义测试金字塔：单元测纯函数与数据契约；集成测 API + 存储（本地文件与 Blob 双后端）；E2E 只测关键用户旅程 | P1 | 待落地 |
-| 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | 待落地 |
-| 2.3 | CI 增加覆盖率门禁与趋势输出（写入 `GITHUB_STEP_SUMMARY`），低于门槛即失败 | P1 | 待落地 |
+| 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | ⚠️ 部分落地（v1.21.23：新增 `tools/check-coverage.mjs`（`npm run test:coverage`）以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；当前基线 84.75% / 80.67% / 86.49%。**口径为「测试加载视图」**：未被单测 import 的 `scripts/` 与 `file-store.js` 等不计入分母，其行为由 `validate-skills`、`build`、E2E 覆盖；`scripts/` ≥60% 与 E2E 关键路径补全待续） |
+| 2.3 | CI 增加覆盖率门禁与趋势输出（写入 `GITHUB_STEP_SUMMARY`），低于门槛即失败 | P1 | ✅ 已落地（v1.21.23：`validate` job 新增「覆盖率门禁」步骤调用 `bun run test:coverage`，三项指标与最低覆盖文件写入 Step Summary，低于门槛即失败） |
 | 2.4 | 新增测试必须覆盖边界：空数据、隐藏技能、非法技能名、限流 429、Blob 不可用 503、token 缺失 | P2 | 待落地 |
 
 ---
@@ -146,9 +147,9 @@
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 7.1 | CHANGELOG 每条须标注类型（feat/fix/docs/chore...）与影响范围；破坏性变更显式 `BREAKING CHANGE` | P2 | 部分落地 |
-| 7.2 | 新增 hotfix 流程：从最新 tag 建 `hotfix/*` 分支、仅 cherry-pick 修复、发 patch 版本并记录 | P2 | 待落地 |
-| 7.3 | 版本回退规则：回滚后须 bump 新 patch 版本并在 CHANGELOG 说明，禁止「版本倒退」 | P2 | 待落地 |
+| 7.1 | CHANGELOG 每条须标注类型（feat/fix/docs/chore...）与影响范围；破坏性变更显式 `BREAKING CHANGE` | P2 | ✅ 已落地（v1.21.23：[`docs/project.md`](project.md) §3.2 定义类型标注规则，`tools/check-version.mjs` 校验最新小节首个三级标题须为 `### <type>: …`，缺失即失败） |
+| 7.2 | 新增 hotfix 流程：从最新 tag 建 `hotfix/*` 分支、仅 cherry-pick 修复、发 patch 版本并记录 | P2 | ✅ 已落地（v1.21.23：[`docs/project.md`](project.md) §3.2 定义 hotfix 分支、cherry-pick 范围、patch bump 与发版路径） |
+| 7.3 | 版本回退规则：回滚后须 bump 新 patch 版本并在 CHANGELOG 说明，禁止「版本倒退」 | P2 | ✅ 已落地（v1.21.23：[`docs/project.md`](project.md) §3.2：线上回滚不改版本（`vercel promote`），修复须 bump 新 patch 并在 CHANGELOG 说明回退了什么，禁止改小版本/移动 tag） |
 | 7.4 | `docs/tasks.md` 的版本头纳入 `check-version.mjs` 校验清单（当前未纳入） | P2 | ✅ 已落地（`tools/check-version.mjs` 的 `docChecks` 已覆盖 `docs/tasks.md` 与 `docs/tasks-done.md` 版本头） |
 
 ---
@@ -176,12 +177,12 @@
 | 维度 | 现状不足 | 优先级 | 具体改进建议 |
 |---|---|---|---|
 | 代码质量与审查 | strict=false、无 lint/format 规则、无强制审批与审查清单 | P1 | 1.1–1.4：启用规则、分阶段 strict、CODEOWNERS、PR 清单 |
-| 测试与覆盖率 | 无覆盖率门槛；E2E 仅 2 条冒烟；无分层定义 | P1 | 2.1–2.4：金字塔、覆盖率门禁、关键路径补全 |
+| 测试与覆盖率 | 有覆盖率门禁与趋势输出；无分层定义，E2E 关键路径未补齐 | P1 | 2.1–2.4：金字塔、覆盖率门禁（✅）、关键路径补全 |
 | 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
 | 性能与可用性 | 无任何量化指标或预算 | P1/P2 | 4.1–4.4：CWV、资源预算、API p95、可用性目标 |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
 | 部署与回滚 | 部署健康检查与回滚 runbook 已具备；无自动回滚、环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook（✅）、环境审批、统一平台 |
-| 版本与变更 | 基本完备；hotfix 与回退版本规则未定义 | P2 | 7.1–7.4：变更类型、hotfix、回退版本规则 |
+| 版本与变更 | 版本纪律、类型标注、hotfix 与回退规则齐备 | P2 | 7.1–7.4：变更类型（✅）、hotfix（✅）、回退版本规则（✅）、版本头校验（✅） |
 | 文档完整性 | 有变更触发矩阵与数字实算规则；季度复审周期未启动 | P1/P2 | 8.1–8.4：触发矩阵（✅）、数字实算、季度复审、状态可信 |
 
 ### P0 落地记录（v1.21.4，2026-11-24）

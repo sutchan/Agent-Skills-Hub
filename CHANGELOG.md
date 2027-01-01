@@ -2,6 +2,16 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.23] - 2027-01-01
+
+### ci: 覆盖率门禁、CHANGELOG 类型校验与 hotfix/回退版本规则
+
+- **覆盖率门禁（production-readiness §2.2 / §2.3）**：新增 `tools/check-coverage.mjs`（`npm run test:coverage`），以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；当前基线 **84.75% / 80.67% / 86.49%**。CI `validate` job 新增「覆盖率门禁」步骤，三项指标与覆盖最低的 5 个源文件写入 `GITHUB_STEP_SUMMARY`，低于门槛即失败
+- **CHANGELOG 类型校验（§7.1）**：`tools/check-version.mjs` 追加检查——最新小节的第一个三级标题须为 `### <type>: …`（`feat|fix|docs|chore|refactor|perf|test|ci|build|revert`，可带 scope），缺失即阻断
+- **hotfix 与回退版本规则（§7.2 / §7.3）**：`docs/project.md` §3.2 新增——hotfix 从受影响 tag 切 `hotfix/*`、仅 cherry-pick、patch bump；线上回滚不改版本号（`vercel promote`），随后的修复必须 bump 新 patch 并在 CHANGELOG 说明，禁止版本倒退与移动/删除历史 tag
+- 文档：`docs/production-readiness.md` §2 现状与 §9 汇总同步（2.2 ⚠️ 部分落地、2.3 ✅、7.1–7.3 ✅）；`docs/README.md` 权威层索引补 `tools/check-coverage.mjs`
+- 版本展示位统一至 v1.21.23
+
 ## [1.21.22] - 2027-01-01
 
 ### docs: 变更触发矩阵、隐私与数据边界成文，CI 输出补版本与构建号

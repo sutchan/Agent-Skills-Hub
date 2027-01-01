@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.22
+> 路径：`docs/tasks-done.md` · 版本：1.21.23
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.20，迭代一至四十七）。
+> 归档时间：2027-01-01（截至 v1.21.23，迭代一至四十八）。
 
 ---
 
@@ -899,3 +899,18 @@
 | 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`（22 文档 / 197 链接）、`npm test` 64 项、`npm run lint`、`npm run build`（注入 v1.21.22）全绿 |
 
 > **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材）、#2（Vercel 项目与域名等平台侧配置）；production-readiness 中需外部平台或人工介入的 2.2/2.3（覆盖率门槛待定基线）、5.2/5.3（错误聚合与外部告警通道）、6.4（仓库 Settings 审批配置）、7.x（hotfix/回退版本规则）。
+
+---
+
+## 迭代四十八：覆盖率门禁与 hotfix/回退版本规则（v1.21.23，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续推进项目剩余任务」——production-readiness #2.2、#2.3、#7.1–#7.3。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 覆盖率门禁（§2.2 / §2.3） | P1 | ✅ 已完成 | 新增 `tools/check-coverage.mjs`（`npm run test:coverage`），门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%，基线 84.75% / 80.67% / 86.49%；CI `validate` 新增步骤并写 Step Summary |
+| 2 | CHANGELOG 类型校验（§7.1） | P2 | ✅ 已完成 | `tools/check-version.mjs` 校验最新小节首个三级标题须为 `### <type>: …` |
+| 3 | hotfix 与回退规则（§7.2 / §7.3） | P2 | ✅ 已完成 | `docs/project.md` §3.2：hotfix 分支 + cherry-pick + patch bump；回滚不改版本号、修复须 bump 新 patch、禁止版本倒退与移动 tag |
+| 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`（22 文档 / 202 链接）、`npm test` 64 项、`test:coverage`、`npm run lint`、`npm run build`、CI YAML 解析全绿 |
+
+> **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材）、#2（Vercel 项目与域名平台侧配置）；production-readiness 剩余需外部依赖项：2.1/2.4（测试分层与 E2E 关键路径）、5.2/5.3（错误聚合与外部告警通道）、6.4（仓库 Settings 审批）、4.x（性能指标基线）。
