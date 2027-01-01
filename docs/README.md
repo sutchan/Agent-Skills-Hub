@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.20
+> 路径：`docs/README.md` · 版本：1.21.21
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -28,6 +28,7 @@
 | [`docs/tasks-done.md`](tasks-done.md) | [`docs/tasks.md`](tasks.md)（只读归档） | 历史追溯 | `node tools/check-version.mjs` |
 | [`docs/blob-storage.md`](blob-storage.md) | `server/file-store.js`、`server/file-validation.js`、`api/upload.js`、`api/files.js` | 文件存储配置与 API 调用方 | `node scripts/verify-file-store.mjs`；`node tools/check-version.mjs` |
 | [`docs/production-readiness.md`](production-readiness.md) | [`docs/spec.md`](spec.md)（现状差距按目标管理） | 工程治理与上线决策 | `node tools/check-version.mjs` |
+| [`docs/runbook-rollback.md`](runbook-rollback.md) | [`docs/spec.md`](spec.md) §4、[`docs/production-readiness.md`](production-readiness.md) §6.3 | 值班与发布负责人、`.github/workflows/ci.yml` 的 `rollback` job | `node tools/check-version.mjs`；`bun -e` YAML 解析 |
 | [`docs/README.md`](README.md) §5 术语表 | [`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) §5 | 全仓文档 | `node tools/check-version.mjs` |
 | [`.github/CONTRIBUTING.md`](../.github/CONTRIBUTING.md) | [`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) | 贡献者、PR 评审 | `node tools/check-version.mjs` |
 | [`.github/SECURITY.md`](../.github/SECURITY.md) | 仓库安全红线 | 漏洞报告者、维护者 | `node tools/check-version.mjs` |
@@ -69,7 +70,7 @@
 | [`tsconfig.json`](../tsconfig.json) | TypeScript 类型检查范围 | `npm run lint` | `npm run lint` |
 | [`playwright.config.ts`](../playwright.config.ts) | E2E `webServer`（`node server.js` @ `E2E_PORT` 默认 3173） | `npm run e2e` | `npm run e2e` |
 | [`bun.lock`](../bun.lock) | 依赖可复现锁文件 | `.github/actions/setup-env/action.yml` | `bun install --frozen-lockfile` |
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 校验 → 构建 → E2E → Vercel 部署（含 `/api/*` 健康检查）→ Release | 全仓 | CI 实跑 |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 校验 → 构建 → E2E → Vercel 部署（GitHub Environment `production`/`preview`，含 `/api/*` 健康检查）→ 手动 `rollback`（`vercel promote`）→ Release | 全仓，回滚流程见 [`runbook-rollback.md`](runbook-rollback.md) | CI 实跑 |
 | [`.github/actions/setup-env/action.yml`](../.github/actions/setup-env/action.yml) | Bun / Node 版本与依赖缓存 | CI 各 job | CI 实跑 |
 | [`.github/dependabot.yml`](../.github/dependabot.yml) | [`bun.lock`](../bun.lock)、`.github/workflows/ci.yml` | 依赖升级与安全公告 PR | 平台侧（Dependabot 运行时）；合并仍走 CI 全量门禁 |
 

@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.20
+> 路径：`docs/production-readiness.md` · 版本：1.21.21
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -66,7 +66,7 @@
 - ✅ 密钥不入库：GA ID 用 `vars`，`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（部署）与 `BLOB_READ_WRITE_TOKEN`（存储）经 Actions secrets 注入、Vercel 项目环境变量承载运行时配置；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
 - ⚠️ 限流响应文案尚待统一：本地 Express 与 Vercel `api/files.js` 对文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体在 Express 与 Serverless/边缘函数间文案不同（见代码审查报告）。
-- ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。⚠️ 限流阈值、权限矩阵、隐私与许可证合规仍未成文。
+- ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。✅ 权限矩阵已成文（v1.21.21，[`docs/spec.md`](spec.md) §4）；⚠️ 隐私与许可证合规表述仍待补齐。
 
 ### 目标规范与改进建议
 
@@ -74,7 +74,7 @@
 |---|---|---|---|
 | 3.1 | CI 增加依赖漏洞审计（`npm audit --audit-level=high` 或 OSV Scanner），高危阻断合并；配套 `package-lock.json` 或可复现的 lockfile | P0 | ✅ 已落地（v1.21.4：validate job 临时生成 `package-lock.json` 并审计，高危阻断；仓库仍只提交 `bun.lock`，构建侧由 frozen lockfile 保证可复现） |
 | 3.2 | 启用 Dependabot（npm + GitHub Actions）与 secret push protection；每季度人工复核权限与密钥轮换 | P1 | ⚠️ 部分落地（v1.21.18：新增 `.github/dependabot.yml`，覆盖 `bun` 与 `github-actions` 周更；Dependabot alerts、secret push protection 与季度权限/密钥复核属平台设置与运维流程，需在仓库 Settings 开启） |
-| 3.3 | 新增「权限矩阵」：本地服务 / Vercel Functions / EdgeOne 边缘函数各自的读写范围、限流阈值、失败降级行为 | P1 | 待落地 |
+| 3.3 | 新增「权限矩阵」：本地服务 / Vercel Functions / EdgeOne 边缘函数各自的读写范围、限流阈值、失败降级行为 | P1 | ✅ 已落地（v1.21.21：矩阵写入 [`docs/spec.md`](spec.md) §4「权限矩阵」条目，覆盖存储、写权限来源、限流阈值、IP 判定、存储不可用降级、白名单与日志七维） |
 | 3.4 | 明确隐私与合规：GA4 数据用途告知、无 PII 写入日志/Blob、技能正文许可证与上游来源标注、MIT 全仓许可 | P2 | 部分落地 |
 
 ---
@@ -101,13 +101,14 @@
 ### 现状
 
 - ✅ 构建/部署可观测：CI `GITHUB_STEP_SUMMARY`、`deploy.log` tee、失败时上传 Playwright 报告、PR 回写预览链接。
-- ❌ 运行时无结构化日志规范、无错误聚合、无指标看板、无告警渠道；API 500 被吞成统一响应（排障信息不足）；部署失败无人主动通知。
+- ❌ 运行时无错误聚合、无指标看板、无告警渠道；部署失败无人主动通知、日志无聚合查询。
+- ✅ 结构化日志已落地（v1.21.21，§5.1）：`server/log.js` 单行 JSON（`time`/`level`/`event`/`requestId`/`durationMs`），请求级 `requestId` 回写 `X-Request-Id`，敏感键脱敏、值截断，API 500 走 `api.*.unexpected` 事件；排障信息不再被吞成统一响应。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 5.1 | 统一结构化日志（单行 JSON：time/level/event/requestId/duration），禁止记录 token、Cookie、用户 PII | P1 | 待落地 |
+| 5.1 | 统一结构化日志（单行 JSON：time/level/event/requestId/duration），禁止记录 token、Cookie、用户 PII | P1 | ✅ 已落地（v1.21.21：`server/log.js` 统一出口，`requestLogger()` 注入 `requestId`/`X-Request-Id` 且仅记 `/api` 与 ≥400 响应；敏感键写 `[redacted]`、值截断 300 字符；`api/*.js`、`server/fs-util.js`、`server/ratelimit.js`、`server.js` 已全部接入，`tools/lib/log.test.mjs` 覆盖脱敏/截断/单行契约） |
 | 5.2 | 生产错误上报与聚合（如 Sentry 或平台日志服务），保留至少 30 天；API 错误须带可关联 requestId | P1 | 待落地 |
 | 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写入 Step Summary + PR/Commit 留言；运行时 5xx/429 与外部通道仍待落地） |
 | 5.4 | CI 增加失败通知 job（`if: failure()`），并在 summary 输出部署 URL/版本/构建号 | P1 | ⚠️ 部分落地（v1.21.4：新增 `notify` job 并在 Step Summary 输出事件/分支/运行链接 + PR/Commit 留言，fork PR 自动跳过；部署 URL/版本/构建号的直接输出仍待补） |
@@ -120,16 +121,16 @@
 
 - ✅ CI 串行流水线（校验→构建→E2E→部署→发布）、构建一次多处复用、Bun frozen lockfile、CLI 版本固定、Release 幂等。
 - ✅ 部署平台已收敛为 Vercel（v1.21.19）：CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署静态站点 + `api/*` 函数；EdgeOne 配置（`edge-worker.js` / `edgeone.config.json` / `edgeone.json`）明确降级为回退方案，不再参与 CI。
-- ❌ 无回滚机制；无部署后健康检查；生产 token 缺失时 deploy 跳过但仍发版（CI 评审 P0）；无环境审批；构建制品仅保留 1 天。
+- ❌ 无自动回滚（改为人工触发的 runbook 流程）；无环境审批配置；生产 token 缺失时 deploy 已硬失败。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 6.1 | 生产 token 缺失或部署失败时流水线硬失败；release 依赖部署成功的显式输出，杜绝「未部署却发版」 | P0 | ✅ 已落地（v1.21.4：deploy job 输出 `deployed`，缺密钥时 push/tag 硬失败、PR 预览降级告警；release 闸门附带 `needs.deploy.outputs.deployed == 'true'`） |
-| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ⚠️ 部分落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；自动回滚仍待落地） |
-| 6.3 | 定义回滚 runbook：保留最近 N 次成功 `out/` 制品 ≥7 天，平台侧用别名/快照切换；`workflow_dispatch` 提供 `rollback` 入口 | P1 | 待落地 |
-| 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | 待落地 |
+| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ⚠️ 部分落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；v1.21.21：人工回滚入口已具备（`workflow_dispatch` → `action=rollback`），**自动回滚（检查失败即调 `vercel promote`）仍待落地**） |
+| 6.3 | 定义回滚 runbook：保留最近 N 次成功 `out/` 制品 ≥7 天，平台侧用别名/快照切换；`workflow_dispatch` 提供 `rollback` 入口 | P1 | ✅ 已落地（v1.21.21：新增 [`docs/runbook-rollback.md`](runbook-rollback.md)；`workflow_dispatch` 增 `action=rollback` + `rollback_target`，新增 `rollback` job 执行 `vercel promote` 并跑同口径 7 项健康检查；`out/` 制品保留 7 天、Release 附件永久留存） |
+| 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | ⚠️ 部分落地（v1.21.21：`deploy` job 绑定 `environment`（PR/dispatch preview → `preview`，其余 → `production`），`rollback` job 固定 `production`；**审批人、等待窗口、部署分支限制属仓库 Settings 平台配置**，需人工开启，未配置时行为与之前一致） |
 | 6.5 | 统一生产平台（Vercel 或 EdgeOne），另一平台仅作预览/回退并文档化数据边界 | P0 | ✅ 已落地（v1.21.19：Vercel 为唯一生产平台，CI 切换为 Vercel 部署；EdgeOne 三份配置降级为回退并在 spec/project/README/CONTRIBUTING 标注数据边界） |
 
 ---
@@ -176,10 +177,10 @@
 |---|---|---|---|
 | 代码质量与审查 | strict=false、无 lint/format 规则、无强制审批与审查清单 | P1 | 1.1–1.4：启用规则、分阶段 strict、CODEOWNERS、PR 清单 |
 | 测试与覆盖率 | 无覆盖率门槛；E2E 仅 2 条冒烟；无分层定义 | P1 | 2.1–2.4：金字塔、覆盖率门禁、关键路径补全 |
-| 安全与合规 | 有 CI 漏洞审计与 Dependabot 配置；权限矩阵/隐私未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵、合规说明 |
+| 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
 | 性能与可用性 | 无任何量化指标或预算 | P1/P2 | 4.1–4.4：CWV、资源预算、API p95、可用性目标 |
-| 日志监控告警 | 无运行时日志/错误聚合/告警/失败通知 | P0/P1 | 5.1–5.4：结构化日志、错误上报、告警、失败通知 |
-| 部署与回滚 | 无回滚、无部署后健康检查、token 缺失仍发版、双平台 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook、环境审批、统一平台 |
+| 日志监控告警 | 结构化日志已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、错误上报、告警、失败通知 |
+| 部署与回滚 | 部署健康检查与回滚 runbook 已具备；无自动回滚、环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook（✅）、环境审批、统一平台 |
 | 版本与变更 | 基本完备；hotfix 与回退版本规则未定义 | P2 | 7.1–7.4：变更类型、hotfix、回退版本规则 |
 | 文档完整性 | 责任人与复审周期缺失，历史数字易脱节 | P1/P2 | 8.1–8.4：触发矩阵、数字实算、季度复审、状态可信 |
 
@@ -193,6 +194,15 @@
 | 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；运行时 5xx/429 与外部告警通道待落地 |
 | 6.2 部署后健康检查 | ⚠️ 部分落地 | 首页 + `/llms.txt` + `/data/skills-data.json` 各 10 次重试；`/api/*` OPTIONS 与自动回滚待落地 |
 | 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
+
+### P1 落地记录（v1.21.21，2027-01-01）
+
+| 条款 | 状态 | 实现 / 剩余工作 |
+|---|---|---|
+| 3.3 权限矩阵 | ✅ 已落地 | 三端矩阵写入 [`docs/spec.md`](spec.md) §4（存储 / 写权限来源 / 限流阈值 / IP 判定 / 失败降级 / 白名单 / 日志） |
+| 5.1 结构化日志 | ✅ 已落地 | `server/log.js` + 五个接入点（`server.js`、`api/votes.js`、`api/favorites.js`、`server/fs-util.js`、`server/ratelimit.js`）；`tools/lib/log.test.mjs` 6 例守护脱敏/截断/单行契约；**错误聚合与告警仍属 5.2 / 5.3** |
+| 6.3 回滚 runbook | ✅ 已落地 | [`docs/runbook-rollback.md`](runbook-rollback.md) + `rollback` job（`vercel promote` + 7 项健康检查）；制品保留：`out/` 7 天、Release 附件永久、Vercel 历史部署可 promote |
+| 6.4 GitHub Environments | ⚠️ 部分落地 | `deploy` 绑定 `environment`（preview / production 按事件与输入决定），`rollback` 固定 `production`；**审批人、等待窗口、部署分支限制需在仓库 Settings → Environments 人工开启** |
 
 ---
 

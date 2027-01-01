@@ -6,6 +6,7 @@ import { validateName, applyFavorite } from '../server/kv-ops.js';
 import { validSkillNames } from '../server/store.js';
 import { allowRequest, clientIp } from '../server/api-ratelimit.js';
 import { checkWriteState, parseWriteBody } from '../server/api-contract.js';
+import { logEvent, errorFields } from '../server/log.js';
 
 // 同源接口：不开放跨站 CORS（写端点跨站可写会污染公开收藏状态）。
 const HEADERS = {
@@ -49,7 +50,7 @@ export default async function handler(req, res) {
     }
     return json(res, 405, { error: 'Method not allowed' });
   } catch (err) {
-    console.error('[api/favorites] unexpected error:', err);
+    logEvent('error', 'api.favorites.unexpected', errorFields(err));
     return json(res, 500, { error: 'Internal server error' });
   }
 }

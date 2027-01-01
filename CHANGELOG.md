@@ -2,6 +2,19 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.21] - 2027-01-01
+
+### feat: 结构化日志、权限矩阵、GitHub Environments 与回滚 runbook
+
+- **结构化日志落地（production-readiness §5.1）**：新增 `server/log.js`——单行 JSON `{time,level,event,requestId,...}`，`requestLogger()` 注入 `req.requestId` 并回写 `X-Request-Id`，仅记录 `/api` 前缀或 ≥400 的响应；`safeFields()` 对 `token|cookie|authorization|password|secret|api_key` 类键一律写 `[redacted]`，字符串超 300 字符截断，`errorFields()` 只取错误类型与消息（不写堆栈、不写 PII）
+- 接线：`server.js`（请求中间件 + `http.unhandled` + `server.start`）、`api/votes.js`、`api/favorites.js`（`api.*.unexpected`）、`server/fs-util.js`（`store.read_failed`）、`server/ratelimit.js`（`ratelimit.save_failed`）全部改为结构化输出，`console.error` 直写文本清零
+- 新增 `tools/lib/log.test.mjs`（6 例：单行 JSON、敏感字段脱敏、超长截断、空值丢弃与类型保留、`requestId` 形态、`errorFields` 契约），单测 58 → 64 项全绿
+- **权限矩阵成文（§3.3）**：`docs/spec.md` §4 新增三端（本地 Express / Vercel Functions / EdgeOne 回退）权限矩阵，覆盖存储、写权限来源、限流阈值、客户端 IP 判定、存储不可用降级、白名单与日志七维
+- **回滚 runbook 与入口（§6.3）**：新增 `docs/runbook-rollback.md`（触发条件、三条回滚路径、`vercel promote` 步骤、制品保留策略、数据侧处置、记录模板、演练要求）；`workflow_dispatch` 增 `action`（deploy/rollback）与 `rollback_target` 输入，新增 `rollback` job 执行 `vercel promote` 并跑与部署同口径的 7 项健康检查，`deploy` job 在回滚调度时自动跳过（不会发版）
+- **GitHub Environments（§6.4）**：`deploy` job 绑定 `environment`（PR 与 `dispatch(environment=preview)` → `preview`，其余 → `production`），`rollback` job 固定 `production`；审批人与等待窗口属仓库 Settings 平台配置，未配置时行为不变
+- 文档：`docs/production-readiness.md` §3 现状、§5 现状、§6 现状与 §9 汇总同步（3.3 ✅、5.1 ✅、6.3 ✅、6.4 ⚠️ 部分落地）；`docs/README.md` 索引与配置清单补 runbook 行；`docs/spec.md` §4 CI/CD 链路补 `rollback` 与 Environment
+- 版本展示位统一至 v1.21.21
+
 ## [1.21.20] - 2027-01-01
 
 ### feat: 技能数据级繁体化（tw / twDescription 由 OpenCC s2twp 派生）

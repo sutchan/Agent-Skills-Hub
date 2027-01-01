@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.20
+> 路径：`docs/tasks-done.md` · 版本：1.21.21
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.20，迭代一至四十五）。
+> 归档时间：2027-01-01（截至 v1.21.20，迭代一至四十六）。
 
 ---
 
@@ -866,5 +866,21 @@
 | 2 | 数据与内联链路 | P0 | ✅ 已完成 | 61 条技能全部补齐繁体字段；`npm run sync:data` 单向同步内联 `window.SKILLS_DATA`、`public/data/skills-data.json` 副本与白名单；`check:metrics` 0 差异 |
 | 3 | 前端繁体态读取真实数据 | P1 | ✅ 已完成 | `src/index.html`：卡片标题/描述、详情标题/描述、相关技能名在 `tw` 态取 `tw` / `twDescription`（缺省回退简中）；检索串与 `scoreSkill` 纳入繁体字段 |
 | 4 | 门禁、文档与版本 | P2 | ✅ 已完成 | CI `validate` 增 `check:tw`；`skills-data.test.mjs` 增繁体字段用例（58 项全绿）；`docs/spec.md` §3.1/§3/§5 同步；CHANGELOG 1.21.20；版本展示位统一至 v1.21.20 |
+
+> **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材，不编造）、#2（平台侧配置 Vercel 三密钥 + 域名解析 + 首部署复测）。
+
+---
+
+## 迭代四十六：结构化日志、权限矩阵、Environments 与回滚 runbook（v1.21.21，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续推进项目剩余任务」（`docs/production-readiness.md` 未落地的 P1 项：#5.1、#3.3、#6.4、#6.3）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 结构化日志（§5.1） | P1 | ✅ 已完成 | 新增 `server/log.js`（单行 JSON + `requestId` + 敏感键脱敏 + 300 字符截断）；`server.js`、`api/votes.js`、`api/favorites.js`、`server/fs-util.js`、`server/ratelimit.js` 全量接线；`tools/lib/log.test.mjs` 6 例（58 → 64 项全绿） |
+| 2 | 权限矩阵（§3.3） | P1 | ✅ 已完成 | `docs/spec.md` §4 新增三端矩阵（存储 / 写权限来源 / 限流阈值 / IP 判定 / 失败降级 / 白名单 / 日志）；同步新增结构化日志条目 |
+| 3 | 回滚 runbook 与入口（§6.3） | P1 | ✅ 已完成 | 新增 `docs/runbook-rollback.md`；`workflow_dispatch` 增 `action` / `rollback_target`，新增 `rollback` job（`vercel promote` + 同口径 7 项健康检查），`deploy` 在回滚调度时跳过 |
+| 4 | GitHub Environments（§6.4） | P1 | ⚠️ 部分落地 | `deploy` 绑定 `environment`（preview/production 由事件与输入决定），`rollback` 固定 `production`；审批人、等待窗口与部署分支限制需在仓库 Settings 配置，属平台侧操作 |
+| 5 | 门禁与文档 | P2 | ✅ 已完成 | `node tools/check-version.mjs`、`npm run check:docs`、`npm test`、`npm run lint`、`npm run build` 全绿；CHANGELOG 1.21.21；`docs/README.md` 索引与配置清单补 runbook 行；版本展示位统一至 v1.21.21 |
 
 > **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材，不编造）、#2（平台侧配置 Vercel 三密钥 + 域名解析 + 首部署复测）。

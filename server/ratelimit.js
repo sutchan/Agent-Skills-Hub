@@ -3,6 +3,7 @@
 import { RATELIMIT_FILE } from './config.js';
 import { readJsonFile, writeJsonAtomic } from './fs-util.js';
 import { resolveClientIp, platformIpTrusted } from './client-ip.js';
+import { logEvent, errorFields } from './log.js';
 
 const WINDOW_MS = 60_000; // 计数窗口：1 分钟
 const MAX_REQUESTS = 120; // 每 IP 每窗口上限
@@ -35,7 +36,7 @@ function saveRatelimitAtomic() {
     try {
       writeJsonAtomic(RATELIMIT_FILE, [...rateLimitMap], 0);
     } catch (e) {
-      console.error('Failed to atomic save ratelimit:', e);
+      logEvent('warn', 'ratelimit.save_failed', errorFields(e));
     }
   }, 1000);
 }

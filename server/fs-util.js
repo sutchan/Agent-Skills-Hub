@@ -2,6 +2,7 @@
 // JSON 文件的读取与原子写工具，供 store / ratelimit 复用。
 import fs from 'node:fs';
 import path from 'node:path';
+import { logEvent, errorFields } from './log.js';
 
 /**
  * 读取 JSON 文件；文件不存在或解析失败时返回 fallback。
@@ -13,7 +14,7 @@ export function readJsonFile(file, fallback) {
   try {
     if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf-8'));
   } catch (e) {
-    console.error(`Failed to load JSON file: ${file}`, e);
+    logEvent('warn', 'store.read_failed', { file: path.basename(String(file)), ...errorFields(e) });
   }
   return fallback;
 }

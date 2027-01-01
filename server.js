@@ -7,6 +7,7 @@ import { HOST, PORT } from './server/config.js';
 import { mountApi } from './server/api.js';
 import { mountFileApi, uploadRoute } from './server/file-api.js';
 import { mountHome, mountSpaFallback, mountStatic } from './server/pages.js';
+import { requestLogger, logEvent, errorFields } from './server/log.js';
 import { rateLimitMiddleware } from './server/ratelimit.js';
 import { mountSecurityHeaders } from './server/security-headers.js';
 
@@ -18,6 +19,9 @@ app.set('trust proxy', false);
 
 // 安全响应头（CSP / frame-ancestors / Permissions-Policy 等），须早于静态与路由挂载
 mountSecurityHeaders(app);
+
+// 结构化请求日志：注入 requestId / X-Request-Id，仅记录 API 与错误响应（见 server/log.js）
+app.use(requestLogger());
 
 // 文件上传走原始二进制：必须在 express.json() 之前按路径挂载，否则 body 会被 JSON 中间件消费。
 // 该路由早于全局限流挂载，须在此单独套用限流，防止未认证上传耗尽磁盘/Blob 容量。
@@ -52,7 +56,7 @@ app.use((err, req, res, next) => {
   if (err && err.type === 'entity.too.large') {
     return res.status(413).json({ error: 'Payload too large' });
   }
-  console.error('Unhandled error:', err);
+  logEvent('error', 'http.unhandled', { requestId: req.requestId, ...errorFields(err) });
   res.status(500).json({ error: 'Internal server error' });
 });
 
@@ -60,5 +64,5 @@ app.use((err, req, res, next) => {
 mountSpaFallback(app);
 
 app.listen(PORT, HOST, () => {
-  console.log(`Agent Skills Hub server running at http://${HOST}:${PORT}`);
+  logEvent('info', 'server.start', { host: HOST, port: PORT, url: `http://${HOST}:${PORT}` });
 });

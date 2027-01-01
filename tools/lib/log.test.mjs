@@ -1,0 +1,62 @@
+// tools/lib/log.test.mjs — 结构化日志契约（v1.21.21）
+// 覆盖：单行 JSON、必填字段、敏感字段脱敏、超长截断、requestId 生成。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { safeFields, logEvent, newRequestId, errorFields } from '../../server/log.js';
+
+test('logEvent 输出单行合法 JSON，含 time/level/event', () => {
+  const line = logEvent('info', 'test.event', { requestId: 'abc123' });
+  assert.equal(line.includes('\n'), false, '日志必须是单行');
+  const parsed = JSON.parse(line);
+  assert.equal(parsed.level, 'info');
+  assert.equal(parsed.event, 'test.event');
+  assert.equal(typeof parsed.time, 'string');
+  assert.ok(!Number.isNaN(Date.parse(parsed.time)), 'time 应为 ISO 时间');
+  assert.equal(parsed.requestId, 'abc123');
+});
+
+test('敏感字段一律脱敏，不落原文', () => {
+  const out = safeFields({
+    token: 'sk-live-1',
+    Authorization: 'Bearer abc',
+    cookie: 'ash=1',
+    BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_x',
+    api_key: 'k',
+    name: 'pdf',
+  });
+  assert.equal(out.token, '[redacted]');
+  assert.equal(out.Authorization, '[redacted]');
+  assert.equal(out.cookie, '[redacted]');
+  assert.equal(out.BLOB_READ_WRITE_TOKEN, '[redacted]');
+  assert.equal(out.api_key, '[redacted]');
+  assert.equal(out.name, 'pdf');
+});
+
+test('超长字符串截断到 300 字符以内', () => {
+  const out = safeFields({ path: 'x'.repeat(900) });
+  assert.equal(typeof out.path, 'string');
+  assert.ok(out.path.length <= 301, `实际 ${out.path.length}`);
+  assert.ok(out.path.endsWith('…'));
+});
+
+test('undefined / null 字段被丢弃，数值与布尔保留类型', () => {
+  const out = safeFields({ a: undefined, b: null, c: 3, d: false, e: {} });
+  assert.equal('a' in out, false);
+  assert.equal('b' in out, false);
+  assert.equal(out.c, 3);
+  assert.equal(out.d, false);
+  assert.equal(typeof out.e, 'string');
+});
+
+test('newRequestId 为 16 位十六进制且不重复', () => {
+  const a = newRequestId();
+  const b = newRequestId();
+  assert.match(a, /^[0-9a-f]{16}$/);
+  assert.notEqual(a, b);
+});
+
+test('errorFields 只暴露错误类型与消息', () => {
+  const fields = errorFields(new TypeError('boom'));
+  assert.deepEqual(fields, { errorName: 'TypeError', errorMessage: 'boom' });
+  assert.deepEqual(errorFields('plain'), { errorMessage: 'plain' });
+});

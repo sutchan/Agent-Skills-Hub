@@ -51,14 +51,26 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      action:
+        description: 操作类型（deploy 常规部署 / rollback 回滚到指定历史部署）
+        required: true
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - rollback
       environment:
-        description: 部署环境
+        description: 部署环境（action=deploy 时生效）
         required: true
         default: production
         type: choice
         options:
           - production
           - preview
+      rollback_target:
+        description: 回滚目标（action=rollback 时必填，Vercel 历史部署 URL 或部署 ID）
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -215,6 +227,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [e2e]
+    # 手动回滚调度不跑常规部署（走下方 rollback job）。
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.action != 'rollback'
+    # GitHub Environments：生产需在仓库 Settings 配审批/等待窗口，预览自动（未配置时 GitHub 自动建空环境，不阻断流水线）。
+    environment: ${{ (github.event_name == 'pull_request' || github.event.inputs.environment == 'preview') && 'preview' || 'production' }}
     # 发布闸门：只有部署成功且健康检查通过（deployed=true）才允许 release 发版。
     outputs:
       deployed: ${{ steps.health.outputs.deployed || 'false' }}
@@ -376,6 +392,92 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number, body });
             }
+
+  # ───────────────────────── 回滚（手动调度） ─────────────────────────
+  # 仅 workflow_dispatch 且 action=rollback 时执行：把一个历史成功部署提升回生产，
+  # 逻辑与判定口径见 docs/runbook-rollback.md。发布 job 因 deployed 输出为空自动跳过。
+  rollback:
+    name: 回滚（Vercel promote）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [validate]
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.action == 'rollback'
+    environment: production
+    permissions:
+      contents: read
+    concurrency:
+      group: rollback-production
+      cancel-in-progress: false
+    steps:
+      - name: 校验回滚目标
+        id: target
+        env:
+          INPUT_URL: ${{ github.event.inputs.rollback_target }}
+        run: |
+          set -euo pipefail
+          if [ -z "${INPUT_URL:-}" ]; then
+            echo "::error::action=rollback 时必须填写 rollback_target（Vercel 历史部署 URL 或部署 ID）"
+            exit 1
+          fi
+          echo "target=${INPUT_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: 安装 Node.js（固定版本）
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: 提升历史部署为生产（vercel promote）
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          TARGET: ${{ steps.target.outputs.target }}
+        run: |
+          set -euo pipefail
+          # 与 deploy job 固定同一 CLI 版本，保证行为可复现。
+          CLI="vercel@69.12.0"
+          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::缺少 secret ${key}，无法回滚"
+              exit 1
+            fi
+          done
+          npx --yes "$CLI" promote "$TARGET" --token="$VERCEL_TOKEN"
+
+      - name: 回滚后健康检查（与部署同口径 7 项）
+        env:
+          TARGET: ${{ steps.target.outputs.target }}
+        run: |
+          set -euo pipefail
+          base="${TARGET%/}"
+          probe() { curl -sS -m 10 -o /dev/null -w '%{http_code}' -X "$2" "$1" || true; }
+          assert_code() { # $1=路径 $2=方法 $3=期望状态码
+            code=""
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              code=$(probe "${base}$1" "$2")
+              if [ "$code" = "$3" ]; then
+                echo "✓ $2 $1 -> $code"
+                return 0
+              fi
+              sleep 5
+            done
+            echo "::error::回滚后健康检查失败：$2 $1 期望 $3，实际 ${code:-无响应}（10 次重试均失败）"
+            return 1
+          }
+          assert_code / GET 200
+          assert_code /llms.txt GET 200
+          assert_code /data/skills-data.json GET 200
+          assert_code /api/votes OPTIONS 204
+          assert_code /api/favorites OPTIONS 204
+          assert_code /api/votes GET 200
+          assert_code /api/favorites GET 200
+          {
+            echo "### 回滚完成"
+            echo ""
+            echo "| 操作 | 目标 | 后续动作 |"
+            echo "|---|---|---|"
+            echo "| \`vercel promote\` | $TARGET | 7 项健康检查通过；按 runbook 在 Incident 记录中补时间、原因、发起人 |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # ───────────────────────── 发布 GitHub Release ─────────────────────────
   release:

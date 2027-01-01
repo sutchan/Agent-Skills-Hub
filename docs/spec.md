@@ -1,9 +1,9 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.20
+> 路径：`docs/spec.md` · 版本：1.21.21
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 全量文档索引与交叉引用见 [docs/README.md](README.md)；仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
-> ⚠️ 本 spec 反映**截至 v1.21.20 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
+> ⚠️ 本 spec 反映**截至 v1.21.21 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
 
 ---
 
@@ -13,7 +13,7 @@
 - **应用形态**：自包含静态单页 `src/index.html`（原生 JS、内联 `window.SKILLS_DATA` + CSS）为站点本体，**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与投票/收藏 API。
 - **生产后端表述**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **设计规范权威源**：`prototype/`（`DESIGN.md` / `COMPONENTS.md` 等）；设计令牌历史上源自 `prototype/src/styles/tokens.css`，现随产物**内联进 `src/index.html`**。
-- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.20**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
+- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.21**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
 
 ---
 
@@ -151,8 +151,21 @@ type SkillsData = {
 - **SEO / GEO**：`public/` 为抓取层唯一发布入口，含 `robots.txt`（允许公开内容、`Disallow: /api/`、`Sitemap` 指令）、`sitemap.xml`（首页 + 独立关于页；hash 深链复用同一首页 HTML，列入即重复内容）、`llms.txt`（生成式引擎摘要，含关于页入口）、`llms-full.txt`（全部可见技能可读清单）、`about.html`（独立关于页，见下）、`data/skills-data.json`（权威数据的只读发布副本，保证 `/data/skills-data.json` 在 `out/` 中可达）。`src/index.html` 仅 `SEO-JSONLD:BEGIN/END` 之间为生成区：首页 head 的 `WebSite`/`CollectionPage`/`SoftwareApplication` 三类 JSON-LD；**首页不再展示任何关于区块**（无 `SEO-DIRECTORY` 生成区、无 `#site-directory`）。全部关于引导、7 条 FAQ 与数据入口由独立关于页 `public/about.html` 承载，由 `scripts/seo/render-about.mjs` 生成、自包含静态 HTML，承载 `AboutPage`/`FAQPage` JSON-LD（正文复用 `render-page.mjs` 的 `renderAboutBody()`，数字同样实算）；页面不展示技能索引；结构化数据与可见正文同页。本地 `GET /about` 301 到 `/about.html`（`server/pages.js`），静态部署由 `public/` → `out/` 直接发布。生成逻辑在 `scripts/seo/{facts,render-assets,render-page,render-about}.mjs` 与 `scripts/sync-seo-assets.mjs`，数量/分类/描述**一律从 `data/skills-data.json` 实算**，写入幂等；`npm run sync:seo` 手动触发，`sync:data` 与 `build` 自动触发。首页 head 为单一 `<h1>`、各页 canonical 指向自身绝对 URL；三语共用一 URL，不添加 `hreflang` 自引用，语言由 `og:locale` + `documentElement.lang` 表达。
 - **生产 API（v1.16.25 起 Vercel Blob）**：`api/votes.js` / `api/favorites.js`（Vercel Serverless Functions）实现投票/收藏，存储为 Vercel Blob 私有对象 `kv-store.json`（`{ votes: {<name>:{up}}, favorites: {<name>:true} }`）；`server/blob-store.js` 封装读写（生产 `VERCEL=1` 走 Blob，本地无 token 回退 `data/kv-store.json`），`server/kv-ops.js` 提供两端共用校验/计票。契约与前端 `/api/*` 保持一致。历史 `edge-worker.js` + EdgeOne Edge KV（`ASH_KV`，键 `vote:<name>`/`fav:<name>`）为旧生产方案，保留文件作回退参考但**不再是默认生产路径**；`vercel.json` 下 `/api/*` 由 Vercel Functions 提供。
 - **三后端接口契约（v1.21.0 单一来源）**：投票/收藏存在三个后端实现（本地 Express `server/api.js`、Vercel Functions `api/*.js`、EdgeOne 边缘函数 `edge-worker.js`）。共享判定在 Express/Vercel 侧由 `server/api-contract.js` 提供（限流 → 存储可用性 → 白名单可用性 → JSON 解析 → 名称校验）；白名单不可用一律 **fail-closed 返回 503**（`STORE_UNAVAILABLE`），名称非法 400（`Invalid or missing skill name` / `Skill name not found in whitelist`），非法 JSON 400，限流 429（`RATE_LIMITED`）。`server/kv-ops.js` 的错误文案取自该模块常量；边缘函数无法 import，靠源码断言保证文案一致。**已知待统一项**：三端限流阈值/429 文案与边缘函数存储检查仍待统一（见 `docs/tasks.md`）。
+- **权限矩阵（三端读写范围与降级，v1.21.21 起成文）**：
+
+  | 维度 | 本地 Express（`server/`） | Vercel Functions（`api/`） | EdgeOne 边缘函数（回退） |
+  |---|---|---|---|
+  | 存储 | `data/kv-store.json`（`writeJsonAtomic` 原子写） | Vercel Blob 私有对象 `kv-store.json` | Edge KV `ASH_KV`（`vote:<name>` / `fav:<name>`） |
+  | 写权限来源 | 本地进程文件系统 | `BLOB_READ_WRITE_TOKEN`（平台环境变量） | 平台 KV 命名空间绑定 |
+  | 限流阈值 | 120 次/分/IP（`server/ratelimit.js`） | 30 次/分/IP（`API_RATE_LIMIT` 可覆盖，`server/api-ratelimit.js`） | 30 次/分/IP（`API_RATE_LIMIT`） |
+  | 客户端 IP 判定 | 直连 socket；仅平台签名可验时取头（`server/client-ip.js`） | 平台注入头，`trust proxy` 关闭 | 平台注入头 |
+  | 存储不可用 | 落盘失败记 warn，内存态继续服务 | 503 `STORE_UNAVAILABLE`（fail-closed，绝不退化为无校验写） | 503（fail-closed） |
+  | 白名单 | `server/skill-names.json` → 数据文件回退 → 空即停写 | 同左（随 Function 打包） | 内联 `SKILL_NAMES_INLINE` |
+  | 日志 | `server/log.js` 结构化单行 JSON | 同左（`api/*.js` 复用同一模块） | 平台 console 文本（未统一，历史回退） |
+
+- **结构化日志（v1.21.21 落地，§5.1）**：`server/log.js` 统一出口——单行 JSON `{time,level,event,requestId,...}`，`requestLogger()` 注入 `req.requestId` 并回写 `X-Request-Id`，仅记录 `/api` 前缀或 ≥400 的响应（避免静态资源刷屏）；`safeFields()` 对 `token|cookie|authorization|password|secret|api_key` 类键一律写 `[redacted]`，字符串超 300 字符截断，不写堆栈与用户 PII；`errorFields()` 只取 `errorName`/`errorMessage`。本地 Express 与 Vercel Functions 共用，边缘函数（回退）不接入。日志消费者为平台日志（Vercel Runtime Logs），聚合/告警见 `docs/production-readiness.md` §5。
 - **技能名白名单（三端一致）**：白名单来源优先级 `server/skill-names.json`（构建期生成，随 Serverless Function 打包）→ `data/skills-data.json`（本地回退）→ 空（写接口停用）。边缘函数内联同一名单（`edge-worker.js` 的 `SKILL_NAMES_INLINE`，由 `scripts/sync-inline-data.mjs` 生成），**白名单为空即拒绝写入**，不再退化为「仅格式校验」。
-- **CI/CD**（`.github/workflows/ci.yml`，**Bun + `bun.lock`** `--frozen-lockfile`）：串行流水线 `validate`（`tsc --noEmit` + `bun run test`（node --test tools/lib：data JSON + 三后端契约 + i18n 键位 + 数据链路）+ `tools/validate-skills.mjs` + `tools/check-skill-yaml.mjs` + `bun run check:metrics`（技能指标与磁盘实算一致）+ `npm run check:docs`（版本一致性 + 相对文档链接）+ `tools/check-inline-js.mjs`）→ `build`（生成 `out/`、校验产物（版本注入 + 占位符残留）、上传构件）→ `e2e`（Playwright，`webServer` = `node server.js`，跑 `e2e/smoke.spec.ts`）→ `deploy`（`vercel pull` → `vercel build` → `vercel deploy --prebuilt` 到 Vercel，随后健康检查 `/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites`）→ `release`（`refs/tags/v*` 或 main 分支触发，抽 CHANGELOG 发行说明，附 `data/*.json`）。
+- **CI/CD**（`.github/workflows/ci.yml`，**Bun + `bun.lock`** `--frozen-lockfile`）：串行流水线 `validate`（`tsc --noEmit` + `bun run test`（node --test tools/lib：data JSON + 三后端契约 + i18n 键位 + 数据链路）+ `tools/validate-skills.mjs` + `tools/check-skill-yaml.mjs` + `bun run check:metrics`（技能指标与磁盘实算一致）+ `npm run check:docs`（版本一致性 + 相对文档链接）+ `tools/check-inline-js.mjs`）→ `build`（生成 `out/`、校验产物（版本注入 + 占位符残留）、上传构件）→ `e2e`（Playwright，`webServer` = `node server.js`，跑 `e2e/smoke.spec.ts`）→ `deploy`（`vercel pull` → `vercel build` → `vercel deploy --prebuilt` 到 Vercel，绑定 GitHub Environment `production`/`preview`，随后健康检查 `/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites`）→ `rollback`（仅 `workflow_dispatch` 且 `action=rollback` 时执行：`vercel promote` 指定历史部署回到生产，见 [`runbook-rollback.md`](runbook-rollback.md)）→ `release`（`refs/tags/v*` 或 main 分支触发，抽 CHANGELOG 发行说明，附 `data/*.json`）。
 - **发版（v1.16.18 起自动，规范：所有工作流全绿后自动发布 Releases）**：bump `package.json` version → 更新 `CHANGELOG.md` → push main；`validate`/`build`/`e2e`/`deploy` 全部通过后，`release` job 幂等检查 `v{version}` Release——不存在则经 GitHub API 自动创建注解 tag（基于本次 HEAD，与部署同一提交）并发布；已存在则跳过（版本未 bump 的普通 push 不重复发版）。手动补发路径：`npm run tag` + 推送 `v*` tag。
 
 ---
