@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.35] - 2027-01-01
+
+### ci: 每日健康检查工作流（7 项探测 + 失败告警）
+
+- 新增 `.github/workflows/healthcheck.yml`：每日 01:00 UTC（北京 09:00）`schedule` 触发，也可 `workflow_dispatch` 指定 `target`；目标取仓库变量 `PRODUCTION_URL`，未配置则跳过
+- 复用部署后同口径 7 项检查（首页 / `llms.txt` / `data/skills-data.json` GET 200；`/api/votes`、`/api/favorites` OPTIONS 204 与 GET 200），每项 3 次重试，结果写 Step Summary
+- 失败时推送 `ALERT_WEBHOOK_URL`（Slack / 飞书 / 企业微信 / 通用 JSON）并判 job 失败；未配置该 secret 则只留 Summary
+- 文档：`docs/spec.md` §4 增「每日健康检查」、`docs/production-readiness.md` §5.3 同步、`docs/tasks.md` #2 增 `PRODUCTION_URL` 变量项
+
 ## [1.21.34] - 2027-01-01
 
 ### feat: 结构化日志落盘与聚合门禁（错误率 / p95）

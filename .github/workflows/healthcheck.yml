@@ -1,0 +1,112 @@
+name: 每日健康检查
+
+# production-readiness §5.3：每日复核生产可达性，失败即推送外部告警（v1.21.35）。
+# 依据：§4.4 可用性目标（静态站点 99.9%）与 §6.2 部署后检查同口径。
+on:
+  schedule:
+    # 每天 01:00 UTC（北京时间 09:00）
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 待检查的站点根地址（留空则取 vars.PRODUCTION_URL）
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: healthcheck
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: 生产可达性（首页 + 数据资产 + /api/*）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 解析目标地址
+        id: target
+        env:
+          INPUT_TARGET: ${{ github.event.inputs.target }}
+          VAR_TARGET: ${{ vars.PRODUCTION_URL }}
+        run: |
+          target="${INPUT_TARGET:-${VAR_TARGET:-}}"
+          if [ -z "$target" ]; then
+            echo "::notice::未配置 vars.PRODUCTION_URL，且未手动指定 target，跳过本次检查"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "base=${target%/}" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: 探测关键路径
+        id: probe
+        if: steps.target.outputs.skip != 'true'
+        env:
+          BASE: ${{ steps.target.outputs.base }}
+        run: |
+          set -uo pipefail
+          failed=""
+          echo "| 路径 | 方法 | 期望 | 实际 | 结论 |" > probe.md
+          echo "|---|---|---|---|---|" >> probe.md
+          check() { # $1=路径 $2=方法 $3=期望
+            code=""
+            for attempt in 1 2 3; do
+              code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X "$2" "$BASE$1" || true)
+              [ "$code" = "$3" ] && break
+              sleep 5
+            done
+            if [ "$code" = "$3" ]; then
+              echo "| \`$1\` | $2 | $3 | $code | ✅ |" >> probe.md
+            else
+              echo "| \`$1\` | $2 | $3 | ${code:-无响应} | ❌ |" >> probe.md
+              failed="$failed $2 $1(期望$3)"
+            fi
+          }
+          check / GET 200
+          check /llms.txt GET 200
+          check /data/skills-data.json GET 200
+          check /api/votes OPTIONS 204
+          check /api/favorites OPTIONS 204
+          check /api/votes GET 200
+          check /api/favorites GET 200
+          {
+            echo "### 每日健康检查（$BASE）"
+            echo ""
+            cat probe.md
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$failed" ]; then
+            echo "failed=$failed" >> "$GITHUB_OUTPUT"
+            echo "::error::健康检查失败：$failed"
+            exit 1
+          fi
+          echo "✓ 7 项检查全部通过"
+
+      - name: 失败时推送外部告警
+        if: failure() && steps.target.outputs.skip != 'true'
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          BASE: ${{ steps.target.outputs.base }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          if [ -z "${ALERT_WEBHOOK_URL:-}" ]; then
+            echo "未配置 ALERT_WEBHOOK_URL，仅保留 Step Summary 与失败状态"
+            exit 0
+          fi
+          text="🚨 每日健康检查失败｜${BASE}｜${RUN_URL}"
+          payload=$(TEXT="$text" RUN_URL="$RUN_URL" URL="$ALERT_WEBHOOK_URL" node -e '
+            const { TEXT: text, RUN_URL: runUrl, URL: url } = process.env;
+            let body;
+            if (url.includes("hooks.slack.com")) body = { text };
+            else if (url.includes("open.feishu.cn")) body = { msg_type: "text", content: { text } };
+            else if (url.includes("qyapi.weixin.qq.com")) body = { msgtype: "text", text: { content: text } };
+            else body = { text, run_url: runUrl };
+            process.stdout.write(JSON.stringify(body));
+          ')
+          code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" "$ALERT_WEBHOOK_URL" || true)
+          echo "外部告警推送 HTTP ${code:-无响应}"

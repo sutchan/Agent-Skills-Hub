@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.34
+> 路径：`docs/production-readiness.md` · 版本：1.21.35
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -115,7 +115,7 @@
 |---|---|---|---|
 | 5.1 | 统一结构化日志（单行 JSON：time/level/event/requestId/duration），禁止记录 token、Cookie、用户 PII | P1 | ✅ 已落地（v1.21.21：`server/log.js` 统一出口，`requestLogger()` 注入 `requestId`/`X-Request-Id` 且仅记 `/api` 与 ≥400 响应；敏感键写 `[redacted]`、值截断 300 字符；`api/*.js`、`server/fs-util.js`、`server/ratelimit.js`、`server.js` 已全部接入，`tools/lib/log.test.mjs` 覆盖脱敏/截断/单行契约） |
 | 5.2 | 生产错误上报与聚合（如 Sentry 或平台日志服务），保留至少 30 天；API 错误须带可关联 requestId | P1 | ⚠️ 部分落地（v1.21.34：**聚合侧已落地**——`LOG_FILE` 可把结构化日志落成 NDJSON，`npm run report:logs -- <文件>` 输出 5xx 比率/429 次数/p50/p95/热门事件与路径/失败采样 requestId，`report:logs:gate` 以错误率 <1%、p95 ≤300ms 判定；**30 天保留与集中存储**仍依赖平台日志服务/Sentry，属外部条件） |
-| 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写 Step Summary + PR/Commit 留言；**v1.21.33：外部告警通道**——`notify` job 增 webhook 步骤，配置 `ALERT_WEBHOOK_URL` secret 即向 Slack / 飞书 / 企业微信 / 通用 JSON 机器人推送版本、分支、构建号与运行链接，未配置则跳过；运行时 5xx/429/Blob 写入的**阈值检测**需生产侧日志接入，见 §5.2） |
+| 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写 Step Summary + PR/Commit 留言；**v1.21.33：外部告警通道**——`notify` job 增 webhook 步骤，配置 `ALERT_WEBHOOK_URL` secret 即向 Slack / 飞书 / 企业微信 / 通用 JSON 机器人推送版本、分支、构建号与运行链接，未配置则跳过；**v1.21.35：每日健康检查**——`.github/workflows/healthcheck.yml` 每天 09:00（UTC+8）按 `vars.PRODUCTION_URL` 探测 7 个关键路径，失败即推送同一 webhook 并留 Step Summary，未配置变量则跳过；运行时 5xx/429/Blob 写入的**阈值检测**需生产侧日志接入，见 §5.2） |
 | 5.4 | CI 增加失败通知 job（`if: failure()`），并在 summary 输出部署 URL/版本/构建号 | P1 | ✅ 已落地（v1.21.4：新增 `notify` job 并在 Step Summary 输出事件/分支/运行链接 + PR/Commit 留言，fork PR 自动跳过；v1.21.22：`deploy` 与 `notify` 的 Step Summary 补版本号与 7 位构建号，部署 URL 由 `deploy` 输出与表格承载） |
 
 ---

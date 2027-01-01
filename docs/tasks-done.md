@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.34
+> 路径：`docs/tasks-done.md` · 版本：1.21.35
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.34，迭代一至五十九）。
+> 归档时间：2027-01-01（截至 v1.21.35，迭代一至六十）。
 
 ---
 
@@ -1083,3 +1083,19 @@
 | 5 | 文档 | P2 | ✅ 已完成 | spec §4 日志段、production-readiness §5.2 ⚠️（聚合侧落地）、README 工具索引、AGENTS 门禁清单、CHANGELOG 1.21.34 |
 
 > **剩余未完成项**：30 天集中存储与生产 5xx/429 阈值告警仍需平台日志服务接入；仓库 Settings（1.3、3.2、6.4）、生产部署（tasks #2）、技能素材（tasks #1）属外部条件。
+
+---
+
+## 迭代六十：每日健康检查工作流（v1.21.35，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续」——收尾 production-readiness §5.3 中「每日健康检查失败 → 告警」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 定时探测 | P0 | ✅ 已完成 | 新增 `.github/workflows/healthcheck.yml`：每日 01:00 UTC（北京 09:00）跑 7 项同口径检查，每项 3 次重试 |
+| 2 | 目标与降级 | P0 | ✅ 已完成 | 目标取仓库变量 `PRODUCTION_URL`，支持 `workflow_dispatch` 指定 `target`；两者皆空则跳过并输出 notice |
+| 3 | 失败告警 | P0 | ✅ 已完成 | 失败推 `ALERT_WEBHOOK_URL`（Slack / 飞书 / 企业微信 / 通用 JSON），未配置则只留 Step Summary |
+| 4 | 文档 | P2 | ✅ 已完成 | spec §4 增「每日健康检查」、production-readiness §5.3 同步、tasks #2 增 `PRODUCTION_URL`；CHANGELOG 1.21.35 |
+| 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/lint/单测 72 项/build/budget/两个 workflow YAML 解析全绿 |
+
+> **剩余未完成项**：均需外部条件——仓库 Settings（1.3、3.2、6.4）、`PRODUCTION_URL`/`ALERT_WEBHOOK_URL` 与 Vercel 密钥（tasks #2）、技能素材（tasks #1）、30 天日志集中存储（§5.2）。
