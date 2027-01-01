@@ -1,6 +1,6 @@
 # 生产回滚 Runbook（Rollback Runbook）
 
-> 路径：`docs/runbook-rollback.md` · 版本：1.21.30
+> 路径：`docs/runbook-rollback.md` · 版本：1.21.31
 > 适用平台：**Vercel 唯一生产平台**（v1.21.19 起；EdgeOne 配置仅作回退，不参与 CI）。能力契约以 [`docs/spec.md`](spec.md) §4 为准，治理目标见 [`docs/production-readiness.md`](production-readiness.md) §6.3 / §6.4。
 
 ---
@@ -23,6 +23,15 @@
 3. **配置回滚**：Vercel 项目环境变量（`GA_MEASUREMENT_ID`、`BLOB_READ_WRITE_TOKEN`）改回旧值后 **Redeploy**；此类改动不会自动触发重新部署。
 
 数据侧损伤（Blob 对象被覆盖/损坏）不能用 promote 修复，须按 §5 处理。
+
+## 2.1 自动回滚（v1.21.31 起，先于人工介入）
+`deploy` job 在部署前用 Vercel REST 记录「当前线上」部署为解决基线（`baseline` 步，输出 `previous`）。若本次部署后的 7 项健康检查失败，会自动执行：
+
+1. `vercel promote https://<previous>` 把上一个 READY 的生产部署提回线上；
+2. 对旧版本做 5 项轻量复检（`/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites` 均须 200）；
+3. 结果写 Step Summary（触发原因、回滚目标、promote 与复检是否通过）。
+
+自动回滚后 job 仍判为**失败**（`deployed` 不置 true），`release` 与 `notify` 行为不变，因此**不会发版**。出现以下情况时自动回滚不生效，须转入 §3 人工调度：首个生产部署（无基线）、`promote` 调用报错、复检仍不合格、故障成因为数据/配置侧（见 §5）。
 
 ## 3. 执行部署回滚（GitHub Actions 手动调度）
 

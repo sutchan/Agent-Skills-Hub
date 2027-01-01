@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.31] - 2027-01-01
+
+### ci: 健康检查失败自动回滚（promote 上一个生产部署）
+
+- `deploy` job 新增 `baseline` 步：部署前用 Vercel REST（`/v6/deployments?target=production&state=READY&limit=1`）记录当前线上部署，输出 `previous`
+- 新增 `autoback` 步：7 项健康检查失败且基线存在时自动 `vercel promote` 回旧版本，随后做 5 项轻量复检（首页 / `llms.txt` / 数据资产 / 两个读接口 200），结果写 Step Summary；回滚后 job 仍判失败，`deployed` 不置 true，因此不发版
+- `deploy.outputs` 增加 `previous`；`docs/runbook-rollback.md` 新增 §2.1 自动回滚（生效边界与何时转人工），`docs/spec.md` §4 CI/CD 链路、`docs/production-readiness.md` §6.2 与 §9 汇总同步为 ✅
+
 ## [1.21.30] - 2027-01-01
 
 ### fix: 429 限流响应三端统一，存储侧限流改判 503

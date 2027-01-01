@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.30
+> 路径：`docs/tasks-done.md` · 版本：1.21.31
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.30，迭代一至五十五）。
+> 归档时间：2027-01-01（截至 v1.21.31，迭代一至五十六）。
 
 ---
 
@@ -1021,3 +1021,18 @@
 | 5 | 文档 | P2 | ✅ 已完成 | `docs/spec.md` §4、`docs/production-readiness.md` §3.4 现状标 ✅；CHANGELOG 1.21.30 |
 
 > **剩余未完成项**：均为外部条件阻塞——仓库 Settings（1.3、3.2、6.4）、生产侧采集与告警（4.1、4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。
+
+---
+
+## 迭代五十六：健康检查失败自动回滚（v1.21.31，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——收尾 production-readiness §6.2 中「自动回滚仍待落地」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 回滚基线 | P0 | ✅ 已完成 | `deploy` job 增 `baseline` 步：部署前用 Vercel REST 取当前 READY 生产部署，输出 `previous` |
+| 2 | 自动回滚 | P0 | ✅ 已完成 | 新增 `autoback` 步：健康检查失败即 `vercel promote` 回旧版本 + 5 项轻量复检 + Step Summary；job 仍判失败故不发版 |
+| 3 | 文档 | P1 | ✅ 已完成 | runbook §2.1 自动回滚（生效边界/何时转人工）、spec §4 CI 链路、production-readiness §6.2 与 §9 ✅；CHANGELOG 1.21.31 |
+| 4 | 门禁 | P1 | ✅ 已完成 | `check:version`、`check:numbers`、`check:docs`、`check:style`、`lint`、YAML 解析、`test` 66 项、`build`、`check:budget` 全绿 |
+
+> **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、生产侧采集与告警（4.1、4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。

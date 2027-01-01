@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.30
+> 路径：`docs/production-readiness.md` · 版本：1.21.31
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -126,14 +126,14 @@
 
 - ✅ CI 串行流水线（校验→构建→E2E→部署→发布）、构建一次多处复用、Bun frozen lockfile、CLI 版本固定、Release 幂等。
 - ✅ 部署平台已收敛为 Vercel（v1.21.19）：CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署静态站点 + `api/*` 函数；EdgeOne 配置（`edge-worker.js` / `edgeone.config.json` / `edgeone.json`）明确降级为回退方案，不再参与 CI。
-- ❌ 无自动回滚（改为人工触发的 runbook 流程）；无环境审批配置；生产 token 缺失时 deploy 已硬失败。
+- ✅ 自动回滚（v1.21.31）：健康检查失败即 `vercel promote` 上一个生产部署并复检；人工 `workflow_dispatch` 回滚入口与 runbook 仍保留。⚠️ 无环境审批配置；生产 token 缺失时 deploy 已硬失败。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 6.1 | 生产 token 缺失或部署失败时流水线硬失败；release 依赖部署成功的显式输出，杜绝「未部署却发版」 | P0 | ✅ 已落地（v1.21.4：deploy job 输出 `deployed`，缺密钥时 push/tag 硬失败、PR 预览降级告警；release 闸门附带 `needs.deploy.outputs.deployed == 'true'`） |
-| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ⚠️ 部分落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；v1.21.21：人工回滚入口已具备（`workflow_dispatch` → `action=rollback`），**自动回滚（检查失败即调 `vercel promote`）仍待落地**） |
+| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ✅ 已落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；v1.21.21：人工回滚入口（`workflow_dispatch` → `action=rollback`）；**v1.21.31：自动回滚**——`deploy` job 部署前用 REST 记录「当前线上」部署为基线（`baseline` 步），健康检查失败且基线存在时自动 `vercel promote` 回旧版本，再做 5 项轻量复检并写入 Step Summary，失败仍判 job 失败、不发版，需按 runbook 手动兜底） |
 | 6.3 | 定义回滚 runbook：保留最近 N 次成功 `out/` 制品 ≥7 天，平台侧用别名/快照切换；`workflow_dispatch` 提供 `rollback` 入口 | P1 | ✅ 已落地（v1.21.21：新增 [`docs/runbook-rollback.md`](runbook-rollback.md)；`workflow_dispatch` 增 `action=rollback` + `rollback_target`，新增 `rollback` job 执行 `vercel promote` 并跑同口径 7 项健康检查；`out/` 制品保留 7 天、Release 附件永久留存） |
 | 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | ⚠️ 部分落地（v1.21.21：`deploy` job 绑定 `environment`（PR/dispatch preview → `preview`，其余 → `production`），`rollback` job 固定 `production`；**审批人、等待窗口、部署分支限制属仓库 Settings 平台配置**，需人工开启，未配置时行为与之前一致） |
 | 6.5 | 统一生产平台（Vercel 或 EdgeOne），另一平台仅作预览/回退并文档化数据边界 | P0 | ✅ 已落地（v1.21.19：Vercel 为唯一生产平台，CI 切换为 Vercel 部署；EdgeOne 三份配置降级为回退并在 spec/project/README/CONTRIBUTING 标注数据边界） |
@@ -186,7 +186,7 @@
 | 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
 | 性能与可用性 | 有资源预算门禁与本地性能/API 基线；无生产侧持续采集 | P1/P2 | 4.1–4.4：CWV（⚠️）、资源预算（✅）、API p95（⚠️）、可用性目标（⚠️） |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
-| 部署与回滚 | 部署健康检查与回滚 runbook 已具备；无自动回滚、环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook（✅）、环境审批、统一平台 |
+| 部署与回滚 | 部署健康检查、自动回滚与回滚 runbook 均已具备；环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验与自动回滚（✅）、回滚 runbook（✅）、环境审批、统一平台 |
 | 版本与变更 | 版本纪律、类型标注、hotfix 与回退规则齐备 | P2 | 7.1–7.4：变更类型（✅）、hotfix（✅）、回退版本规则（✅）、版本头校验（✅） |
 | 文档完整性 | 有变更触发矩阵与数字实算门禁；季度复审缺记录载体 | P1/P2 | 8.1–8.4：触发矩阵（✅）、数字实算（✅）、季度复审、状态可信 |
 
@@ -198,7 +198,7 @@
 | 5.4 失败通知 | ⚠️ 部分落地 | `notify` job：Step Summary + PR/Commit 留言；fork PR 因只读 token 自动跳过；部署 URL/版本/构建号直接输出待补 |
 | 6.1 部署硬失败与发版闸门 | ✅ 已落地 | `deploy` 输出 `deployed`；缺密钥时 push/tag 硬失败；`release` 附带 `deployed == 'true'` 条件 |
 | 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；运行时 5xx/429 与外部告警通道待落地 |
-| 6.2 部署后健康检查 | ⚠️ 部分落地 | 首页 + `/llms.txt` + `/data/skills-data.json` 各 10 次重试；`/api/*` OPTIONS 与自动回滚待落地 |
+| 6.2 部署后健康检查 | ✅ 已落地 | 7 项检查各 10 次重试；失败即阻断发版并自动 promote 回上一个生产部署（5 项复检写 Summary），人工回滚入口保留 |
 | 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
 
 ### P1 落地记录（v1.21.21，2027-01-01）

@@ -247,6 +247,7 @@ jobs:
     outputs:
       deployed: ${{ steps.health.outputs.deployed || 'false' }}
       url: ${{ steps.deploy.outputs.url }}
+      previous: ${{ steps.baseline.outputs.previous }}
     permissions:
       contents: read
       pull-requests: write
@@ -279,6 +280,21 @@ jobs:
           else
             echo "env=production" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: 记录当前生产部署（自动回滚基线）
+        id: baseline
+        if: env.HAS_TOKEN == 'true' && steps.target.outputs.env == 'production'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -uo pipefail
+          # 通过 REST 读取「当前线上」部署（最新一个 READY 的 production），作为健康检查失败时的回滚目标。
+          resp=$(curl -sS -m 20 -H "Authorization: Bearer $VERCEL_TOKEN" \
+            "https://api.vercel.com/v6/deployments?projectId=${VERCEL_PROJECT_ID}&target=production&state=READY&limit=1") || resp=""
+          prev=$(printf '%s' "$resp" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s||"{}");const d=(j.deployments||[])[0];process.stdout.write(d?(d.url||""):"");}catch{process.stdout.write("");}})')
+          echo "previous=${prev}" >> "$GITHUB_OUTPUT"
+          echo "自动回滚基线：${prev:-（无历史生产部署）}"
 
       - name: 部署到 Vercel（pull 项目配置 → 生产构建 → 预构建产物发布）
         id: deploy
@@ -357,6 +373,61 @@ jobs:
           assert_code /api/votes GET 200
           assert_code /api/favorites GET 200
           echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+      - name: 健康检查失败时自动回滚（promote 上一个生产部署）
+        id: autoback
+        if: |
+          failure() &&
+          env.HAS_TOKEN == 'true' &&
+          steps.target.outputs.env == 'production' &&
+          steps.baseline.outputs.previous != '' &&
+          steps.baseline.outputs.previous != steps.deploy.outputs.url
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          PREVIOUS: ${{ steps.baseline.outputs.previous }}
+          NEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -uo pipefail
+          # 自动回滚：把上一个 READY 的生产部署重新 promote 为线上，尽量缩短不可用窗口。
+          # 回滚成功后本 job 仍判为失败（deployed 未置 true），release 不会发版。
+          echo "健康检查失败，开始自动回滚到 ${PREVIOUS}"
+          promoted=false
+          if npx --yes vercel@69.12.0 promote "https://${PREVIOUS}" --yes --token="$VERCEL_TOKEN"; then
+            promoted=true
+            echo "promote 已提交：https://${PREVIOUS}"
+          else
+            echo "::error::自动回滚的 promote 调用失败，请按 docs/runbook-rollback.md 第 3 节手动执行"
+          fi
+          # 回滚后再做一次轻量健康检查（首页 + 数据资产 + 读接口），确认线上已恢复
+          base="https://${PREVIOUS}"
+          ok=true
+          for path in / /llms.txt /data/skills-data.json /api/votes /api/favorites; do
+            code=""
+            for attempt in 1 2 3 4 5 6; do
+              code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "$base$path" || true)
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+            if [ "$code" = "200" ]; then
+              echo "✓ 回滚后 $path -> 200"
+            else
+              echo "::error::回滚后 $path 仍不可用（实际 ${code:-无响应}）"
+              ok=false
+            fi
+          done
+          {
+            echo "### 自动回滚"
+            echo ""
+            echo "- 触发：部署后健康检查失败（${NEW_URL:-无新 URL}）"
+            echo "- 回滚目标：https://${PREVIOUS}"
+            echo "- promote：$([ "$promoted" = true ] && echo 成功 || echo 失败)　回滚后健康检查：$([ "$ok" = true ] && echo 通过 || echo 未通过)"
+            echo "- 未发版：本次不生成 Release；修复须 bump 新补丁版本"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$promoted" != true ] || [ "$ok" != true ]; then
+            exit 1
+          fi
 
       - name: 生产环境缺少部署密钥则硬失败
         if: env.HAS_TOKEN != 'true'
