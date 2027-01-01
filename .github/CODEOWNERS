@@ -1,0 +1,22 @@
+# CODEOWNERS — 指定审查人（production-readiness §1.3）
+# 说明：本文件只声明「谁应审查」，强制生效还需在仓库 Settings → Branches 为 main 开启
+#      「Require a pull request before merging」+「Require review from Code Owners」。
+# 规则按路径从下往上覆盖，越靠后的规则优先。
+
+* @sutchan
+
+# 生产配置、运行时接口与存储
+/api/ @sutchan
+/server/ @sutchan
+/edge-worker.js @sutchan
+/vercel.json @sutchan
+
+# 数据管线与发布数据
+/data/ @sutchan
+/scripts/ @sutchan
+
+# CI/CD、治理与安全
+/.github/ @sutchan
+
+# 上游技能内容（收录与许可证标注需审查）
+/skills/ @sutchan

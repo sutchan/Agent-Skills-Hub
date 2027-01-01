@@ -2,6 +2,26 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.26] - 2027-01-01
+
+### ci: tsc strict 与风格门禁，CODEOWNERS、PR 审查清单与测试分层成文
+
+- **类型检查真正生效（§1.2）**：`tsconfig.json` 由 `strict: false` 改为 `strict: true`，`include` 补入 `e2e/**/*.ts` 与 `playwright.config.ts`——此前仅含 `src/**/*.ts` 而仓库无 TS 源文件，`tsc --noEmit` 近乎空跑；现覆盖 E2E 与配置，零错误
+- **风格门禁（§1.1 / §1.4）**：新增 `tools/check-style.mjs`（`npm run check:style`，零依赖）机器判定自有源码单文件 ≤200 行、无 `debugger`、`server/`+`api/`+`edge-worker.js` 禁止 `console.log`（仅 `server/log.js` 出口豁免）、LF 换行；CI `validate` 增步骤。明确取舍：**不引入 ESLint/Prettier**（自有源码约 30 文件、构建链刻意零运行时依赖），理由写入本文件
+- **审查机制（§1.3）**：新增 `.github/CODEOWNERS`（全仓 `@sutchan`，并按 `/api/`、`/server/`、`/edge-worker.js`、`/vercel.json`、`/data/`、`/scripts/`、`/.github/`、`/skills/` 分路径）；PR 模板重写为「门禁全跑 / 构建与体积 / 数据与派生 / 版本与展示位 / 前端与 a11y / 风格 / 文档同步 / 审查与合并」清单，逐项对应可执行命令
+- **测试分层（§2.1）**：`docs/project.md` §3.3 新增分层表（单元 / 集成 / 端到端 / 门禁类 / 性能：测什么、在哪、何时补），并写明覆盖率「测试加载视图」口径
+- 规范：`docs/spec.md` §7 红线 10 补 `edge-worker.js` 单文件豁免（边缘函数无法 import）；`docs/README.md` 索引补 `check-style`、`check-budget`、`perf-baseline`、`CODEOWNERS`
+- 版本展示位统一至 v1.21.26
+
+## [1.21.25] - 2027-01-01
+
+### perf: 资源预算门禁与性能基线采集（CWV / API p95）
+
+- **资源预算门禁（production-readiness §4.2）**：新增 `tools/check-budget.mjs`（`npm run check:budget`），CI `build` job 校验 `out/index.html` gzip ≤200KB、外链脚本必须 `async`/`defer`、无外链阻塞样式；结果写 `GITHUB_STEP_SUMMARY`。当前实测首页 gzip **87.4KB**、外链脚本仅 GA（async）
+- **性能基线（§4.1 / §4.3）**：新增 `tools/perf-baseline.mjs`（`npm run perf:baseline`）——本地起服务、Chromium 390×844 移动视口 + 4G 近似（1.6Mbps / RTT 150ms），采 FCP/LCP/CLS 三次中位数，并串行 20 次请求得 `/api/votes` p50/p95/max。实测 **FCP 0.76s / LCP 0.98s / CLS 0.007**、**p50 16ms / p95 20ms**，均优于 §4 建议阈值（本地基线，非生产值）
+- 文档：`docs/production-readiness.md` §4 现状与 4.1–4.4 状态更新（4.2 ✅、4.1/4.3/4.4 ⚠️ 并写明剩余项）、§9 汇总同步；`docs/project.md` §3.1 变更触发矩阵增「首屏体积 / 外部资源」行；`docs/README.md` 权威层索引补两个工具
+- 版本展示位统一至 v1.21.25
+
 ## [1.21.24] - 2027-01-01
 
 ### test: E2E 覆盖语言切换/投票/收藏，修复点收藏误开详情弹窗

@@ -109,8 +109,11 @@ jobs:
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm audit --audit-level=high
 
-      - name: 类型检查
+      - name: 类型检查（strict，含 e2e 与 playwright 配置）
         run: bun run lint
+
+      - name: 风格门禁（≤200 行 / 无 debugger / 服务端无 console.log / LF）
+        run: bun run check:style
 
       - name: 单元测试 + 集成测试
         run: bun run test
@@ -169,6 +172,9 @@ jobs:
           test -f out/index.html
           test -f out/data/skills-data.json
           node -e "const fs=require('fs');const h=fs.readFileSync('out/index.html','utf8');const v=require('./package.json').version;if(!h.includes('content=\"'+v+'\"')){console.error('产物缺少版本号 '+v);process.exit(1);}if(/__APP_VERSION__|__BUILD_ID__|__GA_MEASUREMENT_ID__/.test(h)){console.error('产物残留占位符');process.exit(1);}console.log('✓ 构建产物校验通过：'+v);"
+
+      - name: 资源预算门禁（首页 gzip ≤200KB、外链脚本须 async/defer、无外链阻塞样式）
+        run: bun run check:budget
 
       - name: 留存构建构件（out/，供排查与回滚取证；部署在 Vercel 侧按项目设置重构建）
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.24
+> 路径：`docs/README.md` · 版本：1.21.26
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -17,6 +17,9 @@
 | [`tools/check-version.mjs`](../tools/check-version.mjs) | [`package.json`](../package.json) | CI `validate` job（`npm run check:docs`） | `npm run check:docs` |
 | [`tools/check-doc-links.mjs`](../tools/check-doc-links.mjs) | 仓库内相对链接 | CI `validate` job（`npm run check:docs`）、提交前检查 | `npm run check:docs` |
 | [`tools/check-coverage.mjs`](../tools/check-coverage.mjs) | `node --test` 覆盖率输出（`--experimental-test-coverage`） | CI `validate` job（`npm run test:coverage`） | `npm run test:coverage` |
+| [`tools/check-budget.mjs`](../tools/check-budget.mjs) | `out/index.html` 构建产物 | CI `build` job（`npm run check:budget`） | `npm run check:budget` |
+| [`tools/perf-baseline.mjs`](../tools/perf-baseline.mjs) | 本地服务 + Chromium | 性能基线采集（人工，§4.1 / §4.3） | `npm run perf:baseline` |
+| [`tools/check-style.mjs`](../tools/check-style.mjs) | [`docs/spec.md`](spec.md) §7 红线 10、[`docs/project.md`](project.md) §3.1 | CI `validate` job（`npm run check:style`）、PR 审查 | `npm run check:style` |
 
 ## 2. 约定与操作层（引用权威层，不重复定义）
 
@@ -36,6 +39,7 @@
 | [`.github/SUPPORT.md`](../.github/SUPPORT.md) | [`README.md`](../README.md)、[`.github/CONTRIBUTING.md`](../.github/CONTRIBUTING.md) | 使用者 | `node tools/check-version.mjs` |
 | [`.github/CODE_OF_CONDUCT.md`](../.github/CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 | 社区成员 | `node tools/check-version.mjs` |
 | [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md) | [`docs/spec.md`](spec.md) §7、[`.github/CONTRIBUTING.md`](../.github/CONTRIBUTING.md) | PR 作者与评审者 | `node tools/check-version.mjs` |
+| [`.github/CODEOWNERS`](../.github/CODEOWNERS) | 仓库维护者分工 | 指定审查人（强制生效需仓库 Settings 开启分支保护） | 平台侧（Settings → Branches） |
 | [`.github/ISSUE_TEMPLATE/bug_report.yml`](../.github/ISSUE_TEMPLATE/bug_report.yml) | [`package.json`](../package.json)、`src/index.html` | Bug 报告者 | `node tools/check-doc-links.mjs` |
 | [`.github/ISSUE_TEMPLATE/feature_request.yml`](../.github/ISSUE_TEMPLATE/feature_request.yml) | [`docs/tasks.md`](tasks.md) | 功能建议者 | `node tools/check-doc-links.mjs` |
 | [`.github/ISSUE_TEMPLATE/config.yml`](../.github/ISSUE_TEMPLATE/config.yml) | 社区支持渠道 | GitHub Issue 入口 | `node tools/check-doc-links.mjs` |

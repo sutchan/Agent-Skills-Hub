@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.24
+> 路径：`docs/production-readiness.md` · 版本：1.21.26
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -23,17 +23,19 @@
 
 - ✅ 自有源码单文件 ≤200 行；`src/index.html` 作为自包含单页应用豁免（spec §7 红线 10）；`skills/` 为上游内容不纳入拆分。
 - ✅ 语义化 DOM id（kebab-case）、LF 换行、kebab-case 目录名、`tsc --noEmit` 类型检查、提交前门禁清单（AGENTS「质量门禁」）。
-- ⚠️ `tsconfig.json` 为 `strict: false`；仓库无 ESLint/Prettier 规则配置，格式与风格依赖人工约定；PR 模板有检查清单但无强制审批人数与 CODEOWNERS。
-- ❌ 无成文的代码审查清单（安全/数据一致性/三语同步/可访问性逐项签字），无「谁可批准生产变更」的明确规则。
+- ✅ `tsconfig.json` 自 v1.21.26 起 `strict: true`，`include` 覆盖 `src/**/*.ts`、`e2e/**/*.ts` 与 `playwright.config.ts`（此前仅含 `src/**/*.ts`，仓库无 TS 源文件，`tsc --noEmit` 实际近乎空跑）。
+- ✅ 风格门禁（v1.21.26）：`tools/check-style.mjs`（`npm run check:style`）机器判定「自有源码 ≤200 行、无 `debugger`、`server/`+`api/`+`edge-worker.js` 禁止 `console.log`、LF 换行」；不引入 ESLint/Prettier 的取舍与理由见 §1.1。
+- ✅ `.github/CODEOWNERS` 声明审查人（全仓 + 生产配置/接口/数据/CI 分路径），PR 模板固化了完整审查清单（§1.3 / §1.4）。
+- ❌ 强制审批人数、分支保护与生产变更批准规则仍属仓库 Settings 平台配置；`checkJs`（JS 侧类型检查）未启用。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 1.1 | 制定并启用统一 lint/format 规则（ESLint + Prettier 或明确声明「仅 tsc + 人工审查」并给出理由），规则变更需版本 bump | P1 | 待落地 |
-| 1.2 | 分阶段推进 `strict: true`：先 `noImplicitAny` / `strictNullChecks`，遗留豁免逐文件登记，禁止新增 any | P2 | 待落地 |
-| 1.3 | PR 至少 1 名非作者审查通过；生产配置、数据管线、依赖变更需 CODEOWNERS 指定审查人 | P1 | 待落地 |
-| 1.4 | 在 PR 模板固化审查清单：数据型数字实算、三语键位、DOM id 语义化、≤200 行、无 `console.log`/`debugger`、版本号与 CHANGELOG 同步 | P1 | 部分落地 |
+| 1.1 | 制定并启用统一 lint/format 规则（ESLint + Prettier 或明确声明「仅 tsc + 人工审查」并给出理由），规则变更需版本 bump | P1 | ✅ 已落地（v1.21.26：取舍为**不引入 ESLint/Prettier**——自有源码仅约 30 个文件、构建链刻意零运行时依赖，引入两套工具链与其配置漂移的成本高于收益；改为 `npm run lint`（tsc strict）+ `npm run check:style`（无依赖机器规则）双门禁，其余风格由 PR 清单人工把关。规则变更需 bump 版本并同步本文件） |
+| 1.2 | 分阶段推进 `strict: true`：先 `noImplicitAny` / `strictNullChecks`，遗留豁免逐文件登记，禁止新增 any | P2 | ✅ 已落地（v1.21.26：`strict: true` 一次到位并覆盖 `e2e/**/*.ts` 与 `playwright.config.ts`，`tsc --noEmit` 零错误；`allowJs` 下未启用 `checkJs`，JS 侧仍靠单测与人工审查） |
+| 1.3 | PR 至少 1 名非作者审查通过；生产配置、数据管线、依赖变更需 CODEOWNERS 指定审查人 | P1 | ⚠️ 部分落地（v1.21.26：新增 `.github/CODEOWNERS`（`/api/`、`/server/`、`/data/`、`/scripts/`、`/.github/`、`/skills/` 分路径指定）；**强制生效需在仓库 Settings → Branches 开启分支保护与 Code Owners 审查**） |
+| 1.4 | 在 PR 模板固化审查清单：数据型数字实算、三语键位、DOM id 语义化、≤200 行、无 `console.log`/`debugger`、版本号与 CHANGELOG 同步 | P1 | ✅ 已落地（v1.21.26：PR 模板重写为「门禁全跑 / 构建与体积 / 数据与派生 / 版本与展示位 / 前端与 a11y / 风格 / 文档同步 / 审查与合并」四段清单，逐项对应可执行命令） |
 
 ---
 
@@ -52,7 +54,7 @@
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 2.1 | 定义测试金字塔：单元测纯函数与数据契约；集成测 API + 存储（本地文件与 Blob 双后端）；E2E 只测关键用户旅程 | P1 | ⚠️ 部分落地（v1.21.24：`docs/project.md` §3.1 变更触发矩阵按改动类型指定各层测试入口；E2E 由 `e2e/smoke.spec.ts` + `e2e/interactions.spec.ts` 承担关键旅程。分层职责的成文清单（谁维护、何时补）仍待补） |
+| 2.1 | 定义测试金字塔：单元测纯函数与数据契约；集成测 API + 存储（本地文件与 Blob 双后端）；E2E 只测关键用户旅程 | P1 | ✅ 已落地（v1.21.26：[`docs/project.md`](project.md) §3.3 给出分层表——单元 / 集成 / 端到端 / 门禁类 / 性能各测什么、在哪个文件、何时补，并写明覆盖率口径与豁免） |
 | 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | ⚠️ 部分落地（v1.21.23：新增 `tools/check-coverage.mjs`（`npm run test:coverage`）以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；当前基线 84.75% / 80.67% / 86.49%。**口径为「测试加载视图」**：未被单测 import 的 `scripts/` 与 `file-store.js` 等不计入分母，其行为由 `validate-skills`、`build`、E2E 覆盖；`scripts/` ≥60% 与 E2E 关键路径补全待续） |
 | 2.3 | CI 增加覆盖率门禁与趋势输出（写入 `GITHUB_STEP_SUMMARY`），低于门槛即失败 | P1 | ✅ 已落地（v1.21.23：`validate` job 新增「覆盖率门禁」步骤调用 `bun run test:coverage`，三项指标与最低覆盖文件写入 Step Summary，低于门槛即失败） |
 | 2.4 | 新增测试必须覆盖边界：空数据、隐藏技能、非法技能名、限流 429、Blob 不可用 503、token 缺失 | P2 | ⚠️ 部分落地（v1.21.24：新增 `e2e/interactions.spec.ts` 覆盖语言切换、投票累加/撤销、收藏切换；隐藏技能/非法名称/429/503/缺 token 已由 `tools/lib/*.test.mjs` 契约用例覆盖；E2E 侧边界仍待补） |
@@ -84,16 +86,18 @@
 
 ### 现状
 
-- ⚠️ 有分页（`PAGE_SIZE=36`）、图片/字体本地化、GA 异步加载等工程实践；**无任何量化性能或可用性指标**，无基线测量、无预算门禁。
+- ✅ 资源预算门禁（v1.21.25）：`npm run check:budget` 在 CI `build` job 校验 `out/index.html` gzip ≤200KB、外链脚本必须 `async`/`defer`、无外链阻塞样式；当前首页 gzip **87.4KB**，外链脚本仅 GA（`async`）。
+- ✅ 性能基线已实测（v1.21.25，`npm run perf:baseline`：本地 Chromium、390×844 移动视口、4G 近似 FCP/LCP/CLS + 串行 20 次 API）：**FCP 0.76s / LCP 0.98s / CLS 0.007**，`/api/votes` **p50 16ms / p95 20ms**（均为本地基线，非生产值）。
+- ⚠️ 生产环境指标仍空缺：无 Lighthouse CI 门禁、无生产 RUM/错误率采集，可用性目标未设季度复核责任人。
 
 ### 目标规范与改进建议（阈值为建议基线，须以首次实测校准）
 
 | # | 指标 / 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 4.1 | Core Web Vitals：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1（移动端 4G 模拟，Lighthouse CI 或 Playwright 采集） | P1 | 待落地 |
-| 4.2 | 资源预算：`src/index.html`（gzip）≤200KB、首屏 JS 解析 ≤300ms、无阻塞第三方脚本 | P2 | 待落地 |
-| 4.3 | API：健康请求 p95 ≤300ms、错误率 <1%、限流 429 为预期行为不计入错误率 | P1 | 待落地 |
-| 4.4 | 可用性目标：静态站点 99.9%；每季度人工复核生产首页与 `/api/*` 可达性 | P2 | 待落地 |
+| 4.1 | Core Web Vitals：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1（移动端 4G 模拟，Lighthouse CI 或 Playwright 采集） | P1 | ⚠️ 部分落地（v1.21.25：`tools/perf-baseline.mjs`（`npm run perf:baseline`）以 Playwright 采 FCP/LCP/CLS，实测 0.76s / 0.98s / 0.007 均优于阈值；**CI 门禁与生产侧采集仍待落地**） |
+| 4.2 | 资源预算：`src/index.html`（gzip）≤200KB、首屏 JS 解析 ≤300ms、无阻塞第三方脚本 | P2 | ✅ 已落地（v1.21.25：`tools/check-budget.mjs`（`npm run check:budget`）在 CI `build` job 校验 gzip ≤200KB、外链脚本须 async/defer、无外链阻塞样式） |
+| 4.3 | API：健康请求 p95 ≤300ms、错误率 <1%、限流 429 为预期行为不计入错误率 | P1 | ⚠️ 部分落地（v1.21.25：本地基线 `/api/votes` p95 20ms；结构化日志已能统计 5xx/429 比率（§5.1），**生产 p95 与错误率的持续采集仍待部署后接入**） |
+| 4.4 | 可用性目标：静态站点 99.9%；每季度人工复核生产首页与 `/api/*` 可达性 | P2 | ⚠️ 部分落地（v1.21.21：部署后 7 项健康检查与回滚 runbook 覆盖可用性事件；季度复核责任人与记录模板仍待补） |
 
 ---
 
@@ -176,10 +180,10 @@
 
 | 维度 | 现状不足 | 优先级 | 具体改进建议 |
 |---|---|---|---|
-| 代码质量与审查 | strict=false、无 lint/format 规则、无强制审批与审查清单 | P1 | 1.1–1.4：启用规则、分阶段 strict、CODEOWNERS、PR 清单 |
+| 代码质量与审查 | tsc strict + 风格门禁 + CODEOWNERS + PR 清单齐备；强制审批待平台开启 | P1 | 1.1–1.4：lint 取舍（✅）、strict（✅）、CODEOWNERS（⚠️）、PR 清单（✅） |
 | 测试与覆盖率 | 有覆盖率门禁与趋势输出；无分层定义，E2E 关键路径未补齐 | P1 | 2.1–2.4：金字塔、覆盖率门禁（✅）、关键路径补全 |
 | 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
-| 性能与可用性 | 无任何量化指标或预算 | P1/P2 | 4.1–4.4：CWV、资源预算、API p95、可用性目标 |
+| 性能与可用性 | 有资源预算门禁与本地性能/API 基线；无生产侧持续采集 | P1/P2 | 4.1–4.4：CWV（⚠️）、资源预算（✅）、API p95（⚠️）、可用性目标（⚠️） |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
 | 部署与回滚 | 部署健康检查与回滚 runbook 已具备；无自动回滚、环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook（✅）、环境审批、统一平台 |
 | 版本与变更 | 版本纪律、类型标注、hotfix 与回退规则齐备 | P2 | 7.1–7.4：变更类型（✅）、hotfix（✅）、回退版本规则（✅）、版本头校验（✅） |

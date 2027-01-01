@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.24
+> 路径：`docs/project.md` · 版本：1.21.26
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -25,7 +25,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | `server.js` | 本地服务入口（Express 薄装配，仅挂载 `server/` 各模块、维持中间件顺序） | ◻️ 低频 |
 | `edge-worker.js` + `edgeone.config.json` | 历史生产方案（Edge KV `ASH_KV`，键 `vote:<name>`/`fav:<name>`）；v1.16.25 起生产 API 改由 Vercel Functions + Blob 提供，本文件保留作回退参考 | ◻️ 低频 |
 | `prototype/` | 高保真**设计规范**事实来源：`DESIGN.md` / `COMPONENTS.md` / `wireframes.html` / `states.html` / `template.html`（DOM 结构契约，v1.16.19 起无占位符）等；**不参与构建、非运行产物** | ◻️ 低频 |
-| `tools/` | 仓库级脚本：`check-version.mjs`（版本/CHANGELOG/tag 一致性）、`ensure-lf.mjs`（LF 归一）、`extract-release-notes.mjs`（抽取发行说明）、`validate-skills.mjs`（校验 `skills/*/SKILL.md` frontmatter，硬失败/软警告）、`check-skill-yaml.mjs`（Bun 真实 YAML 解析校验 frontmatter，`npm run validate:yaml`）；`tools/lib/` 为 Node 内置测试（`skills-data.test.mjs` 校验 data JSON、`kv-store.test.mjs`、`api-contract.test.mjs` 三后端契约、`i18n-parity.test.mjs` 三语键位与语言元数据、`data-sync.test.mjs` 数据链路单一源） | ◻️ 低频 |
+| `tools/` | 仓库级脚本：`check-version.mjs`（版本/CHANGELOG/tag 一致性）、`check-doc-links.mjs`（相对链接）、`check-coverage.mjs`（覆盖率门禁）、`check-budget.mjs`（资源预算）、`check-style.mjs`（行数/console/debugger/LF）、`perf-baseline.mjs`（性能与 API 基线）、`ensure-lf.mjs`（LF 归一）、`extract-release-notes.mjs`（抽取发行说明）、`validate-skills.mjs`（校验 `skills/*/SKILL.md` frontmatter，硬失败/软警告）、`check-skill-yaml.mjs`（Bun 真实 YAML 解析校验 frontmatter，`npm run validate:yaml`）；`tools/lib/` 为 Node 内置测试（`skills-data`、`kv-store`、`api-contract`、`i18n-parity`、`data-sync`、`log`、`client-ip`、`ratelimit`、`file-auth`、`hash-parse`、`edge-worker` 共 11 个套件） | ◻️ 低频 |
 | `scripts/` | `tag-release.mjs`（按 `package.json` 版本幂等创建 `vX.Y.Z` 注解 tag）、`verify-storage.mjs`（votes/favorites API 端到端验证）、`sync-inline-data.mjs`（`npm run sync:data`：从 `data/skills-data.json` 重建 `src/index.html` 内联 `window.SKILLS_DATA`，并单向生成 `public/data/skills-data.json` 发布副本、`server/skill-names.json` 白名单与 `edge-worker.js` 内联白名单）、`build-static.mjs`（`npm run build` 步骤：复制 `public/` 生成纯静态产物 `out/`）、`inject-ga.mjs`（构建期以 `src/index.html` 为源生成 `out/index.html`，并注入 GA / 版本 / 构建号，占位符残留时硬失败）、`sync-seo-assets.mjs`（`npm run sync:seo`：幂等生成 SEO/GEO 资产并注入页面生成区）、`sync-metrics.mjs`（`npm run sync:metrics` 按磁盘实算 `size`/`files` 并收敛 `popularity` 口径；`npm run check:metrics` 只校验）、`clean-data-quotes.mjs`（`npm run clean:quotes`：清理描述首尾成对引号）、`render-og-image.mjs`（`npm run render:og`：SVG 栅格化为 PNG 分享图）、`verify-file-store.mjs`（文件 API 端到端验证）、`seo/`（`facts` / `render-assets` / `render-page` / `render-about` 生成模块） | ◻️ 低频 |
 | `data/` | 提交态数据：`skills-data.json`（技能元数据，**唯一权威源**，手工维护；**61 条技能 / 60 可见**）、`skills-metrics.json`（派生指标，**脚本按磁盘实算生成、提交态入库，禁止手填**；由 `npm run sync:metrics` 写入，CI 以 `npm run check:metrics` 校验）；运行时状态 `kv-store.json` / `ratelimit.json` 已 gitignore（v1.16.18 起不再跟踪），由 `server/blob-store.js`（本地回退）/ `server/ratelimit.js` 首次写入自建；**生产真源为 Vercel Blob 对象 `kv-store.json`**（v1.16.25 起）；`skills-votes.json` 已删除 | ✅ 中频 |
 | `public/` | 品牌资产（banner / favicon / og 图等）+ **SEO/GEO 抓取层**：`robots.txt` / `sitemap.xml` / `llms.txt` / `llms-full.txt`（均由 `sync-seo-assets.mjs` 生成）+ `data/skills-data.json`（权威数据的只读发布副本，保证静态部署产物中该 URL 可达）；随静态服务与 `out/` 对外提供 | ◻️ 低频 |
@@ -64,6 +64,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | 日志与可观测性（`server/log.js`） | [`docs/spec.md`](spec.md) §4 结构化日志条目、production-readiness §5 状态 | `npm test`（`tools/lib/log.test.mjs`） |
 | 构建与部署（`scripts/`、`vercel.json`、`.github/workflows/ci.yml`） | [`docs/spec.md`](spec.md) §4 CI/CD 链路、[`docs/runbook-rollback.md`](runbook-rollback.md)（回滚/环境变更时）、[`docs/README.md`](README.md) 配置清单 | `npm run build`、`bun -e` YAML 解析（工作流改动）、`npm run e2e` |
 | 语言包（`src/index.html` i18n） | 三语键位一致（zh/tw/en 三节点互斥） | `npm test`（`i18n-parity`）、`npm run e2e` |
+| 首屏体积 / 外部资源（`public/`、`src/index.html`） | production-readiness §4.2 预算基线 | `npm run build`、`npm run check:budget`；性能基线用 `npm run perf:baseline`（人工，§4.1/§4.3） |
 | 任意文件改动（版本纪律） | `package.json` version + `CHANGELOG.md` + 全部版本展示位 | `node tools/check-version.mjs`、`npm run check:docs` |
 
 ### 3.2 发版类型与回退规则（§7.1–§7.3）
@@ -71,6 +72,18 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 - **变更类型必须在 CHANGELOG 显式标注**：每个版本小节的第一个三级标题写成 `### <type>: <摘要>`，`type` 取 `feat|fix|docs|chore|refactor|perf|test|ci|build|revert`（可带 scope，如 `### fix(api): …`）。`node tools/check-version.mjs` 会校验最新小节的类型标注，缺失即阻断（v1.21.23 起）。破坏性变更在小节内显式写 `BREAKING CHANGE:` 段落。
 - **hotfix 流程**：从受影响的 `vX.Y.Z` tag 切 `hotfix/<slug>` 分支 → 只 cherry-pick 修复提交（不改无关文件、不做重构）→ bump 到 `X.Y.Z+1`（patch）并补 CHANGELOG → 合回 `main` → 走完整 CI 发版；禁止直接在 tag 上提交。
 - **版本回退规则**：线上回滚**不改版本号**（[`runbook-rollback.md`](runbook-rollback.md) 用 `vercel promote` 回到旧部署）；随后的代码修复必须 **bump 新的 patch 版本** 并在 CHANGELOG 说明「回退了哪个版本的什么行为」，**禁止把 `package.json` 版本改小**——版本单调递增，历史 tag 不可移动或删除。
+
+### 3.3 测试分层与职责（§2.1）
+
+| 层 | 位置 / 命令 | 测什么 | 何时补 |
+|---|---|---|---|
+| 单元 | `tools/lib/*.test.mjs`（`npm test`） | 纯函数与数据契约：`data/skills-data.json` 结构、繁体派生一致性、三语键位、KV 计票、`log.js` 脱敏、哈希解析 | 改动 `server/` 纯逻辑或数据结构时，先补用例再改实现 |
+| 集成 | 同上套件中的契约用例（`api-contract` / `edge-worker` / `kv-store` / `client-ip` / `ratelimit`） | 三后端（Express / Vercel Functions / EdgeOne）判定一致：限流 429、白名单 400、存储不可用 503 | 改动接口契约、限流阈值或存储层时 |
+| 端到端 | `e2e/smoke.spec.ts` + `e2e/interactions.spec.ts`（`npm run e2e`） | 关键用户旅程：渲染、搜索、详情、三语切换、投票、收藏 | 新增/改动可见交互时；只测旅程，不测实现细节 |
+| 门禁类 | `validate-skills` / `check:tw` / `check:metrics` / `check:docs` / `check:inline-js` / `check:style` / `check:coverage` / `check:budget` | 契约与预算的机器判定，不写业务断言 | 规则变化时同步调整工具与文档 |
+| 性能 | `tools/perf-baseline.mjs`（`npm run perf:baseline`，人工） | FCP / LCP / CLS 与 `/api/*` p50/p95 | 首屏结构或外部资源变化后重采基线 |
+
+覆盖率口径为「测试加载视图」：未被单测 import 的文件不计入分母（如 `scripts/`、`file-store.js`），其行为由客户端门禁、构建与 E2E 覆盖；门槛见 `tools/check-coverage.mjs`。
 
 ---
 

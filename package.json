@@ -1,6 +1,6 @@
 {
   "name": "agent-skills-hub",
-  "version": "1.21.24",
+  "version": "1.21.26",
   "private": true,
   "description": "Agent Skills Hub — 高质量 agent 技能目录与高保真原型（纯静态站点）",
   "type": "module",
@@ -22,7 +22,10 @@
     "test:coverage": "node tools/check-coverage.mjs",
     "check:docs": "node tools/check-version.mjs && node tools/check-doc-links.mjs",
     "tag": "node scripts/tag-release.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "check:budget": "node tools/check-budget.mjs",
+    "perf:baseline": "node tools/perf-baseline.mjs",
+    "check:style": "node tools/check-style.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",

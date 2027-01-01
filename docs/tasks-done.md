@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.24
+> 路径：`docs/tasks-done.md` · 版本：1.21.26
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.24，迭代一至四十九）。
+> 归档时间：2027-01-01（截至 v1.21.26，迭代一至五十一）。
 
 ---
 
@@ -929,3 +929,34 @@
 | 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`、`check-inline-js`、`npm test` 64 项、`test:coverage`、`npm run lint`、`npm run build`、`npm run e2e` 全绿 |
 
 > **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材）、#2（Vercel 项目与域名平台侧配置）；2.1 分层职责清单、4.x 性能指标基线、5.2/5.3 错误聚合与外部告警、6.4 仓库 Settings 审批配置需外部条件或专项投入。
+
+---
+
+## 迭代五十：资源预算门禁与性能基线（v1.21.25，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续完善项目」——production-readiness §4.1–§4.4（此前因「无量化指标」长期待落地）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 资源预算门禁（§4.2） | P2 | ✅ 已完成 | 新增 `tools/check-budget.mjs`（`npm run check:budget`），CI `build` job 校验 gzip ≤200KB / 外链脚本 async / 无外链阻塞样式；实测 87.4KB |
+| 2 | 性能基线（§4.1 / §4.3） | P1 | ✅ 已完成 | 新增 `tools/perf-baseline.mjs`（`npm run perf:baseline`）：Chromium 移动视口 + 4G 近似采 FCP/LCP/CLS（0.76s / 0.98s / 0.007），20 次 API 采样得 p50 16ms / p95 20ms |
+| 3 | 文档与矩阵 | P2 | ✅ 已完成 | production-readiness §4 现状 + 4.1–4.4 状态 + §9 汇总；project.md §3.1 增首屏体积行；README 索引补两工具 |
+| 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`、`check-budget`、`npm test`、`test:coverage`、`lint`、`build`、CI YAML 解析全绿 |
+
+> **剩余未完成项**：production-readiness 中需生产侧或外部服务才能推进的条目——4.1（CI CWV 门禁 / 生产 RUM）、4.3（生产 p95 与错误率采集）、4.4（季度复核责任人）、5.2/5.3（错误聚合与告警通道）、6.4（仓库 Settings 审批）；`docs/tasks.md` #1、#2 仍为外部阻塞。
+
+---
+
+## 迭代五十一：tsc strict、风格门禁与审查机制（v1.21.26，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续完善项目」——production-readiness §1.1–§1.4 与 §2.1（代码质量与审查、测试分层）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 类型检查生效（§1.2） | P2 | ✅ 已完成 | `tsconfig.json` → `strict: true`，`include` 补 `e2e/**/*.ts` + `playwright.config.ts`；此前近乎空跑，现零错误 |
+| 2 | 风格门禁（§1.1 / §1.4） | P1 | ✅ 已完成 | 新增 `tools/check-style.mjs`（≤200 行 / 无 debugger / 服务端禁 console.log / LF），CI 增步骤；明确不引入 ESLint/Prettier 的取舍理由 |
+| 3 | 审查机制（§1.3） | P1 | ⚠️ 部分落地 | `.github/CODEOWNERS` 分路径指定 + PR 模板重写为可执行清单；强制审批需仓库 Settings 开启分支保护 |
+| 4 | 测试分层（§2.1） | P1 | ✅ 已完成 | `docs/project.md` §3.3 分层表（单元/集成/E2E/门禁/性能），含覆盖率口径与豁免登记 |
+| 5 | 规范同步 | P2 | ✅ 已完成 | spec §7 红线 10 补 `edge-worker.js` 单文件豁免；README 索引补 4 项；门禁全绿（64 项单测、check:style、check:docs 209 链接、build、budget） |
+
+> **剩余未完成项**：仓库 Settings 侧配置（分支保护、Code Owners 强制审查、Environments 审批、Dependabot alerts/secret push protection）；生产侧指标与告警通道（4.1/4.3 生产采集、5.2/5.3）；`docs/tasks.md` #1、#2 外部阻塞。
