@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.23
+> 路径：`docs/tasks-done.md` · 版本：1.21.24
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.23，迭代一至四十八）。
+> 归档时间：2027-01-01（截至 v1.21.24，迭代一至四十九）。
 
 ---
 
@@ -914,3 +914,18 @@
 | 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`（22 文档 / 202 链接）、`npm test` 64 项、`test:coverage`、`npm run lint`、`npm run build`、CI YAML 解析全绿 |
 
 > **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材）、#2（Vercel 项目与域名平台侧配置）；production-readiness 剩余需外部依赖项：2.1/2.4（测试分层与 E2E 关键路径）、5.2/5.3（错误聚合与外部告警通道）、6.4（仓库 Settings 审批）、4.x（性能指标基线）。
+
+---
+
+## 迭代四十九：E2E 关键路径补全与收藏点击修复（v1.21.24，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续推进项目剩余任务」——production-readiness #2.1 / #2.2 / #2.4 中可本地落地的部分。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | E2E 关键路径（§2.2 / §2.4） | P1 | ✅ 已完成 | 新增 `e2e/interactions.spec.ts`：三语切换、投票累加/撤销、收藏切换；断言不依赖云端初始态，`--repeat-each=2` 12 例全绿 |
+| 2 | 交互缺陷修复 | P1 | ✅ 已完成 | `#grid` click 委托增豁免 `.fav-btn`，点卡片收藏不再误开详情弹窗 |
+| 3 | 文档 | P2 | ✅ 已完成 | `docs/project.md` e2e 行、`docs/production-readiness.md` §2 现状与 2.1 / 2.4 状态（⚠️ 部分落地并写明剩余项） |
+| 4 | 门禁 | P2 | ✅ 已完成 | `check-version`、`check:docs`、`check-inline-js`、`npm test` 64 项、`test:coverage`、`npm run lint`、`npm run build`、`npm run e2e` 全绿 |
+
+> **剩余未完成项**：`docs/tasks.md` #1（缺真实桌面/客户端技能素材）、#2（Vercel 项目与域名平台侧配置）；2.1 分层职责清单、4.x 性能指标基线、5.2/5.3 错误聚合与外部告警、6.4 仓库 Settings 审批配置需外部条件或专项投入。

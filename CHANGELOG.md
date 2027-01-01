@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.24] - 2027-01-01
+
+### test: E2E 覆盖语言切换/投票/收藏，修复点收藏误开详情弹窗
+
+- **E2E 关键路径补全（production-readiness §2.2 / §2.4）**：新增 `e2e/interactions.spec.ts`（3 例）——`#lang-btn` 按 zh → tw → en 循环并同步 `documentElement.lang`；卡片点赞累加 `data-voted` 并写入 `ash-votes`、撤销后归零；卡片收藏切换 `bookmarked` 类并写入 `ash-favorites` 数组。用例不假设云端初始态（页面加载会把云端收藏同步进本地），以「点击后必须与点击前相反」断言，`--repeat-each=2` 连续跑 12 例全绿
+- **修复**：`#grid` 卡片的 click 委托此前只豁免 `[data-vote-row]`，点击卡片右上角 `.fav-btn` 会冒泡打开详情弹窗并遮挡后续操作；现一并豁免 `.fav-btn`（v1.21.24）
+- 文档：`docs/project.md` §2 的 `e2e/` 行更新为两套 spec；`docs/production-readiness.md` §2 现状与 2.1 / 2.4 状态更新（⚠️ 部分落地，剩余项已写明）
+- 版本展示位统一至 v1.21.24
+
 ## [1.21.23] - 2027-01-01
 
 ### ci: 覆盖率门禁、CHANGELOG 类型校验与 hotfix/回退版本规则

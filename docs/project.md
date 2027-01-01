@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.23
+> 路径：`docs/project.md` · 版本：1.21.24
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -29,7 +29,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | `scripts/` | `tag-release.mjs`（按 `package.json` 版本幂等创建 `vX.Y.Z` 注解 tag）、`verify-storage.mjs`（votes/favorites API 端到端验证）、`sync-inline-data.mjs`（`npm run sync:data`：从 `data/skills-data.json` 重建 `src/index.html` 内联 `window.SKILLS_DATA`，并单向生成 `public/data/skills-data.json` 发布副本、`server/skill-names.json` 白名单与 `edge-worker.js` 内联白名单）、`build-static.mjs`（`npm run build` 步骤：复制 `public/` 生成纯静态产物 `out/`）、`inject-ga.mjs`（构建期以 `src/index.html` 为源生成 `out/index.html`，并注入 GA / 版本 / 构建号，占位符残留时硬失败）、`sync-seo-assets.mjs`（`npm run sync:seo`：幂等生成 SEO/GEO 资产并注入页面生成区）、`sync-metrics.mjs`（`npm run sync:metrics` 按磁盘实算 `size`/`files` 并收敛 `popularity` 口径；`npm run check:metrics` 只校验）、`clean-data-quotes.mjs`（`npm run clean:quotes`：清理描述首尾成对引号）、`render-og-image.mjs`（`npm run render:og`：SVG 栅格化为 PNG 分享图）、`verify-file-store.mjs`（文件 API 端到端验证）、`seo/`（`facts` / `render-assets` / `render-page` / `render-about` 生成模块） | ◻️ 低频 |
 | `data/` | 提交态数据：`skills-data.json`（技能元数据，**唯一权威源**，手工维护；**61 条技能 / 60 可见**）、`skills-metrics.json`（派生指标，**脚本按磁盘实算生成、提交态入库，禁止手填**；由 `npm run sync:metrics` 写入，CI 以 `npm run check:metrics` 校验）；运行时状态 `kv-store.json` / `ratelimit.json` 已 gitignore（v1.16.18 起不再跟踪），由 `server/blob-store.js`（本地回退）/ `server/ratelimit.js` 首次写入自建；**生产真源为 Vercel Blob 对象 `kv-store.json`**（v1.16.25 起）；`skills-votes.json` 已删除 | ✅ 中频 |
 | `public/` | 品牌资产（banner / favicon / og 图等）+ **SEO/GEO 抓取层**：`robots.txt` / `sitemap.xml` / `llms.txt` / `llms-full.txt`（均由 `sync-seo-assets.mjs` 生成）+ `data/skills-data.json`（权威数据的只读发布副本，保证静态部署产物中该 URL 可达）；随静态服务与 `out/` 对外提供 | ◻️ 低频 |
-| `e2e/` | Playwright 冒烟测试（`smoke.spec.ts`，验证 `#grid` 渲染与 `#search-input` 过滤），CI `e2e` job 真实运行 | ◻️ 低频 |
+| `e2e/` | Playwright 端到端（`smoke.spec.ts` 渲染/搜索/详情，`interactions.spec.ts` 语言切换/投票/收藏），CI `e2e` job 真实运行 | ◻️ 低频 |
 | ~~`live_page.html`~~ | **已移除**（v1.16.x）：曾为并行自包含快照，存在版本漂移风险，已从仓库删除；现仅 `src/index.html` 单一站点本体 | — |
 | `docs/` | 项目文档：`README.md`（全量文档索引与交叉引用）、`project.md`（约定）、`spec.md`（能力基线/权威契约）、`AGENTS.md`（协作指引）、`tasks.md` / `tasks-done.md`（任务清单）、`blob-storage.md`（文件存储）、`production-readiness.md`（生产就绪目标） | ✅ 本目录 |
 | `.github/` | Community Health Files（`CONTRIBUTING.md` 等）、Issue/PR 模板、CI 工作流（`ci.yml`，Bun + Vercel + `bun.lock`） | ◻️ 低频 |
