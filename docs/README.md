@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.28
+> 路径：`docs/README.md` · 版本：1.21.29
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -34,6 +34,7 @@
 | [`docs/blob-storage.md`](blob-storage.md) | `server/file-store.js`、`server/file-validation.js`、`api/upload.js`、`api/files.js` | 文件存储配置与 API 调用方 | `node scripts/verify-file-store.mjs`；`node tools/check-version.mjs` |
 | [`docs/production-readiness.md`](production-readiness.md) | [`docs/spec.md`](spec.md)（现状差距按目标管理） | 工程治理与上线决策 | `node tools/check-version.mjs` |
 | [`docs/runbook-rollback.md`](runbook-rollback.md) | [`docs/spec.md`](spec.md) §4、[`docs/production-readiness.md`](production-readiness.md) §6.3 | 值班与发布负责人、`.github/workflows/ci.yml` 的 `rollback` job | `node tools/check-version.mjs`；`bun -e` YAML 解析 |
+| [`docs/review-log.md`](review-log.md) | [`docs/production-readiness.md`](production-readiness.md) §8.3 / §10 | 治理复审执行人、上线决策 | `node tools/check-version.mjs` |
 | [`docs/README.md`](README.md) §5 术语表 | [`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) §5 | 全仓文档 | `node tools/check-version.mjs` |
 | [`.github/CONTRIBUTING.md`](../.github/CONTRIBUTING.md) | [`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) | 贡献者、PR 评审 | `node tools/check-version.mjs` |
 | [`.github/SECURITY.md`](../.github/SECURITY.md) | 仓库安全红线 | 漏洞报告者、维护者 | `node tools/check-version.mjs` |

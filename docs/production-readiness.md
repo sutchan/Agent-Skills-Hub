@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.28
+> 路径：`docs/production-readiness.md` · 版本：1.21.29
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -172,7 +172,7 @@
 |---|---|---|---|
 | 8.1 | 建立「变更触发矩阵」：改数据/接口/构建/部署/语言包时，必须同步的文档与校验命令逐项列明 | P1 | ✅ 已落地（v1.21.22：[`docs/project.md`](project.md) §3.1「变更触发矩阵」按九类改动列明必须同步的文档/产物与必须执行的校验） |
 | 8.2 | 所有数据型数字改为「以脚本实算为准」的表述或生成式写入；无法生成时标注「截至 vX.Y.Z」 | P1 | ✅ 已落地（v1.21.27：`tools/check-numbers.mjs`（`npm run check:numbers`）在 CI `validate` 校验 10 类数字表述与 data 实算一致，覆盖中英 README、文档索引、AGENTS、spec 与 project） |
-| 8.3 | 每季度复审一次规范文档，复审日期与结论记入 CHANGELOG；文档与代码冲突时以代码实测为准并当日修正 | P2 | 待落地 |
+| 8.3 | 每季度复审一次规范文档，复审日期与结论记入 CHANGELOG；文档与代码冲突时以代码实测为准并当日修正 | P2 | ✅ 已落地（v1.21.29：新增 [`docs/review-log.md`](review-log.md) 作为复审记录载体——复审范围与判定方法、首次记录（2027-01-01，覆盖 v1.21.21–v1.21.28）、追加格式；下次复审不晚于 2027-04-01） |
 | 8.4 | 本文件随版本 bump 同步；「待落地」项须由真实提交与门禁验证后才可改为「已落地」 | P1 | 已落地 |
 
 ---
