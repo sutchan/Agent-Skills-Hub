@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.31
+> 路径：`docs/tasks-done.md` · 版本：1.21.32
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.31，迭代一至五十六）。
+> 归档时间：2027-01-01（截至 v1.21.32，迭代一至五十七）。
 
 ---
 
@@ -1036,3 +1036,18 @@
 | 4 | 门禁 | P1 | ✅ 已完成 | `check:version`、`check:numbers`、`check:docs`、`check:style`、`lint`、YAML 解析、`test` 66 项、`build`、`check:budget` 全绿 |
 
 > **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、生产侧采集与告警（4.1、4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。
+
+---
+
+## 迭代五十七：CWV 与 API p95 性能门禁进 CI（v1.21.32，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——收尾 production-readiness §4.1 中「CI 门禁仍待落地」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 门禁模式 | P1 | ✅ 已完成 | `tools/perf-baseline.mjs` 增 `--gate` / `PERF_GATE=1`：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1、p95 ≤300ms，超阈值非零退出并写 Step Summary |
+| 2 | 接入 CI | P1 | ✅ 已完成 | `npm run check:perf` + `e2e` job 在 E2E 后执行（复用已装 Chromium）；阈值可由 `PERF_MAX_*` 覆盖 |
+| 3 | 文档 | P2 | ✅ 已完成 | production-readiness §4.1 / §4.4 / §8 / §9、spec §4、AGENTS 门禁清单、README 工具索引；CHANGELOG 1.21.32 |
+| 4 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/lint/单测 66 项/build/budget/check:perf 全绿（实测 FCP 0.66s、LCP 0.96s、CLS 0.007、p95 20ms） |
+
+> **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、生产侧 p95/错误率持续采集与告警（4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。

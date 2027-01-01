@@ -1,13 +1,23 @@
 // tools/perf-baseline.mjs — 性能基线采集（production-readiness §4.1 / §4.3）
 // 本地起服务 → Chromium 采 FCP / LCP / CLS（移动端视口 + 4G 限速近似）→ 串行压 20 次
-// `/api/votes` 得 p50/p95。输出 Markdown 表，供写入文档；不做门禁（基线会随机器波动）。
+// `/api/votes` 得 p50/p95。默认只输出 Markdown 表（基线会随机器波动）。
+// 加 `--gate`（或 `PERF_GATE=1`）则在超出阈值时非零退出，供 CI 作为性能门禁用（v1.21.32）。
 import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const PORT = Number(process.env.PERF_PORT || 3174);
 const BASE = `http://127.0.0.1:${PORT}`;
 const RUNS = 3;
 const API_SAMPLES = 20;
+const GATE = process.argv.includes('--gate') || process.env.PERF_GATE === '1';
+// 阈值：与 production-readiness §4.1 / §4.3 一致，可用环境变量在 CI 侧微调
+const LIMITS = {
+  fcp: Number(process.env.PERF_MAX_FCP_MS || 1500),
+  lcp: Number(process.env.PERF_MAX_LCP_MS || 2500),
+  cls: Number(process.env.PERF_MAX_CLS || 0.1),
+  p95: Number(process.env.PERF_MAX_P95_MS || 300),
+};
 
 const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -99,6 +109,31 @@ try {
   console.log(`| API \`/api/votes\` p50 | ${api.p50.toFixed(0)}ms | — |`);
   console.log(`| API \`/api/votes\` p95 | ${api.p95.toFixed(0)}ms | ≤300ms |`);
   console.log(`| API \`/api/votes\` max | ${api.max.toFixed(0)}ms | — |`);
+
+  // 门禁：只判 4 项硬阈值，超出即失败（写 Step Summary 便于 CI 里直接看到数字）
+  const checks = [
+    ['FCP', fcp, LIMITS.fcp, `${(fcp / 1000).toFixed(2)}s`],
+    ['LCP', lcp, LIMITS.lcp, `${(lcp / 1000).toFixed(2)}s`],
+    ['CLS', cls, LIMITS.cls, cls.toFixed(3)],
+    ['API p95', api.p95, LIMITS.p95, `${api.p95.toFixed(0)}ms`],
+  ];
+  const failed = checks.filter(([, actual, limit]) => actual > limit);
+  const lines = [
+    '### 性能门禁',
+    '',
+    '| 指标 | 实测 | 阈值 | 结论 |',
+    '|---|---|---|---|',
+    ...checks.map(([name, actual, limit, shown]) => `| ${name} | ${shown} | ≤${limit} | ${actual > limit ? '❌' : '✅'} |`),
+  ];
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+  if (GATE && failed.length) {
+    for (const [name, actual, limit, shown] of failed) {
+      console.error(`::error::性能门禁未通过：${name} 实测 ${shown} 超过阈值 ${limit}`);
+    }
+    process.exitCode = 1;
+  } else if (GATE) {
+    console.log('\n✓ 性能门禁通过（FCP/LCP/CLS/API p95 均在阈值内）');
+  }
 } finally {
   server.kill();
 }

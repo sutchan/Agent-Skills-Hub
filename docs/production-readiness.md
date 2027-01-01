@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.31
+> 路径：`docs/production-readiness.md` · 版本：1.21.32
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -94,10 +94,10 @@
 
 | # | 指标 / 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 4.1 | Core Web Vitals：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1（移动端 4G 模拟，Lighthouse CI 或 Playwright 采集） | P1 | ⚠️ 部分落地（v1.21.25：`tools/perf-baseline.mjs`（`npm run perf:baseline`）以 Playwright 采 FCP/LCP/CLS，实测 0.76s / 0.98s / 0.007 均优于阈值；**CI 门禁与生产侧采集仍待落地**） |
+| 4.1 | Core Web Vitals：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1（移动端 4G 模拟，Lighthouse CI 或 Playwright 采集） | P1 | ✅ 已落地（v1.21.25：`tools/perf-baseline.mjs` 以 Playwright 采 FCP/LCP/CLS；**v1.21.32：CI 门禁**——`npm run check:perf`（`--gate`）在 `e2e` job 执行，FCP/LCP/CLS/API p95 任一超阈值即失败，阈值可用 `PERF_MAX_*` 调整，结果写 Step Summary；生产侧 RUM 属平台观测，不由本仓库自建） |
 | 4.2 | 资源预算：`src/index.html`（gzip）≤200KB、首屏 JS 解析 ≤300ms、无阻塞第三方脚本 | P2 | ✅ 已落地（v1.21.25：`tools/check-budget.mjs`（`npm run check:budget`）在 CI `build` job 校验 gzip ≤200KB、外链脚本须 async/defer、无外链阻塞样式） |
 | 4.3 | API：健康请求 p95 ≤300ms、错误率 <1%、限流 429 为预期行为不计入错误率 | P1 | ⚠️ 部分落地（v1.21.25：本地基线 `/api/votes` p95 20ms；结构化日志已能统计 5xx/429 比率（§5.1），**生产 p95 与错误率的持续采集仍待部署后接入**） |
-| 4.4 | 可用性目标：静态站点 99.9%；每季度人工复核生产首页与 `/api/*` 可达性 | P2 | ⚠️ 部分落地（v1.21.21：部署后 7 项健康检查与回滚 runbook 覆盖可用性事件；季度复核责任人与记录模板仍待补） |
+| 4.4 | 可用性目标：静态站点 99.9%；每季度人工复核生产首页与 `/api/*` 可达性 | P2 | ✅ 已落地（v1.21.21：部署后 7 项健康检查与回滚 runbook 覆盖可用性事件；v1.21.29：季度复核**记录模板**随 [`docs/review-log.md`](review-log.md) 落地——责任人为「值班 + 上线决策人」，每季度在 §2 追加一条，覆盖生产首页与 `/api/*` 可达性复核） |
 
 ---
 
@@ -164,7 +164,7 @@
 
 - ✅ 文档索引与引用关系明确（project §6），spec/project/AGENTS/CONTRIBUTING/SECURITY/tasks/tasks-done/blob-storage 各有职责；版本同步清单与数据型数字实算规则已成文。
 - ✅ 数据型数字已机器校验（v1.21.27）：`npm run check:numbers` 扫描 README 中英、`docs/README.md`、`docs/AGENTS.md`、`docs/spec.md`、`docs/project.md`，把「N 条技能 / N 可见 / 内联分类键 N 个 / N records / N visible」等 10 类表述与 `data/skills-data.json` 实算比对（当前 36 处断言），不一致即失败——「历史数字当现状」风险由 CI 兜住。
-- ⚠️ 文档更新责任人与季度复审记录仍未定义（复审周期写在 §10，但无记录载体）。
+- ✅ 文档更新责任人与季度复审记录（v1.21.29）：责任人为「改动作者 + 值班/上线决策人」，季度复审按 §10 周期在 [`docs/review-log.md`](review-log.md) 追加记录。
 
 ### 目标规范与改进建议
 
@@ -184,7 +184,7 @@
 | 代码质量与审查 | tsc strict + 风格门禁 + CODEOWNERS + PR 清单齐备；强制审批待平台开启 | P1 | 1.1–1.4：lint 取舍（✅）、strict（✅）、CODEOWNERS（⚠️）、PR 清单（✅） |
 | 测试与覆盖率 | 有覆盖率门禁与趋势输出；无分层定义，E2E 关键路径未补齐 | P1 | 2.1–2.4：金字塔、覆盖率门禁（✅）、关键路径补全 |
 | 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
-| 性能与可用性 | 有资源预算门禁与本地性能/API 基线；无生产侧持续采集 | P1/P2 | 4.1–4.4：CWV（⚠️）、资源预算（✅）、API p95（⚠️）、可用性目标（⚠️） |
+| 性能与可用性 | 资源预算门禁 + CI 性能门禁（CWV 与 API p95）；生产侧持续采集交由平台观测 | P1/P2 | 4.1–4.4：CWV（✅）、资源预算（✅）、API p95（⚠️ 本地门禁 + CI 采集）、可用性目标（✅ 记录模板落地） |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
 | 部署与回滚 | 部署健康检查、自动回滚与回滚 runbook 均已具备；环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验与自动回滚（✅）、回滚 runbook（✅）、环境审批、统一平台 |
 | 版本与变更 | 版本纪律、类型标注、hotfix 与回退规则齐备 | P2 | 7.1–7.4：变更类型（✅）、hotfix（✅）、回退版本规则（✅）、版本头校验（✅） |

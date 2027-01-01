@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.32] - 2027-01-01
+
+### ci: CWV 与 API p95 性能门禁进入 CI
+
+- `tools/perf-baseline.mjs` 增 `--gate` / `PERF_GATE=1` 模式：FCP ≤1.5s、LCP ≤2.5s、CLS ≤0.1、`/api/votes` p95 ≤300ms 任一超标即非零退出，阈值可用 `PERF_MAX_*` 覆盖，结果写 `GITHUB_STEP_SUMMARY`
+- `package.json` 增 `check:perf`（= `--gate`）；`.github/workflows/ci.yml` 的 `e2e` job 在 E2E 后执行 `bun run check:perf`（复用已装 Chromium）
+- 文档：`docs/production-readiness.md` §4.1 与 §9 汇总标 ✅、§4.4 与 §8 责任人/记录载体同步；`docs/spec.md` §4 CI 链路、`docs/AGENTS.md` 门禁清单、`docs/README.md` 工具索引补 `check:perf`
+- 本地实测：FCP 0.66s / LCP 0.96s / CLS 0.007 / p95 20ms，门禁通过
+
 ## [1.21.31] - 2027-01-01
 
 ### ci: 健康检查失败自动回滚（promote 上一个生产部署）

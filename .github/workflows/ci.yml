@@ -225,6 +225,9 @@ jobs:
       - name: E2E 测试
         run: bun run e2e
 
+      - name: 性能门禁（CWV + API p95）
+        run: bun run check:perf
+
       - name: 上传 Playwright 报告（失败留存）
         if: ${{ failure() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
