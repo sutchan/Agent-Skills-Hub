@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.36
+> 路径：`docs/production-readiness.md` · 版本：1.21.37
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -34,7 +34,7 @@
 |---|---|---|---|
 | 1.1 | 制定并启用统一 lint/format 规则（ESLint + Prettier 或明确声明「仅 tsc + 人工审查」并给出理由），规则变更需版本 bump | P1 | ✅ 已落地（v1.21.26：取舍为**不引入 ESLint/Prettier**——自有源码仅约 30 个文件、构建链刻意零运行时依赖，引入两套工具链与其配置漂移的成本高于收益；改为 `npm run lint`（tsc strict）+ `npm run check:style`（无依赖机器规则）双门禁，其余风格由 PR 清单人工把关。规则变更需 bump 版本并同步本文件） |
 | 1.2 | 分阶段推进 `strict: true`：先 `noImplicitAny` / `strictNullChecks`，遗留豁免逐文件登记，禁止新增 any | P2 | ✅ 已落地（v1.21.26：`strict: true` 一次到位并覆盖 `e2e/**/*.ts` 与 `playwright.config.ts`，`tsc --noEmit` 零错误；`allowJs` 下未启用 `checkJs`，JS 侧仍靠单测与人工审查） |
-| 1.3 | PR 至少 1 名非作者审查通过；生产配置、数据管线、依赖变更需 CODEOWNERS 指定审查人 | P1 | ⚠️ 部分落地（v1.21.26：新增 `.github/CODEOWNERS`（`/api/`、`/server/`、`/data/`、`/scripts/`、`/.github/`、`/skills/` 分路径指定）；**强制生效需在仓库 Settings → Branches 开启分支保护与 Code Owners 审查**） |
+| 1.3 | PR 至少 1 名非作者审查通过；生产配置、数据管线、依赖变更需 CODEOWNERS 指定审查人 | P1 | ⚠️ 部分落地（v1.21.26：新增 `.github/CODEOWNERS`（`/api/`、`/server/`、`/data/`、`/scripts/`、`/.github/`、`/skills/` 分路径指定）；**强制生效需在仓库 Settings → Branches 开启分支保护与 Code Owners 审查**；v1.21.37：该配置已落成 [`docs/repo-settings.md`](repo-settings.md) + `node tools/apply-repo-settings.mjs --apply`，一次执行即写入） |
 | 1.4 | 在 PR 模板固化审查清单：数据型数字实算、三语键位、DOM id 语义化、≤200 行、无 `console.log`/`debugger`、版本号与 CHANGELOG 同步 | P1 | ✅ 已落地（v1.21.26：PR 模板重写为「门禁全跑 / 构建与体积 / 数据与派生 / 版本与展示位 / 前端与 a11y / 风格 / 文档同步 / 审查与合并」四段清单，逐项对应可执行命令） |
 
 ---
@@ -135,7 +135,7 @@
 | 6.1 | 生产 token 缺失或部署失败时流水线硬失败；release 依赖部署成功的显式输出，杜绝「未部署却发版」 | P0 | ✅ 已落地（v1.21.4：deploy job 输出 `deployed`，缺密钥时 push/tag 硬失败、PR 预览降级告警；release 闸门附带 `needs.deploy.outputs.deployed == 'true'`） |
 | 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ✅ 已落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；v1.21.21：人工回滚入口（`workflow_dispatch` → `action=rollback`）；**v1.21.31：自动回滚**——`deploy` job 部署前用 REST 记录「当前线上」部署为基线（`baseline` 步），健康检查失败且基线存在时自动 `vercel promote` 回旧版本，再做 5 项轻量复检并写入 Step Summary，失败仍判 job 失败、不发版，需按 runbook 手动兜底） |
 | 6.3 | 定义回滚 runbook：保留最近 N 次成功 `out/` 制品 ≥7 天，平台侧用别名/快照切换；`workflow_dispatch` 提供 `rollback` 入口 | P1 | ✅ 已落地（v1.21.21：新增 [`docs/runbook-rollback.md`](runbook-rollback.md)；`workflow_dispatch` 增 `action=rollback` + `rollback_target`，新增 `rollback` job 执行 `vercel promote` 并跑同口径 7 项健康检查；`out/` 制品保留 7 天、Release 附件永久留存） |
-| 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | ⚠️ 部分落地（v1.21.21：`deploy` job 绑定 `environment`（PR/dispatch preview → `preview`，其余 → `production`），`rollback` job 固定 `production`；**审批人、等待窗口、部署分支限制属仓库 Settings 平台配置**，需人工开启，未配置时行为与之前一致） |
+| 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | ⚠️ 部分落地（v1.21.21：`deploy` job 绑定 `environment`（PR/dispatch preview → `preview`，其余 → `production`），`rollback` job 固定 `production`；**审批人、等待窗口、部署分支限制属仓库 Settings 平台配置**，需人工开启，未配置时行为与之前一致；v1.21.37：Environments 的创建与 `main` 分支限制、可选审批人已可由 `node tools/apply-repo-settings.mjs --apply [--reviewer <login>]` 写入，见 [`docs/repo-settings.md`](repo-settings.md)） |
 | 6.5 | 统一生产平台（Vercel 或 EdgeOne），另一平台仅作预览/回退并文档化数据边界 | P0 | ✅ 已落地（v1.21.19：Vercel 为唯一生产平台，CI 切换为 Vercel 部署；EdgeOne 三份配置降级为回退并在 spec/project/README/CONTRIBUTING 标注数据边界） |
 
 ---

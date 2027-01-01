@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.36
+> 路径：`docs/tasks-done.md` · 版本：1.21.37
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.36，迭代一至六十一）。
+> 归档时间：2027-01-01（截至 v1.21.37，迭代一至六十二）。
 
 ---
 
@@ -1115,3 +1115,19 @@
 | 5 | 文档与门禁 | P1 | ✅ 已完成 | production-readiness §3.1 补门禁说明、README 工具索引、AGENTS 门禁清单；CHANGELOG 1.21.36；全量门禁与 E2E 11 例通过 |
 
 > **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、`PRODUCTION_URL` / `ALERT_WEBHOOK_URL` / Vercel 密钥（tasks #2）、技能素材（tasks #1）。
+
+---
+
+## 迭代六十二：平台侧设置落成可执行脚本（v1.21.37，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续所有剩余的任务」——把只能在平台侧做的项从「人工点击」变成「一条命令 + 一份 runbook」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 设置脚本 | P1 | ✅ 已完成 | `tools/apply-repo-settings.mjs`（`npm run setup:repo`）：dry-run 默认；`--apply` + `GITHUB_TOKEN` 写入分支保护 / Dependabot / secret push protection / Environments |
+| 2 | 分支保护细节 | P1 | ✅ 已完成 | 必需检查 `validate`/`build`/`e2e` strict、1 名非作者审查、Code Owners 强制、管理员受限、禁 force push/删除、需解决会话 |
+| 3 | Environments | P1 | ✅ 已完成 | `preview` 自动、`production` 限制 `main`；`--reviewer <login|id>` 加审批人 |
+| 4 | runbook | P1 | ✅ 已完成 | `docs/repo-settings.md`：命令路径 + 手工等价点击 + 只读核对 + 边界（组织策略 / 套餐 422、403） |
+| 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（24 文档 233 链接）/风格/workflow/单测 76 项全绿；`check-version` 纳入本 runbook 版本头 |
+
+> **剩余未完成项**：只剩需要凭据/平台访问的动作——`--apply` 需要仓库 admin token；Vercel 三密钥与项目环境变量；`skills.ewuse.com` 解析；`PRODUCTION_URL` / `ALERT_WEBHOOK_URL`；技能素材（tasks #1）。

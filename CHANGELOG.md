@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.37] - 2027-01-01
+
+### feat: 平台侧设置落成可执行脚本（分支保护 / Dependabot / secret push protection / Environments）
+
+- 新增 `tools/apply-repo-settings.mjs`（`npm run setup:repo`）：默认 **dry-run 不触网**，只打印将写入的 API 与负载；`--apply` + `GITHUB_TOKEN` 时才执行——分支保护 `main`（必需检查 `validate`/`build`/`e2e` strict、1 名非作者审查、**Code Owners 强制审查**、管理员受限、禁 force push/删除、需解决会话）、Dependabot 告警与自动安全更新、secret scanning 与 push protection、`preview`/`production` 环境（production 限制 `main`，`--reviewer` 可加审批人），结果写 Step Summary
+- 新增 `docs/repo-settings.md`：一条命令路径 + 手工等价点击路径 + 只读核对命令 + 已知边界（组织策略、套餐限制 422/403 的处理）
+- 文档：`docs/README.md` 索引、`docs/production-readiness.md` §1.3/§3.2/§6.4 与 `docs/tasks.md` 备注指向该 runbook；`check-version` 纳入本文档版本头
+
 ## [1.21.36] - 2027-01-01
 
 ### ci: Workflow 结构门禁（供应链 SHA 固定等 5 条规则）
