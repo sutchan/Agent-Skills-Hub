@@ -31,7 +31,10 @@ for (const file of files) {
     .replaceAll(`version-${oldV}-`, `version-${newV}-`)
     .replaceAll(`version-v${oldV}-`, `version-v${newV}-`)
     .replaceAll(`<span class="ver">${oldV}</span>`, `<span class="ver">${newV}</span>`)
-    .replaceAll(` v${oldV} —`, ` v${newV} —`);
+    .replaceAll(` v${oldV} —`, ` v${newV} —`)
+    // 任务清单的状态头（「当前 **vX**」「最后更新 … （vX）」）也要跟着走，否则状态页落后于 package.json
+    .replaceAll(`当前 **v${oldV}**`, `当前 **v${newV}**`)
+    .replaceAll(`（v${oldV}）。`, `（v${newV}）。`);
   if (next !== src) {
     writeFileSync(file, next, 'utf8');
     touched += 1;

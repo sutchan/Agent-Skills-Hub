@@ -101,6 +101,41 @@ for (const { file, re: r } of docChecks) {
   }
 }
 
+// v1.21.47：状态页头部的「当前 vX」「最后更新…（vX）」与迭代计数不做校验时长期滞后，
+// 这里补两条纯文本断言，避免 tasks.md / tasks-done.md 与 package.json 各说各话。
+const readOrEmpty = (file) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+};
+const tasksSrc = readOrEmpty('docs/tasks.md');
+const doneSrc = readOrEmpty('docs/tasks-done.md');
+const stateErrors = [];
+if (!tasksSrc.includes(`当前 **v${pkgVersion}**`)) {
+  stateErrors.push(`docs/tasks.md 的「版本单一来源（当前 **v${pkgVersion}**）」未同步`);
+}
+if (!tasksSrc.includes(`（v${pkgVersion}）。`) && !tasksSrc.includes(`（v${pkgVersion}）`)) {
+  stateErrors.push(`docs/tasks.md 的「最后更新 … （v${pkgVersion}）」未同步`);
+}
+const ITER_RE = /迭代一至([一二三四五六七八九十百零]+)/;
+const iterTasks = (tasksSrc.match(ITER_RE) || [])[1] || '';
+const iterDone = (doneSrc.match(ITER_RE) || [])[1] || '';
+if (!iterTasks || !iterDone) {
+  stateErrors.push('docs/tasks.md 与 docs/tasks-done.md 需同时标注「迭代一至<中文数字>」');
+} else if (iterTasks !== iterDone) {
+  stateErrors.push(`迭代计数不一致：tasks.md「一至${iterTasks}」 vs tasks-done.md「一至${iterDone}」`);
+}
+if (!doneSrc.includes(`截至 v${pkgVersion}，`)) {
+  stateErrors.push(`docs/tasks-done.md 的「截至 v${pkgVersion}」未同步`);
+}
+
+if (stateErrors.length) {
+  console.error('✗ 状态页一致性校验失败：');
+  stateErrors.forEach((e) => console.error('  - ' + e));
+  process.exit(1);
+}
 if (errors.length) {
   console.error('✗ 版本一致性校验失败：');
   errors.forEach((e) => console.error('  - ' + e));
