@@ -1,13 +1,13 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.18
+> 路径：`docs/project.md` · 版本：1.21.19
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
 
 ## 1. 项目概览
 
-Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各行业领域的 AI 技能集合仓库。以 `skills/<name>/SKILL.md` 为核心单元组织，并提供一层可运行的 Web 应用做可视化浏览。当前应用形态为：**自包含静态单页 `src/index.html`**（原生 JS、内联 `window.SKILLS_DATA`）+ **模块化 Express 本地服务 `server/`**（薄装配 `server.js`：静态托管 + 投票/收藏 API + KV 存储）+ **Vercel Serverless Functions `api/`**（生产 API）。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。`prototype/` 收敛为高保真**设计规范**事实来源，不再是运行产物。
+Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各行业领域的 AI 技能集合仓库。以 `skills/<name>/SKILL.md` 为核心单元组织，并提供一层可运行的 Web 应用做可视化浏览。当前应用形态为：**自包含静态单页 `src/index.html`**（原生 JS、内联 `window.SKILLS_DATA`）+ **模块化 Express 本地服务 `server/`**（薄装配 `server.js`：静态托管 + 投票/收藏 API + KV 存储）+ **Vercel Serverless Functions `api/`**（生产 API）。生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。`prototype/` 收敛为高保真**设计规范**事实来源，不再是运行产物。
 
 ---
 
@@ -19,7 +19,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | `skills/<name>/references/`、`scripts/`、`assets/`、`agents/` | 技能的参考资料 / 脚本 / 资源 | ✅ 中频 |
 | `src/index.html` | **应用本体**：自包含静态单页（原生 JS、无框架），内联 CSS + `window.SKILLS_DATA`，`server.js` 的 `GET /` 即返回它 | ✅ 高频 |
 | ~~`src/app/`~~ | **已移除**（v1.21.0）：Next.js 重定向存根（`page.tsx` 跳 `/index.html`）对最终页面无实质贡献，连同 `next.config.mjs` / `next-env.d.ts` 一并移除 | — |
-| `scripts/build-static.mjs` + `vercel.json` + `edgeone.json` | 静态构建契约：清空并复制 `public/` 到 `out/`，`inject-ga.mjs` 随后写入 `out/index.html`；`vercel.json`（Vercel）与 `edgeone.json`（EdgeOne Pages，v1.21.1 新增）均声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`——前者受项目设置优先级影响，后者覆盖控制台默认行为、防止平台按旧预设去找 `.next`。`edgeone.config.json` 另管边缘函数路由与 KV 绑定，二者职责不同 | ◻️ 低频 |
+| `scripts/build-static.mjs` + `vercel.json` + `edgeone.json` | 静态构建契约：清空并复制 `public/` 到 `out/`，`inject-ga.mjs` 随后写入 `out/index.html`；`vercel.json`（Vercel）与 `edgeone.json`（EdgeOne Pages，v1.21.1 新增，v1.21.19 起仅作回退）均声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`——前者受项目设置优先级影响，后者覆盖控制台默认行为、防止平台按旧预设去找 `.next`。`edgeone.config.json` 另管边缘函数路由与 KV 绑定，二者职责不同 | ◻️ 低频 |
 | `server/` | 本地服务模块化实现：`config.js`（路径/环境常量）、`env.js`（`.env.local` 加载）、`fs-util.js`（JSON 安全读 + 原子写）、`store.js`（技能名白名单；v1.16.25 移除内存 KV）、`blob-store.js`（**统一存储层**：Vercel Blob / 本地文件回退）、`kv-ops.js`（校验/计票共用逻辑）、`api-contract.js`（三端共享契约）、`ratelimit.js`（IP 限流持久化）、`api-ratelimit.js`（Serverless 轻量限流）、`api.js`（async `/api/votes`、`/api/favorites`）、`pages.js`（静态资源与 SPA 回退）、`security-headers.js`（安全响应头）、`file-api.js`（本地文件服务路由 `/api/upload`、`/api/files`）、`file-auth.js` / `file-validation.js` / `file-store.js`（文件服务鉴权、校验与 Vercel Blob / 本地文件存储）；根 `server.js` 为薄装配层 | ◻️ 低频 |
 | `api/` | **Vercel Serverless Functions**（v1.16.25 起）：`votes.js` / `favorites.js` 提供生产 `/api/votes`、`/api/favorites`，复用 `server/blob-store.js` + `server/kv-ops.js` + `server/api-contract.js`；`upload.js`（`POST /api/upload`）与 `files.js`（`GET` / `DELETE /api/files`）提供通用文件服务，复用 `server/file-store.js` + `server/file-auth.js`。均为同源接口，仅 204 OPTIONS 预检，不授予跨站权限 | ◻️ 低频 |
 | `server.js` | 本地服务入口（Express 薄装配，仅挂载 `server/` 各模块、维持中间件顺序） | ◻️ 低频 |
@@ -32,7 +32,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | `e2e/` | Playwright 冒烟测试（`smoke.spec.ts`，验证 `#grid` 渲染与 `#search-input` 过滤），CI `e2e` job 真实运行 | ◻️ 低频 |
 | ~~`live_page.html`~~ | **已移除**（v1.16.x）：曾为并行自包含快照，存在版本漂移风险，已从仓库删除；现仅 `src/index.html` 单一站点本体 | — |
 | `docs/` | 项目文档：`README.md`（全量文档索引与交叉引用）、`project.md`（约定）、`spec.md`（能力基线/权威契约）、`AGENTS.md`（协作指引）、`tasks.md` / `tasks-done.md`（任务清单）、`blob-storage.md`（文件存储）、`production-readiness.md`（生产就绪目标） | ✅ 本目录 |
-| `.github/` | Community Health Files（`CONTRIBUTING.md` 等）、Issue/PR 模板、CI 工作流（`ci.yml`，Bun + EdgeOne Pages + `bun.lock`） | ◻️ 低频 |
+| `.github/` | Community Health Files（`CONTRIBUTING.md` 等）、Issue/PR 模板、CI 工作流（`ci.yml`，Bun + Vercel + `bun.lock`） | ◻️ 低频 |
 
 > **关于旧工具链**：`build-skills-data.mjs`、`build.mjs`、`sync-tokens.mjs`、`sync-css.mjs`、`build-votes.mjs`、`import-from-github.mjs`、`tools/lib/taxonomy.mjs`、`src/lib/skills.ts`、`src/components/`、`src/app/globals.css` 等**已移除**，仅在历史 CHANGELOG / 旧文档中出现。**注意：`validate-skills.mjs` 已在 v1.16.x 恢复**，现位于 `tools/` 并校验 `skills/*/SKILL.md` 源 frontmatter，不再属于「已移除」清单。
 
@@ -49,7 +49,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 3. **验收**：`node tools/validate-skills.mjs`（SKILL.md frontmatter）、`npm run validate:yaml`（Bun 真 YAML 解析）、`node --test tools/lib/*.test.mjs`（data JSON + 三后端契约 + i18n 键位 + 数据链路 回归）、`npm run check:metrics`（指标与磁盘实算一致）、`tsc --noEmit`、`node tools/check-version.mjs`、`node tools/check-inline-js.mjs`；`npm run dev` 起 `server.js` 预览；`npm run e2e`（Playwright 冒烟）、必要时 `node scripts/verify-storage.mjs` 验证投票/收藏存储。
    - **改 id 时**：kebab-case 命名，同步 `src/index.html`（CSS/JS 选择器 + ARIA 关联）、三份 `prototype/*.html`、`e2e/smoke.spec.ts` 与 `DESIGN.md §4.7`；禁止重复 id 与 camelCase 别名。
    - **拆分约束**：自有源码（`server/`、`tools/`、`scripts/`、`e2e/`、`api/`、`edge-worker.js`）均须 ≤200 行；`src/index.html` 按 [spec.md §7 红线 10](spec.md) 作为自包含单文件应用豁免；`skills/` 为上游技能包，不纳入本项目源码拆分范围；文档（含 `prototype/*.html` 设计稿）保持完整不拆分。
-4. **发版**：bump `package.json` version → 更新 `CHANGELOG.md` → push main 全绿自动发布为主（CI 校验 → 构建 → E2E → EdgeOne Pages 静态部署 → 自动创建 `vX.Y.Z` tag 与 GitHub Release）；`npm run tag` + 推送 tag 仅作手动补发路径。
+4. **发版**：bump `package.json` version → 更新 `CHANGELOG.md` → push main 全绿自动发布为主（CI 校验 → 构建 → E2E → Vercel 部署 → 自动创建 `vX.Y.Z` tag 与 GitHub Release）；`npm run tag` + 推送 tag 仅作手动补发路径。
 5. **归档**：完成后将 `tasks.md` 任务状态更新为「已完成」，移入 `docs/tasks-done.md`；无 `openspec archive` 步骤。
 
 ---
@@ -71,7 +71,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | 技能（Skill） | `skills/<name>/` 目录，含 `SKILL.md`（frontmatter + 说明），本仓库最小可分发单元 |
 | 应用 / 展示应用 | `src/index.html`：自包含静态单页（原生 JS、内联 `window.SKILLS_DATA`），即站点本体 |
 | 本地服务 | `server/`（config/env/fs-util/store/blob-store/kv-ops/api-contract/ratelimit/api-ratelimit/api/pages/security-headers/file-api/file-auth/file-validation/file-store）+ 薄装配 `server.js`（Express）：静态托管收窄为 `public/` 与 `/skills`，提供 `/api/votes`、`/api/favorites`、`/api/upload`、`/api/files`；无 token 时 KV 落 `data/kv-store.json`，限流持久化 `data/ratelimit.json`（120 次/分/IP） |
-| 生产后端 | 生产 API 契约由 `api/`（Vercel Serverless Functions：`votes.js` / `favorites.js` / `upload.js` / `files.js`）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务） |
+| 生产后端 | 唯一生产平台为 **Vercel**（v1.21.19 起）：`api/`（Vercel Serverless Functions：`votes.js` / `favorites.js` / `upload.js` / `files.js`）+ `server/blob-store.js`（Vercel Blob），静态 `out/` 与函数同项目部署；CI 以 `vercel build` + `vercel deploy --prebuilt` 发布，健康检查覆盖 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js` / `edgeone.config.json` / `edgeone.json` 仅作回退，不参与生产部署 |
 | 数据源（展示数据） | `data/skills-data.json`：提交态、**手工维护**的技能元数据（**61 条技能 / 60 可见**；**无 `SKILL.md`→data 自动生成脚本**）；`skills/*/SKILL.md` 是技能**内容**权威，二者间无自动桥接（`sync:data` 仅 data→内联单向） |
 | 派生指标 | `data/skills-metrics.json`：顶层 `{ skills: Record<string, SkillMetrics> }`，**脚本按磁盘实算生成、提交态入库，禁止手填**（`npm run sync:metrics` 写入，`npm run check:metrics` 校验） |
 | 投票/收藏真源 | 生产 Vercel Blob 私有对象 `kv-store.json`（v1.16.25 起，`{ votes, favorites }`）；本地无 token 时回退 `data/kv-store.json`（原子写） |

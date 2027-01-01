@@ -1,9 +1,9 @@
 # 任务清单（未完成任务） — Agent Skills Hub
 
-> 路径：`docs/tasks.md` · 版本：1.21.18
-> 最后更新：**2026-12-30（UTC+8）**（v1.21.18）。
-> 本文件仅保存**未完成**任务；已完成任务全部归档于 `docs/tasks-done.md`（迭代一至四十三）。
-> 版本单一来源 `package.json.version`（当前 **v1.21.18**）。
+> 路径：`docs/tasks.md` · 版本：1.21.19
+> 最后更新：**2027-01-01（UTC+8）**（v1.21.19）。
+> 本文件仅保存**未完成**任务；已完成任务全部归档于 `docs/tasks-done.md`（迭代一至四十四）。
+> 版本单一来源 `package.json.version`（当前 **v1.21.19**）。
 > 界面语言优先级：简体中文 > 繁体中文 > 英语（见 `docs/spec.md` §5 / `src/index.html` 内联 i18n）。
 
 ---
@@ -13,7 +13,7 @@
 | # | 任务 | 优先级 | 状态 | 备注 |
 |---|---|---|---|---|
 | 1 | 补录「桌面与客户端」领域技能 | P3 | ⛔ 阻塞（缺真实素材） | 2026-12-28 复核：`skills/` 61 个技能目录与 `data/skills-data.json`（61 条技能 / 60 可见；内联分类键 12 个、可见分类 11 个）均无桌面/客户端相关 SKILL.md；按数据真实性红线**不编造**。需用户提供 ≥1 份真实技能素材（SKILL.md + frontmatter 六字段）后补录，并同步 data / 内联数据 / SEO 资产 |
-| 2 | 修复生产 `/api/*` 可达性并确定唯一生产平台（原 #2 / #5 合并） | P0 | ⬜ 待开始（平台侧） | 复核日期 **2026-12-30**（历史 2026-11-24 复核：`https://skills.ewuse.com/` 200、`/llms.txt` 200、`/data/skills-data.json` 200，但 `/api/votes`、`/api/favorites` 的 GET/OPTIONS 均 **404**）。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认。**唯一生产平台待决策**；落地动作：① 决策 Vercel（切域名与 Blob token）或 EdgeOne（部署 `edge-worker.js` + 绑定 `ASH_KV`）；② **CI 健康检查纳入 `/api/votes`、`/api/favorites`**；③ 部署后复测 200/400/429/503 |
+| 2 | 修复生产 `/api/*` 可达性并确定唯一生产平台（原 #2 / #5 合并） | P0 | ⛔ 阻塞（平台侧配置 + 域名解析） | **平台决策已定（v1.21.19）：Vercel 为唯一生产平台**。CI 部署已由 EdgeOne Pages 改为 `vercel pull` → `vercel build` → `vercel deploy --prebuilt`（静态站点与 `api/*` 函数同项目同源），健康检查纳入 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）；EdgeOne 三份配置降级为回退。**2027-01-01 复核**：`skills.ewuse.com` 已**无 A 记录**（apex `ewuse.com` 解析正常，NS 仍为 DNSPod），线上站点与 `/api/*` 当前均不可达。**剩余动作（用户/平台侧）**：① Vercel 建项目并配置 `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` 与项目环境变量 `BLOB_READ_WRITE_TOKEN`、`GA_MEASUREMENT_ID`；② 为 `skills.ewuse.com` 重新添加解析指向 Vercel；③ 首次部署后复测 200/400/429/503 |
 | 3 | 技能数据级繁体化 | P3 | ⛔ 阻塞（需授权安装工具） | 2026-12-28 复核：Bun 已验证可用（CI YAML 解析实测），可执行 `bun add -d opencc-js` 后自动转换；但安装新依赖 + 改写 61 条真实数据 + 同步 UI/SEO 属重大改动，需用户**明确授权**后推进。UI 已有 `tw \|\| zh` 回退，数据层缺 `tw*` 字段 |
 
 ---

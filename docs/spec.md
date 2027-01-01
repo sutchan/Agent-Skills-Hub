@@ -1,9 +1,9 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.18
+> 路径：`docs/spec.md` · 版本：1.21.19
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 全量文档索引与交叉引用见 [docs/README.md](README.md)；仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
-> ⚠️ 本 spec 反映**截至 v1.21.18 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
+> ⚠️ 本 spec 反映**截至 v1.21.19 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
 
 ---
 
@@ -11,9 +11,9 @@
 
 - **项目定位**：Agent 技能集合仓库。技能内容权威 = 磁盘 `skills/<name>/SKILL.md`；展示数据 = 提交态 `data/skills-data.json`（**手工维护，无从 `SKILL.md` 自动生成脚本**）。
 - **应用形态**：自包含静态单页 `src/index.html`（原生 JS、内联 `window.SKILLS_DATA` + CSS）为站点本体，**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与投票/收藏 API。
-- **生产后端表述**：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **生产后端表述**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **设计规范权威源**：`prototype/`（`DESIGN.md` / `COMPONENTS.md` 等）；设计令牌历史上源自 `prototype/src/styles/tokens.css`，现随产物**内联进 `src/index.html`**。
-- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.18**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
+- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.19**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
 
 ---
 
@@ -143,12 +143,12 @@ type SkillsData = {
 - **本地**：`npm run dev` / `npm run start` = `node server.js`（Express，默认 `http://localhost:3000`），`GET /` 返回 `src/index.html`，并提供 `/api/votes`、`/api/favorites`。
 - **构建**：`npm run build` = `npm run sync:data`（内联数据 + SEO/GEO 资产 + `server/skill-names.json`）→ `node scripts/build-static.mjs`（清空并复制 `public/` 到 `out/`）→ `node scripts/inject-ga.mjs`（写出 `out/index.html`）。**v1.21.0 起移除 Next.js**：站点为纯静态产物，无框架运行时、无 `.next` 中间目录，构建链跨平台一致（无 Unix 专用语法），源文件缺失时硬失败。`inject-ga.mjs` 一次性替换 `__GA_MEASUREMENT_ID__`（环境变量，缺省回退 `G-WQDDVB14PF`）、`__APP_VERSION__`、`__BUILD_ID__`。真实可部署物 = `src/index.html` + `public/` + `data/` + `skills/` + `out/`。
 - **Vercel 静态发布 + Serverless API（v1.21.0 契约）**：`vercel.json` 固定 `framework: null`（纯静态发布，禁用框架检测）/ `buildCommand: "npm run build"` / `outputDirectory: "out"`。构建链为 `sync:data → build-static → inject-ga`。**项目设置优先级高于仓库配置**：Vercel 控制台需把 Framework Preset 设为 Other / Static，Output Directory 设为 `out` 或清空；`GA_MEASUREMENT_ID` 由环境变量注入，缺省回退。Vercel 发布静态产物 `out/`，并自动识别仓库根 `api/` 目录为 Serverless Functions：`api/votes.js`、`api/favorites.js` 提供 `/api/*` 投票收藏，存储走 Vercel Blob（`BLOB_READ_WRITE_TOKEN`）。
-- **EdgeOne Pages 静态发布（v1.21.1 契约）**：仓库根 `edgeone.json` 声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`（顶层字段，**覆盖控制台默认行为**），避免平台沿用旧框架预设在构建后去 `lstat .next` 而报 `ENOENT` / CLI exit 18（v1.21.1 实际故障）。纯静态站点**无需 `framework` 字段**（官方 `edgeone.json` 文档未收录该键）；`nodeVersion` 也不固定，使用平台预装版本。注意与 `edgeone.config.json` 区分：后者只配置边缘函数的路由（`*/api/*` → `edge-worker.js`）与 KV 绑定（`ASH_KV`），不参与静态产物收集。
+- **EdgeOne Pages 静态发布（v1.21.1 契约，v1.21.19 起降级为回退方案）**：仓库根 `edgeone.json` 声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`（顶层字段，**覆盖控制台默认行为**），避免平台沿用旧框架预设在构建后去 `lstat .next` 而报 `ENOENT` / CLI exit 18（v1.21.1 实际故障）。纯静态站点**无需 `framework` 字段**（官方 `edgeone.json` 文档未收录该键）；`nodeVersion` 也不固定，使用平台预装版本。注意与 `edgeone.config.json` 区分：后者只配置边缘函数的路由（`*/api/*` → `edge-worker.js`）与 KV 绑定（`ASH_KV`），不参与静态产物收集。
 - **SEO / GEO**：`public/` 为抓取层唯一发布入口，含 `robots.txt`（允许公开内容、`Disallow: /api/`、`Sitemap` 指令）、`sitemap.xml`（首页 + 独立关于页；hash 深链复用同一首页 HTML，列入即重复内容）、`llms.txt`（生成式引擎摘要，含关于页入口）、`llms-full.txt`（全部可见技能可读清单）、`about.html`（独立关于页，见下）、`data/skills-data.json`（权威数据的只读发布副本，保证 `/data/skills-data.json` 在 `out/` 中可达）。`src/index.html` 仅 `SEO-JSONLD:BEGIN/END` 之间为生成区：首页 head 的 `WebSite`/`CollectionPage`/`SoftwareApplication` 三类 JSON-LD；**首页不再展示任何关于区块**（无 `SEO-DIRECTORY` 生成区、无 `#site-directory`）。全部关于引导、7 条 FAQ 与数据入口由独立关于页 `public/about.html` 承载，由 `scripts/seo/render-about.mjs` 生成、自包含静态 HTML，承载 `AboutPage`/`FAQPage` JSON-LD（正文复用 `render-page.mjs` 的 `renderAboutBody()`，数字同样实算）；页面不展示技能索引；结构化数据与可见正文同页。本地 `GET /about` 301 到 `/about.html`（`server/pages.js`），静态部署由 `public/` → `out/` 直接发布。生成逻辑在 `scripts/seo/{facts,render-assets,render-page,render-about}.mjs` 与 `scripts/sync-seo-assets.mjs`，数量/分类/描述**一律从 `data/skills-data.json` 实算**，写入幂等；`npm run sync:seo` 手动触发，`sync:data` 与 `build` 自动触发。首页 head 为单一 `<h1>`、各页 canonical 指向自身绝对 URL；三语共用一 URL，不添加 `hreflang` 自引用，语言由 `og:locale` + `documentElement.lang` 表达。
 - **生产 API（v1.16.25 起 Vercel Blob）**：`api/votes.js` / `api/favorites.js`（Vercel Serverless Functions）实现投票/收藏，存储为 Vercel Blob 私有对象 `kv-store.json`（`{ votes: {<name>:{up}}, favorites: {<name>:true} }`）；`server/blob-store.js` 封装读写（生产 `VERCEL=1` 走 Blob，本地无 token 回退 `data/kv-store.json`），`server/kv-ops.js` 提供两端共用校验/计票。契约与前端 `/api/*` 保持一致。历史 `edge-worker.js` + EdgeOne Edge KV（`ASH_KV`，键 `vote:<name>`/`fav:<name>`）为旧生产方案，保留文件作回退参考但**不再是默认生产路径**；`vercel.json` 下 `/api/*` 由 Vercel Functions 提供。
 - **三后端接口契约（v1.21.0 单一来源）**：投票/收藏存在三个后端实现（本地 Express `server/api.js`、Vercel Functions `api/*.js`、EdgeOne 边缘函数 `edge-worker.js`）。共享判定在 Express/Vercel 侧由 `server/api-contract.js` 提供（限流 → 存储可用性 → 白名单可用性 → JSON 解析 → 名称校验）；白名单不可用一律 **fail-closed 返回 503**（`STORE_UNAVAILABLE`），名称非法 400（`Invalid or missing skill name` / `Skill name not found in whitelist`），非法 JSON 400，限流 429（`RATE_LIMITED`）。`server/kv-ops.js` 的错误文案取自该模块常量；边缘函数无法 import，靠源码断言保证文案一致。**已知待统一项**：三端限流阈值/429 文案与边缘函数存储检查仍待统一（见 `docs/tasks.md`）。
 - **技能名白名单（三端一致）**：白名单来源优先级 `server/skill-names.json`（构建期生成，随 Serverless Function 打包）→ `data/skills-data.json`（本地回退）→ 空（写接口停用）。边缘函数内联同一名单（`edge-worker.js` 的 `SKILL_NAMES_INLINE`，由 `scripts/sync-inline-data.mjs` 生成），**白名单为空即拒绝写入**，不再退化为「仅格式校验」。
-- **CI/CD**（`.github/workflows/ci.yml`，**Bun + `bun.lock`** `--frozen-lockfile`）：串行流水线 `validate`（`tsc --noEmit` + `bun run test`（node --test tools/lib：data JSON + 三后端契约 + i18n 键位 + 数据链路）+ `tools/validate-skills.mjs` + `tools/check-skill-yaml.mjs` + `bun run check:metrics`（技能指标与磁盘实算一致）+ `npm run check:docs`（版本一致性 + 相对文档链接）+ `tools/check-inline-js.mjs`）→ `build`（生成 `out/`、校验产物（版本注入 + 占位符残留）、上传构件）→ `e2e`（Playwright，`webServer` = `node server.js`，跑 `e2e/smoke.spec.ts`）→ `deploy`（`npx edgeone pages deploy ./out` 到 EdgeOne Pages）→ `release`（`refs/tags/v*` 或 main 分支触发，抽 CHANGELOG 发行说明，附 `data/*.json`）。
+- **CI/CD**（`.github/workflows/ci.yml`，**Bun + `bun.lock`** `--frozen-lockfile`）：串行流水线 `validate`（`tsc --noEmit` + `bun run test`（node --test tools/lib：data JSON + 三后端契约 + i18n 键位 + 数据链路）+ `tools/validate-skills.mjs` + `tools/check-skill-yaml.mjs` + `bun run check:metrics`（技能指标与磁盘实算一致）+ `npm run check:docs`（版本一致性 + 相对文档链接）+ `tools/check-inline-js.mjs`）→ `build`（生成 `out/`、校验产物（版本注入 + 占位符残留）、上传构件）→ `e2e`（Playwright，`webServer` = `node server.js`，跑 `e2e/smoke.spec.ts`）→ `deploy`（`vercel pull` → `vercel build` → `vercel deploy --prebuilt` 到 Vercel，随后健康检查 `/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites`）→ `release`（`refs/tags/v*` 或 main 分支触发，抽 CHANGELOG 发行说明，附 `data/*.json`）。
 - **发版（v1.16.18 起自动，规范：所有工作流全绿后自动发布 Releases）**：bump `package.json` version → 更新 `CHANGELOG.md` → push main；`validate`/`build`/`e2e`/`deploy` 全部通过后，`release` job 幂等检查 `v{version}` Release——不存在则经 GitHub API 自动创建注解 tag（基于本次 HEAD，与部署同一提交）并发布；已存在则跳过（版本未 bump 的普通 push 不重复发版）。手动补发路径：`npm run tag` + 推送 `v*` tag。
 
 ---
@@ -207,7 +207,7 @@ type SkillsData = {
 - **8.2 无 `SKILL.md`→`data` 生成器**：`data/skills-data.json` 由外部 skills-manager 基于 §2 六字段 frontmatter 生成并手工提交仓库；仓库内不保留反向生成脚本，**属已确认设计取舍**（非 bug）。新增/修改技能须先满足 §2 契约（`validate-skills.mjs` 软门禁提示缺失字段），再经 skills-manager 落 `data/`。注意与 §3 的 `skills-metrics.json` 区分：后者**有**脚本（`npm run sync:metrics`）按磁盘实算生成，不依赖 skills-manager。
 - **8.3 `live_page.html`（已失效）**：该并行快照文件已从仓库移除，本条仅存档；`npm run sync:data` 现只更新 `src/index.html`（唯一站点本体）、`public/data/skills-data.json`（发布副本）与两处白名单清单，若未来恢复快照文件需重新评估同步策略。
 - **8.4 过期引用残留（v1.16.18 部分清理）**：`src/index.html` 头注释与 og 注释、`.gitignore` 幽灵规则已清理；历史 CHANGELOG 中旧双轨版本号（1.20.x / 2026-08 的 1.16.x 与现行体系重名）仅存档不动。
-- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件改为内联技能名白名单 + fail-closed（当前 v1.21.18 为 61 个技能名，由 `npm run sync:data` 派生），**重新部署需在控制台粘贴最新文件**（生产主路径已是 Vercel Functions + Blob，边缘方案仅作回退参考）。
+- **8.5 边缘产物部署保证**：`edge-worker.js` / `edgeone.config.json` 在仓库根，构建脚本不把它们纳入 `out/`（EdgeOne 侧按平台约定单独部署）；其随 EdgeOne 部署的保证未在流水线中明确，待确认。v1.21.0 起该文件改为内联技能名白名单 + fail-closed（当前 v1.21.18 为 61 个技能名，由 `npm run sync:data` 派生），**若启用需在控制台粘贴最新文件**（生产主路径为 Vercel Functions + Blob，边缘方案仅作回退参考）。
 - **8.6 投票/收藏未引入内存缓存（有意取舍）**：`server/blob-store.js` 每次写请求走「读-改-写」全量覆盖，理论上可加内存缓存降低 Blob 读放大；但 Vercel Blob 无原子自增，缓存会让并发写互相覆盖、造成计数丢失（数据正确性优先于读性能），故**保持无缓存**。当前写入量级（展示型投票/收藏）下该取舍可接受；若未来写入量显著上升，需改用支持原子自增的存储而非加缓存。
 
 **历史已修复（记录备查，勿再标为问题）**：

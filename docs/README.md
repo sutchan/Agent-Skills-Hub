@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.18
+> 路径：`docs/README.md` · 版本：1.21.19
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -63,13 +63,13 @@
 | 配置文件 | 职责 | 权威上位 / 消费方 | 校验命令 |
 |---|---|---|---|
 | [`vercel.json`](../vercel.json) | Vercel 静态构建：`framework: null`、`buildCommand`、`outputDirectory: out` | `npm run build` / Vercel | `npm run build` |
-| [`edgeone.json`](../edgeone.json) | EdgeOne Pages 静态构建：`buildCommand`、`outputDirectory: out` | `npm run build` / EdgeOne Pages | `npm run build` |
-| [`edgeone.config.json`](../edgeone.config.json) | 历史 EdgeOne 边缘函数路由 `*/api/*` 与 KV 绑定 `ASH_KV`（回退方案，未纳入当前 CI 部署） | [`edge-worker.js`](../edge-worker.js) | `node tools/lib/edge-worker.test.mjs` |
+| [`edgeone.json`](../edgeone.json) | EdgeOne Pages 静态构建：`buildCommand`、`outputDirectory: out`（v1.21.19 起仅作回退） | `npm run build` / EdgeOne Pages | `npm run build` |
+| [`edgeone.config.json`](../edgeone.config.json) | 历史 EdgeOne 边缘函数路由 `*/api/*` 与 KV 绑定 `ASH_KV`（回退方案，不参与生产部署） | [`edge-worker.js`](../edge-worker.js) | `node tools/lib/edge-worker.test.mjs` |
 | [`metadata.json`](../metadata.json) | EdgeOne Makers 项目元数据 | 平台侧 | 平台侧核对 |
 | [`tsconfig.json`](../tsconfig.json) | TypeScript 类型检查范围 | `npm run lint` | `npm run lint` |
 | [`playwright.config.ts`](../playwright.config.ts) | E2E `webServer`（`node server.js` @ `E2E_PORT` 默认 3173） | `npm run e2e` | `npm run e2e` |
 | [`bun.lock`](../bun.lock) | 依赖可复现锁文件 | `.github/actions/setup-env/action.yml` | `bun install --frozen-lockfile` |
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 校验 → 构建 → E2E → EdgeOne Pages 静态部署 → Release | 全仓 | CI 实跑 |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | 校验 → 构建 → E2E → Vercel 部署（含 `/api/*` 健康检查）→ Release | 全仓 | CI 实跑 |
 | [`.github/actions/setup-env/action.yml`](../.github/actions/setup-env/action.yml) | Bun / Node 版本与依赖缓存 | CI 各 job | CI 实跑 |
 | [`.github/dependabot.yml`](../.github/dependabot.yml) | [`bun.lock`](../bun.lock)、`.github/workflows/ci.yml` | 依赖升级与安全公告 PR | 平台侧（Dependabot 运行时）；合并仍走 CI 全量门禁 |
 
@@ -87,7 +87,7 @@
 |---|---|
 | 技能规模 | **61 条技能 / 60 可见**（唯一隐藏技能 `agent-browser`），权威源 [`data/skills-data.json`](../data/skills-data.json) |
 | 分类规模 | 14 大稳定领域契约；**内联分类键 12 个、可见分类 11 个**（「自动化与集成」仅含隐藏技能 `agent-browser`） |
-| 生产 API 主路径 | 生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 [`docs/tasks.md`](tasks.md) 的 P0 任务） |
+| 生产 API 主路径 | 唯一生产平台为 **Vercel**（v1.21.19 起）：`api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob），静态 `out/` 与函数同项目部署；CI 以 `vercel build` + `vercel deploy --prebuilt` 发布，健康检查覆盖 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js` / `edgeone.config.json` / `edgeone.json` 仅作回退（见 [`docs/tasks.md`](tasks.md)） |
 | 版本单一来源 | [`package.json`](../package.json) 的 `version`；所有版本展示位与文档头与之一致，由 `node tools/check-version.mjs` 校验 |
 | 界面语言优先级 | 简体中文 `zh`（默认）> 繁体中文 `tw`（`html lang="zh-Hant"`）> 英语 `en`；三语词条键位一一对应 |
 | 单文件应用例外 | `src/index.html` 为自包含单页应用，按 [`docs/spec.md`](spec.md) §7 红线 10 豁免「>200 行拆分」 |

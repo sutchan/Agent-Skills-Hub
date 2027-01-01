@@ -1,10 +1,10 @@
 # Agent Skills Hub · 原型设计规范（Design Spec）
 
-> 路径：`prototype/DESIGN.md` · 版本：1.21.18
+> 路径：`prototype/DESIGN.md` · 版本：1.21.19
 > 本文档是**视觉 / 交互设计的事实来源（Single Source of Truth）**，涵盖设计原则、设计系统、组件库、交互标准与响应式规范。
 > 适用目录：`prototype/`（已重命名自 `site/`）。
 >
-> **实际交付形态（与 docs/spec.md §1 对齐）**：站点本体为自包含静态单页 `src/index.html`（原生 JS + 内联 CSS + 内联 `window.SKILLS_DATA`）；`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；本地预览由 `server/`（Express）提供。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。本 DESIGN.md 的**设计令牌与组件规范依然为准**，但「由 `tools/build.mjs` 从 `prototype/src` 拼装产物」的旧构建流程已废弃，请勿据此重建产物。
+> **实际交付形态（与 docs/spec.md §1 对齐）**：站点本体为自包含静态单页 `src/index.html`（原生 JS + 内联 CSS + 内联 `window.SKILLS_DATA`）；`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；本地预览由 `server/`（Express）提供。生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。本 DESIGN.md 的**设计令牌与组件规范依然为准**，但「由 `tools/build.mjs` 从 `prototype/src` 拼装产物」的旧构建流程已废弃，请勿据此重建产物。
 
 ---
 
@@ -263,7 +263,7 @@
 - 构建：`npm run build` = `npm run sync:data` → `scripts/build-static.mjs`（生成 `out/`）→ `scripts/inject-ga.mjs`（注入 GA/版本/构建号）；无前端运行时依赖，无 Next.js / react。
 - 数据源：磁盘 `skills/<name>/SKILL.md`（六字段契约）→ 手工维护 `data/skills-data.json` → `scripts/sync-inline-data.mjs`（仅读 skills-data.json）派生注入 `src/index.html` 内联数据块。
 - 分发形态：仓库保留 `src/index.html`（唯一可运行产物）与 `prototype/`（设计文档与设计稿，不再含可运行构建产物）。
-- 本地预览与部署：`server/`（Express）提供静态服务与投票/收藏 API，静态托管服务 `out/`。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署；CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- 本地预览与部署：`server/`（Express）提供静态服务与投票/收藏 API，静态托管服务 `out/`。唯一生产平台为 **Vercel**（v1.21.19 起）：`api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob），静态 `out/` 与函数同项目部署；CI 以 `vercel build` + `vercel deploy --prebuilt` 发布并检查 `/api/votes`、`/api/favorites`；`edge-worker.js` / `edgeone.config.json` / `edgeone.json` 仅作回退（见 `docs/tasks.md`）。
 
 ---
 

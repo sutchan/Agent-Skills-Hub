@@ -1,4 +1,4 @@
-# CI/CD —— 单一串行流水线：校验 → 构建 → 测试 → 部署(EdgeOne) → 发布(GitHub Release)
+# CI/CD —— 单一串行流水线：校验 → 构建 → 测试 → 部署(Vercel) → 发布(GitHub Release)
 #
 # 触发：
 #   push 到 main        → 校验 + 构建 + 测试 + 生产部署（不发布 Release）
@@ -32,8 +32,11 @@
 #
 # 包管理器：Bun（BUN_VERSION 固定为具体版本；仓库已提交 bun.lock，
 #           `bun install --frozen-lockfile` 保证可复现构建，依赖不一致直接失败）。
-# 部署平台：EdgeOne Pages
-# 前置 Secret：EDGEONE_API_TOKEN（Settings → Secrets and variables → Actions）；缺省时跳过部署并提示。
+# 部署平台：Vercel（唯一生产平台，v1.21.19 起收敛；EdgeOne 仅保留回退方案，不参与 CI 部署）
+# 前置 Secret：VERCEL_TOKEN、VERCEL_ORG_ID、VERCEL_PROJECT_ID（Settings → Secrets and variables → Actions）；
+#             缺省时不做部署并硬失败（PR 预览降级告警），不发版。
+# 生产构建在 Vercel 侧执行（`vercel build` 复用项目环境变量，含 GA_MEASUREMENT_ID），
+# 因此静态站点与 api/* Serverless Functions 同项目部署，/api/* 与站点天然同源。
 #
 # 部署产物目录：站点为纯静态产物（src/index.html + public/），构建脚本 scripts/build-static.mjs
 # 直接生成 `out/`，下方部署步骤上传并部署 `./out`（无框架运行时，不存在 .next 中间目录）。
@@ -63,7 +66,7 @@ permissions:
 env:
   NODE_VERSION: "22"
   BUN_VERSION: "1.4.3"
-  HAS_TOKEN: ${{ secrets.EDGEONE_API_TOKEN != '' }}
+  HAS_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
 
 jobs:
   # ───────────────────────── 校验 ─────────────────────────
@@ -149,12 +152,12 @@ jobs:
           test -f out/data/skills-data.json
           node -e "const fs=require('fs');const h=fs.readFileSync('out/index.html','utf8');const v=require('./package.json').version;if(!h.includes('content=\"'+v+'\"')){console.error('产物缺少版本号 '+v);process.exit(1);}if(/__APP_VERSION__|__BUILD_ID__|__GA_MEASUREMENT_ID__/.test(h)){console.error('产物残留占位符');process.exit(1);}console.log('✓ 构建产物校验通过：'+v);"
 
-      - name: 上传部署构件（out/，供 deploy 复用）
+      - name: 留存构建构件（out/，供排查与回滚取证；部署在 Vercel 侧按项目设置重构建）
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: out-build-${{ github.sha }}
           path: out
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
 
   # ───────────────────────── E2E 冒烟 ─────────────────────────
@@ -205,7 +208,7 @@ jobs:
 
   # ───────────────────────── 部署 ─────────────────────────
   deploy:
-    name: 部署（EdgeOne Pages）
+    name: 部署（Vercel）
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [e2e]
@@ -226,33 +229,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 安装 Node.js（供 edgeone CLI）
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - name: 环境准备（Bun + Node + 依赖，`vercel build` 需要已安装依赖）
+        uses: ./.github/actions/setup-env
         with:
+          bun-version: ${{ env.BUN_VERSION }}
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: 下载构建构件（out）
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: out-build-${{ github.sha }}
-          path: out-artifact
-
-      - name: 还原构建产物至 ./out
-        run: |
-          # output:"export" 产物落于 out/，统一还原为 ./out
-          if [ -d out-artifact/out ]; then
-            rm -rf out && mv out-artifact/out out
-          else
-            rm -rf out && mv out-artifact out
-          fi
-          test -d out && echo "✓ 已还原 out/"
-
-      - name: 解析部署目标
+      - name: 解析部署环境
         id: target
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_ENV: ${{ github.event.inputs.environment }}
-          PROJECT_NAME: ${{ vars.EDGEONE_PROJECT_NAME }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "env=${INPUT_ENV:-production}" >> "$GITHUB_OUTPUT"
@@ -261,35 +248,45 @@ jobs:
           else
             echo "env=production" >> "$GITHUB_OUTPUT"
           fi
-          echo "name=${PROJECT_NAME:-agent-skills-hub}" >> "$GITHUB_OUTPUT"
 
-      - name: 部署到 EdgeOne Pages
+      - name: 部署到 Vercel（pull 项目配置 → 生产构建 → 预构建产物发布）
         id: deploy
         if: env.HAS_TOKEN == 'true'
         env:
-          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
-          DEPLOY_NAME: ${{ steps.target.outputs.name }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           DEPLOY_ENV: ${{ steps.target.outputs.env }}
         run: |
-          set -o pipefail
-          # 固定 edgeone CLI 版本以获得可复现部署（#10）；升级时同步更新下方版本号。
-          npx --yes edgeone@1.6.45 pages deploy ./out \
-            -n "$DEPLOY_NAME" \
-            -t "$EDGEONE_API_TOKEN" \
-            -e "$DEPLOY_ENV" 2>&1 | tee deploy.log
-          url=$(grep -o 'EDGEONE_DEPLOY_URL=.*' deploy.log | head -1 | cut -d'=' -f2-)
-          pid=$(grep -o 'EDGEONE_PROJECT_ID=.*' deploy.log | head -1 | cut -d'=' -f2-)
+          set -euo pipefail
+          # 固定 vercel CLI 版本以获得可复现部署（与仓库锁定版本保持一致）；升级时同步更新此版本号。
+          CLI="vercel@69.12.0"
+          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::缺少 secret ${key}，无法部署到 Vercel"
+              exit 1
+            fi
+          done
+          target_args=()
+          if [ "$DEPLOY_ENV" = "production" ]; then
+            target_args+=(--prod)
+          fi
+          # pull：拉取项目设置与环境变量（GA_MEASUREMENT_ID / BLOB_READ_WRITE_TOKEN 在 Vercel 项目侧配置）
+          npx --yes "$CLI" pull --yes --environment="$DEPLOY_ENV" --token="$VERCEL_TOKEN" > /dev/null
+          # build：按项目设置执行 npm run build，产出 .vercel/output（静态站点 + api/* Serverless Functions）
+          npx --yes "$CLI" build "${target_args[@]}" --token="$VERCEL_TOKEN"
+          # deploy --prebuilt：直接发布已构建产物，不再二次构建
+          url=$(npx --yes "$CLI" deploy --prebuilt "${target_args[@]}" --token="$VERCEL_TOKEN" | tail -1)
           echo "url=${url}" >> "$GITHUB_OUTPUT"
-          echo "project_id=${pid}" >> "$GITHUB_OUTPUT"
           {
-            echo "### EdgeOne Pages 部署"
+            echo "### Vercel 部署"
             echo ""
-            echo "| 项目 | 环境 | 链接 |"
+            echo "| 平台 | 环境 | 链接 |"
             echo "|---|---|---|"
-            echo "| $DEPLOY_NAME | $DEPLOY_ENV | ${url:-（CLI 未返回链接）} |"
+            echo "| Vercel | $DEPLOY_ENV | ${url:-（CLI 未返回链接）} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 部署后健康检查（首页 + GEO/数据资产）
+      - name: 部署后健康检查（首页 + GEO/数据资产 + /api/* 同源可达）
         id: health
         if: env.HAS_TOKEN == 'true'
         env:
@@ -297,25 +294,34 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DEPLOY_URL:-}" ]; then
-            echo "::error::EdgeOne CLI 未返回部署 URL，无法执行健康检查；本次不发版"
+            echo "::error::vercel CLI 未返回部署 URL，无法执行健康检查；本次不发版"
             exit 1
           fi
           base="${DEPLOY_URL%/}"
-          for path in / /llms.txt /data/skills-data.json; do
-            ok="false"
+          # 单次探测只取状态码，不跟随错误页；重试 10 次（每次间隔 5s）应对平台冷启动/传播延迟。
+          probe() { curl -sS -m 10 -o /dev/null -w '%{http_code}' -X "$2" "$1" || true; }
+          assert_code() { # $1=路径 $2=方法 $3=期望状态码
+            code=""
             for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              if curl -fsS -m 10 -o /dev/null "${base}${path}"; then
-                ok="true"
-                break
+              code=$(probe "${base}$1" "$2")
+              if [ "$code" = "$3" ]; then
+                echo "✓ $2 $1 -> $code"
+                return 0
               fi
               sleep 5
             done
-            if [ "$ok" != "true" ]; then
-              echo "::error::部署后健康检查失败：${base}${path}（10 次重试均失败）"
-              exit 1
-            fi
-            echo "✓ ${path}"
-          done
+            echo "::error::部署后健康检查失败：$2 $1 期望 $3，实际 ${code:-无响应}（10 次重试均失败）"
+            return 1
+          }
+          # 静态页面与 GEO/数据资产
+          assert_code / GET 200
+          assert_code /llms.txt GET 200
+          assert_code /data/skills-data.json GET 200
+          # API 契约：OPTIONS 预检 204（不授予跨站权限）、GET 200（读计数）
+          assert_code /api/votes OPTIONS 204
+          assert_code /api/favorites OPTIONS 204
+          assert_code /api/votes GET 200
+          assert_code /api/favorites GET 200
           echo "deployed=true" >> "$GITHUB_OUTPUT"
 
       - name: 生产环境缺少部署密钥则硬失败
@@ -323,11 +329,11 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          echo "::error::未检测到 EDGEONE_API_TOKEN，无法部署；本次不会发布 Release。"
+          echo "::error::未检测到 VERCEL_TOKEN，无法部署；本次不会发布 Release。"
           {
             echo "### 部署失败"
             echo ""
-            echo "❌ 未配置 \`EDGEONE_API_TOKEN\`。构建已通过，但未部署、不会发版。"
+            echo "❌ 未配置 \`VERCEL_TOKEN\`（并需 \`VERCEL_ORG_ID\`、\`VERCEL_PROJECT_ID\`）。构建已通过，但未部署、不会发版。"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$EVENT_NAME" != "pull_request" ]; then
             exit 1
@@ -342,20 +348,18 @@ jobs:
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
-          PROJECT_ID: ${{ steps.deploy.outputs.project_id }}
           DEPLOY_ENV: ${{ steps.target.outputs.env }}
-          PROJECT_NAME: ${{ steps.target.outputs.name }}
         with:
           script: |
-            const marker = '<!-- edgeone-preview -->';
+            const marker = '<!-- vercel-preview -->';
             const time = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
             const body = [
               marker,
-              '## 🚀 EdgeOne Pages 预览部署完成',
+              '## 🚀 Vercel 预览部署完成',
               '',
-              '| 项目 | 环境 | 预览链接 | 项目 ID | 更新时间 |',
-              '|---|---|---|---|---|',
-              `| ${process.env.PROJECT_NAME} | ${process.env.DEPLOY_ENV} | [🔗 点击预览](${process.env.DEPLOY_URL}) | ${process.env.PROJECT_ID || '-'} | ${time} |`,
+              '| 平台 | 环境 | 预览链接 | 更新时间 |',
+              '|---|---|---|---|',
+              `| Vercel | ${process.env.DEPLOY_ENV} | [🔗 点击预览](${process.env.DEPLOY_URL}) | ${time} |`,
             ].join('\n');
             const issue_number = context.issue.number;
             const comments = await github.rest.issues.listComments({

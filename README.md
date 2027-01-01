@@ -2,7 +2,7 @@
 
 ![Agent Skills Hub Banner](public/banner.svg)
 
-[![版本](https://img.shields.io/badge/version-v1.21.18-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
+[![版本](https://img.shields.io/badge/version-v1.21.19-blue)](CHANGELOG.md) [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![CI](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml/badge.svg)](https://github.com/sutchan/Agent-Skills-Hub/actions/workflows/ci.yml) [![英文文档](https://img.shields.io/badge/docs-English-blue)](README.en.md)
 
 > 其他语言：[English](README.en.md)
 
@@ -17,7 +17,7 @@
 - 🧩 **标准化规范**：基于 `SKILL.md`（`name`/`description`/`category` 等），技能靠 `description` 自动触发
 - 📈 **分类占比环形图**：按可见技能实算的分类数量/占比可视化（可见 11 类），点击扇区或图例直接筛选
 - 🧭 **可维护前端**：全站 DOM id 统一 kebab-case（便于调试/无障碍/e2e），页脚展示 `vX.Y.Z · build yymmddhhmm`（版本号链接 Releases，构建号点击可复制环境信息）
-- 📊 **纯静态站点**：由 `scripts/build-static.mjs` 生成 `out/`；生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- 📊 **纯静态站点**：由 `scripts/build-static.mjs` 生成 `out/`；生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 
 ## 📊 规模
 
@@ -168,8 +168,8 @@ cd Agent-Skills-Hub
 | `BASE_URL` | `scripts/verify-file-store.mjs` 验证目标基址 | 否 | `http://localhost:3000` |
 | `GA_MEASUREMENT_ID` | GA4 衡量 ID（形如 `G-XXXXXXXXXX`） | 否 | `G-WQDDVB14PF` |
 
-- **生产 API 契约**：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **生产 API 契约**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **Vercel 构建**：仓库 `vercel.json` 声明 `framework: null`（按纯静态站点发布，禁用框架检测）、`buildCommand: "npm run build"` 与 `outputDirectory: "out"`。**项目设置优先级高于仓库配置**：Vercel 控制台的 Framework Preset 需设为 Other / Static；若手动填过 Output Directory，需改为 `out` 或清空，否则会报 `STATIC_BUILD_NO_OUT_DIR`。Vercel 发布静态产物 `out/`，并自动识别根 `api/` 目录为 Serverless Functions（`/api/votes`、`/api/favorites`、`/api/upload`、`/api/files`）。
 - **GitHub Actions 构建**：在仓库 **Settings → Variables** 新增 `GA_MEASUREMENT_ID`（值为你的 GA4 ID）。`build` job 已将其注入构建环境，`scripts/inject-ga.mjs` 以 `src/index.html` 为源写出 `out/index.html`。
-- **EdgeOne Pages 构建**（若改用平台构建而非仅部署）：仓库根 `edgeone.json` 显式声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`，覆盖控制台默认行为——v1.21.1 曾因平台沿用旧预设在构建成功后 `lstat .next` 失败（CLI exit 18）。纯静态站点无需 `framework` 字段；该文件与 `edgeone.config.json`（历史边缘函数路由 / KV 绑定）职责不同。在 EdgeOne 项目环境变量中设置 `GA_MEASUREMENT_ID` 即可。
+- **EdgeOne Pages 构建**（回退方案，v1.21.19 起非生产路径）：仓库根 `edgeone.json` 显式声明 `buildCommand: "npm run build"` 与 `outputDirectory: "out"`，覆盖控制台默认行为——v1.21.1 曾因平台沿用旧预设在构建成功后 `lstat .next` 失败（CLI exit 18）。纯静态站点无需 `framework` 字段；该文件与 `edgeone.config.json`（历史边缘函数路由 / KV 绑定）职责不同。生产构建走 Vercel，`GA_MEASUREMENT_ID` 在 Vercel 项目环境变量中设置；仅回退到 EdgeOne 时才需在 EdgeOne 项目环境变量中另设。
 - **本地预览**：`server.js` 直接读取 `process.env.GA_MEASUREMENT_ID` 注入，未设置时回退默认值，本地 GA 不受影响。

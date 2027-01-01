@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.18
+> 路径：`docs/production-readiness.md` · 版本：1.21.19
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -63,7 +63,7 @@
 ### 现状
 
 - ✅ `.github/SECURITY.md`：漏洞报告渠道、72 小时确认、CVSS 分级、披露流程、安全红线。
-- ✅ 密钥不入库：GA ID 用 `vars`，`EDGEONE_API_TOKEN` / `BLOB_READ_WRITE_TOKEN` 经 Actions secrets 注入；`persist-credentials: false`；第三方 action 固定 SHA。
+- ✅ 密钥不入库：GA ID 用 `vars`，`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（部署）与 `BLOB_READ_WRITE_TOKEN`（存储）经 Actions secrets 注入、Vercel 项目环境变量承载运行时配置；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
 - ⚠️ 限流响应文案尚待统一：本地 Express 与 Vercel `api/files.js` 对文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体在 Express 与 Serverless/边缘函数间文案不同（见代码审查报告）。
 - ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。⚠️ 限流阈值、权限矩阵、隐私与许可证合规仍未成文。
@@ -119,7 +119,7 @@
 ### 现状
 
 - ✅ CI 串行流水线（校验→构建→E2E→部署→发布）、构建一次多处复用、Bun frozen lockfile、CLI 版本固定、Release 幂等。
-- ⚠️ 部署平台双轨（CI 部署 EdgeOne；仓库另有 `vercel.json` 与 Vercel Functions/Blob 生产后端），需明确唯一生产平台。
+- ✅ 部署平台已收敛为 Vercel（v1.21.19）：CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署静态站点 + `api/*` 函数；EdgeOne 配置（`edge-worker.js` / `edgeone.config.json` / `edgeone.json`）明确降级为回退方案，不再参与 CI。
 - ❌ 无回滚机制；无部署后健康检查；生产 token 缺失时 deploy 跳过但仍发版（CI 评审 P0）；无环境审批；构建制品仅保留 1 天。
 
 ### 目标规范与改进建议
@@ -127,10 +127,10 @@
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 6.1 | 生产 token 缺失或部署失败时流水线硬失败；release 依赖部署成功的显式输出，杜绝「未部署却发版」 | P0 | ✅ 已落地（v1.21.4：deploy job 输出 `deployed`，缺密钥时 push/tag 硬失败、PR 预览降级告警；release 闸门附带 `needs.deploy.outputs.deployed == 'true'`） |
-| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ⚠️ 部分落地（v1.21.4：首页 + GEO/数据资产 3 个 URL 已做 10 次重试校验，失败即阻断发版；`/api/*` OPTIONS 与自动回滚仍待落地） |
+| 6.2 | 部署后 `curl -fsS` 校验首页与关键资源（`/llms.txt`、`/data/skills-data.json`、`/api/*` OPTIONS），失败即回滚 | P0 | ⚠️ 部分落地（v1.21.19：7 项检查含 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200，10 次重试，失败即阻断发版；自动回滚仍待落地） |
 | 6.3 | 定义回滚 runbook：保留最近 N 次成功 `out/` 制品 ≥7 天，平台侧用别名/快照切换；`workflow_dispatch` 提供 `rollback` 入口 | P1 | 待落地 |
 | 6.4 | 使用 GitHub Environments：production 需审批与等待窗口，preview 自动；部署 job 绑定 `environment:` | P1 | 待落地 |
-| 6.5 | 统一生产平台（Vercel 或 EdgeOne），另一平台仅作预览/回退并文档化数据边界 | P0 | 待落地 |
+| 6.5 | 统一生产平台（Vercel 或 EdgeOne），另一平台仅作预览/回退并文档化数据边界 | P0 | ✅ 已落地（v1.21.19：Vercel 为唯一生产平台，CI 切换为 Vercel 部署；EdgeOne 三份配置降级为回退并在 spec/project/README/CONTRIBUTING 标注数据边界） |
 
 ---
 
@@ -192,7 +192,7 @@
 | 6.1 部署硬失败与发版闸门 | ✅ 已落地 | `deploy` 输出 `deployed`；缺密钥时 push/tag 硬失败；`release` 附带 `deployed == 'true'` 条件 |
 | 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；运行时 5xx/429 与外部告警通道待落地 |
 | 6.2 部署后健康检查 | ⚠️ 部分落地 | 首页 + `/llms.txt` + `/data/skills-data.json` 各 10 次重试；`/api/*` OPTIONS 与自动回滚待落地 |
-| 6.5 统一生产平台 | ⛔ 待决策 | 需确定 Vercel 或 EdgeOne 为唯一生产平台（涉及域名与业务配置），本次未擅自切换 |
+| 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
 
 ---
 

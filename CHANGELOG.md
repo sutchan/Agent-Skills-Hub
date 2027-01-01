@@ -2,6 +2,19 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.19] - 2027-01-01
+
+### feat: 生产平台收敛至 Vercel，CI 部署与健康检查覆盖 `/api/*`
+
+- **平台决策落地**：Vercel 为唯一生产平台。`.github/workflows/ci.yml` 的 `deploy` job 由 `npx edgeone pages deploy ./out` 改为 `vercel pull` → `vercel build` → `vercel deploy --prebuilt`，静态站点与 `api/*` Serverless Functions 同项目部署、同源提供——修复生产 `/api/*` 404 的结构性根因（此前 CI 只上传静态 `out/`，函数从未随部署上线）
+- **部署后健康检查由 3 项扩至 7 项**：`/`、`/llms.txt`、`/data/skills-data.json`，以及 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200；仍为 10 次重试、任一失败即阻断发版（`deployed=true` 闸门不变）
+- **部署密钥**改为 `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（缺省仍硬失败阻断发版，PR 预览降级告警）；PR 预览评论标记改为 `<!-- vercel-preview -->`，不再回写 EdgeOne 项目 ID
+- **EdgeOne 降级为回退**：`edge-worker.js` / `edgeone.config.json` / `edgeone.json` 保留但不再参与 CI 部署，`docs/spec.md`、`docs/project.md`、`docs/README.md`、`README.md`、`README.en.md`、`.github/CONTRIBUTING.md`、`prototype/DESIGN.md`、`docs/AGENTS.md` 统一改为「Vercel 唯一生产平台 + EdgeOne 仅回退」表述，并标注数据边界
+- `docs/production-readiness.md`：6.5「统一生产平台」标为已落地，6.2 更新为 7 项检查（自动回滚仍待落地），§3 密钥条目改为 Vercel 三密钥 + Blob token
+- 构建构件留存期由 1 天调整为 7 天（供排查与回滚取证）
+- `docs/tasks.md` #2 状态改为「⛔ 待平台侧配置」，并记录 2027-01-01 复核结果：`skills.ewuse.com` 已无 A 记录（apex `ewuse.com` 解析正常，NS 仍为 DNSPod），线上站点与 `/api/*` 当前均不可达
+- 版本展示位统一至 v1.21.19
+
 ## [1.21.18] - 2026-12-30
 
 ### chore: 启用 Dependabot 并修正治理文档中的过时状态

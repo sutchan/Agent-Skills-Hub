@@ -2,7 +2,7 @@
 
 感谢你愿意为 **Agent Skills Hub** 贡献！本指南帮助你在不破坏数据管线与规范的前提下，新增或更新技能、修复文档、提交变更。
 
-> 路径：`.github/CONTRIBUTING.md` · 版本：1.21.18
+> 路径：`.github/CONTRIBUTING.md` · 版本：1.21.19
 > 项目地址：https://github.com/sutchan/Agent-Skills-Hub
 > 能力契约（frontmatter/数据/红线）的唯一权威源是 [docs/spec.md](../docs/spec.md)；仓库约定见 [docs/project.md](../docs/project.md)；文档索引见 [docs/README.md](../docs/README.md)。
 
@@ -23,7 +23,7 @@
 ## 仓库速览
 
 - 每个技能是 `skills/<name>/SKILL.md` 的独立目录，可含 `scripts/`、`references/`、`assets/`、`agents/` 等资源。
-- **站点本体**是自包含静态单页 `src/index.html`（原生 JS、内联全部技能数据 `window.SKILLS_DATA`）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与 `/api/votes`、`/api/favorites`、`/api/upload`、`/api/files`。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **站点本体**是自包含静态单页 `src/index.html`（原生 JS、内联全部技能数据 `window.SKILLS_DATA`）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与 `/api/votes`、`/api/favorites`、`/api/upload`、`/api/files`。生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **展示数据** `data/skills-data.json` / `data/skills-metrics.json` 为**提交态、手工维护**（**无 `SKILL.md`→data 自动生成脚本**）；`npm run sync:data` 可单向将其重建进 `src/index.html` 内联数据。详见 [数据与构建](#数据与构建)。
 - `prototype/` 为高保真**设计规范**事实来源（`DESIGN.md` 等），非运行产物。
 
@@ -143,8 +143,8 @@ node -e "const d=require('./data/skills-data.json');const m={};for(const s of d.
 
 ## 部署配置
 
-- **EdgeOne Pages（部署）**：CI（`.github/workflows/ci.yml`，Bun + `bun.lock` `--frozen-lockfile`）串行执行 校验 → 构建（导出 `out/`）→ e2e → 部署（`npx edgeone pages deploy ./out`）→ 发布；需 Secret `EDGEONE_API_TOKEN`（PR 预览缺省跳过部署并告警；push / tag 硬失败阻断发版）。
-- **生产 API 契约**：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **Vercel（部署，v1.21.19 起唯一生产平台）**：CI（`.github/workflows/ci.yml`，Bun + `bun.lock` `--frozen-lockfile`）串行执行 校验 → 构建（导出 `out/`）→ e2e → 部署（`vercel pull` → `vercel build` → `vercel deploy --prebuilt`，静态站点与 `api/*` 函数同项目）→ 发布；需 Secrets `VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID`（PR 预览缺省跳过部署并告警；push / tag 硬失败阻断发版）。部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites`。EdgeOne 配置（`edge-worker.js` / `edgeone.config.json` / `edgeone.json`）仅保留作回退，不参与 CI 部署。
+- **生产 API 契约**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **发布（v1.16.18 起自动）**：push 到 main 且校验 / 构建 / E2E / 部署全部通过后，`release` job 幂等检查 `v{package.json version}` 的 Release——不存在则自动创建注解 tag（GitHub API，基于本次 HEAD）并发布（抽 CHANGELOG 小节作发行说明，附 `data/skills-data.json` / `data/skills-metrics.json`）；已存在则跳过，版本未 bump 的普通 push 不会重复发版。手动补发：推送 `v*` tag 同样触发。
 - **SEO/GEO 抓取层**：`public/robots.txt` / `sitemap.xml` / `llms.txt` / `llms-full.txt` / `data/skills-data.json` 由 `npm run sync:seo` 幂等生成，随 `out/` 一起部署；`npm run build` 与 `npm run sync:data` 会自动串联。改技能数据后须确认生成物已同步（`SEO-*:BEGIN/END` 生成区勿手改），契约见 `docs/spec.md` §4。
 - **本地预览**：`npm run dev`（`server.js`，默认 `:3000`）。

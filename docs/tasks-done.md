@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.18
+> 路径：`docs/tasks-done.md` · 版本：1.21.19
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2026-12-30（截至 v1.21.13，迭代一至四十三）。
+> 归档时间：2027-01-01（截至 v1.21.19，迭代一至四十四）。
 
 ---
 
@@ -838,3 +838,18 @@
 | 3 | 契约与版本同步 | P2 | ✅ 已完成 | 同步 `prototype/DESIGN.md` §4.6 与 `prototype/template.html` DOM 契约；版本展示位统一至 v1.21.12，CHANGELOG 新增 1.21.12 |
 
 > **剩余未完成项**：`docs/tasks.md` 4 项均需外部条件（真实素材 / EdgeOne 平台操作 / 繁体化授权），未编造结果。
+
+---
+
+## 迭代四十四：生产平台收敛至 Vercel（v1.21.19，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续推进项目的剩余任务」，并在方案确认中选定「收敛到 Vercel」（对应 `docs/tasks.md` #2）。复核同时发现 `skills.ewuse.com` 已无 A 记录（apex `ewuse.com` 解析正常）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 平台决策与 CI 部署切换 | P0 | ✅ 已完成 | `deploy` job 由 `npx edgeone pages deploy ./out` 改为 `vercel pull` → `vercel build` → `vercel deploy --prebuilt`，静态站点与 `api/*` Serverless Functions 同项目、同源；密钥改为 `VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（缺省仍硬失败，PR 预览降级告警）；PR 预览评论标记改为 `vercel-preview` |
+| 2 | 健康检查覆盖 `/api/*` | P0 | ✅ 已完成 | 3 项扩为 7 项：`/`、`/llms.txt`、`/data/skills-data.json`，以及 `/api/votes`、`/api/favorites` 的 OPTIONS 204 与 GET 200；10 次重试，任一失败即阻断发版 |
+| 3 | EdgeOne 降级为回退并同步文档 | P1 | ✅ 已完成 | `docs/spec.md`、`docs/project.md`、`docs/README.md`、`README.md`、`README.en.md`、`.github/CONTRIBUTING.md`、`prototype/DESIGN.md`、`docs/AGENTS.md` 统一为「Vercel 唯一生产平台 + EdgeOne 仅回退并标注数据边界」；`docs/production-readiness.md` 6.5 标为已落地、6.2 更新为 7 项检查、§3 密钥条目改写 |
+| 4 | 任务台账与版本 | P2 | ✅ 已完成 | `docs/tasks.md` #2 改为「平台侧待配置」并记录 2027-01-01 复核（域名无 A 记录）；CHANGELOG 新增 1.21.19；版本展示位统一至 v1.21.19；构建构件留存期 1 天 → 7 天 |
+
+> **剩余未完成项**：`docs/tasks.md` #2 平台侧配置（Vercel 项目 + 三个密钥 + `BLOB_READ_WRITE_TOKEN` / `GA_MEASUREMENT_ID` + `skills.ewuse.com` 解析 + 首部署复测）；#1 缺真实桌面/客户端技能素材；#3 需授权安装 `opencc-js`。v1.21.14–v1.21.18 的变更记录见 `CHANGELOG.md`，未在本文件补写编年。

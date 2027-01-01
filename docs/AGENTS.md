@@ -1,6 +1,6 @@
 # AI 协作指引（AGENTS）
 
-> 路径：`docs/AGENTS.md` · 版本：1.21.18
+> 路径：`docs/AGENTS.md` · 版本：1.21.19
 > 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。全量文档索引见 [docs/README.md](README.md)，能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 
 ---
@@ -22,7 +22,7 @@
 - **变更前**：先读 `spec.md` 了解当前能力基线（frontmatter 契约、数据契约、一致性红线），再读 `project.md` 了解目录约定与变更工作流。
 - **任务登记**：变更统一在 `docs/tasks.md` 登记任务条目；本仓库**不生成 proposal.md / design.md 独立产物文件**，设计要点直接写在对应变更文件或 tasks.md 备注栏。
 - **数据纪律**：`data/skills-data.json` 是**提交态、手工维护**的展示数据（**无 `SKILL.md`→data 自动生成脚本**）；改技能展示须先编辑该文件，再运行 `npm run sync:data` **自动**重建 `src/index.html` 内联 `window.SKILLS_DATA`（单向），并同步生成 `public/data/skills-data.json` 发布副本与 `server/skill-names.json` / `edge-worker.js` 白名单。`data/skills-metrics.json` 的 `size` / `files` / `popularity` **禁止手填**，由 `npm run sync:metrics` 按磁盘实算生成（`popularity` 口径 = 其它技能描述提及次数），CI 以 `npm run check:metrics` 校验。技能**正文/资源**权威仍是磁盘 `skills/<name>/SKILL.md`（详见 [spec.md §3](spec.md) / §8）。
-- **应用形态与生产后端**：站点本体是自包含静态单页 `src/index.html`（原生 JS、内联数据），**无前端框架运行时**（v1.21.0 起移除 Next.js / react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地托管与投票/收藏 API。生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现；`edge-worker.js` 与 `edgeone.config.json` 为历史 EdgeOne 回退方案，未纳入当前 CI 部署。CI 当前仅将静态 `out/` 部署到 EdgeOne Pages，线上 `/api/*` 可达性需平台侧确认（见 `docs/tasks.md` 的 P0 任务）。
+- **应用形态与生产后端**：站点本体是自包含静态单页 `src/index.html`（原生 JS、内联数据），**无前端框架运行时**（v1.21.0 起移除 Next.js / react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地托管与投票/收藏 API。生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **无嵌套副本**：新技能只能落在 `skills/<name>/`，不得创建 `skills/<x>/skills/<name>/` 之类嵌套。
 - **数据型数字**：README/应用内技能总数与领域表计数须以 `data/skills-data.json` 实算，禁止手填；当前口径为 **61 条技能 / 60 可见；内联分类键 12 个、可见分类 11 个（「自动化与集成」仅含隐藏技能 `agent-browser`）**。
 - **SEO/GEO 资产**：`public/{robots.txt,sitemap.xml,llms.txt,llms-full.txt,about.html,data/skills-data.json}` 与 `src/index.html` 的 `SEO-JSONLD:BEGIN/END` 生成区均由 `npm run sync:seo` 从权威数据实算生成，**勿手工编辑生成区**；**首页不再展示任何关于区块**，关于引导与完整 FAQ 全部在独立关于页 `public/about.html`，技能索引完整清单见 `/llms-full.txt`，`npm run sync:data` 会自动串联同步，契约见 `docs/spec.md` §4。
