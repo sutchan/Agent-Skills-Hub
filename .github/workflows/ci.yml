@@ -300,6 +300,9 @@ jobs:
           {
             echo "### Vercel 部署"
             echo ""
+            echo "- 版本：v$(node -p "require('./package.json').version")"
+            echo "- 构建号：${GITHUB_SHA::7}"
+            echo ""
             echo "| 平台 | 环境 | 链接 |"
             echo "|---|---|---|"
             echo "| Vercel | $DEPLOY_ENV | ${url:-（CLI 未返回链接）} |"
@@ -579,6 +582,7 @@ jobs:
             echo "### 🚨 流水线失败"
             echo ""
             echo "- 事件：\`$EVENT_NAME\` / 分支或标签：\`$REF_NAME\`"
+            echo "- 版本：v$(node -p "require('./package.json').version") / 构建号：${GITHUB_SHA::7}"
             echo "- 运行链接：$RUN_URL"
             echo "- 失败阶段：见上方各 job 状态（validate / build / e2e / deploy / release）"
           } >> "$GITHUB_STEP_SUMMARY"

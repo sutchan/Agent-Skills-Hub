@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.21
+> 路径：`docs/production-readiness.md` · 版本：1.21.22
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -75,7 +75,7 @@
 | 3.1 | CI 增加依赖漏洞审计（`npm audit --audit-level=high` 或 OSV Scanner），高危阻断合并；配套 `package-lock.json` 或可复现的 lockfile | P0 | ✅ 已落地（v1.21.4：validate job 临时生成 `package-lock.json` 并审计，高危阻断；仓库仍只提交 `bun.lock`，构建侧由 frozen lockfile 保证可复现） |
 | 3.2 | 启用 Dependabot（npm + GitHub Actions）与 secret push protection；每季度人工复核权限与密钥轮换 | P1 | ⚠️ 部分落地（v1.21.18：新增 `.github/dependabot.yml`，覆盖 `bun` 与 `github-actions` 周更；Dependabot alerts、secret push protection 与季度权限/密钥复核属平台设置与运维流程，需在仓库 Settings 开启） |
 | 3.3 | 新增「权限矩阵」：本地服务 / Vercel Functions / EdgeOne 边缘函数各自的读写范围、限流阈值、失败降级行为 | P1 | ✅ 已落地（v1.21.21：矩阵写入 [`docs/spec.md`](spec.md) §4「权限矩阵」条目，覆盖存储、写权限来源、限流阈值、IP 判定、存储不可用降级、白名单与日志七维） |
-| 3.4 | 明确隐私与合规：GA4 数据用途告知、无 PII 写入日志/Blob、技能正文许可证与上游来源标注、MIT 全仓许可 | P2 | 部分落地 |
+| 3.4 | 明确隐私与合规：GA4 数据用途告知、无 PII 写入日志/Blob、技能正文许可证与上游来源标注、MIT 全仓许可 | P2 | ✅ 已落地（v1.21.22：[`docs/spec.md`](spec.md) §4「隐私与数据边界」成文——GA4 仅匿名化页面级统计、日志与 Blob 无 PII、技能正文沿用上游许可证并随 `SKILL.md` 标注、全仓 MIT） |
 
 ---
 
@@ -111,7 +111,7 @@
 | 5.1 | 统一结构化日志（单行 JSON：time/level/event/requestId/duration），禁止记录 token、Cookie、用户 PII | P1 | ✅ 已落地（v1.21.21：`server/log.js` 统一出口，`requestLogger()` 注入 `requestId`/`X-Request-Id` 且仅记 `/api` 与 ≥400 响应；敏感键写 `[redacted]`、值截断 300 字符；`api/*.js`、`server/fs-util.js`、`server/ratelimit.js`、`server.js` 已全部接入，`tools/lib/log.test.mjs` 覆盖脱敏/截断/单行契约） |
 | 5.2 | 生产错误上报与聚合（如 Sentry 或平台日志服务），保留至少 30 天；API 错误须带可关联 requestId | P1 | 待落地 |
 | 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写入 Step Summary + PR/Commit 留言；运行时 5xx/429 与外部通道仍待落地） |
-| 5.4 | CI 增加失败通知 job（`if: failure()`），并在 summary 输出部署 URL/版本/构建号 | P1 | ⚠️ 部分落地（v1.21.4：新增 `notify` job 并在 Step Summary 输出事件/分支/运行链接 + PR/Commit 留言，fork PR 自动跳过；部署 URL/版本/构建号的直接输出仍待补） |
+| 5.4 | CI 增加失败通知 job（`if: failure()`），并在 summary 输出部署 URL/版本/构建号 | P1 | ✅ 已落地（v1.21.4：新增 `notify` job 并在 Step Summary 输出事件/分支/运行链接 + PR/Commit 留言，fork PR 自动跳过；v1.21.22：`deploy` 与 `notify` 的 Step Summary 补版本号与 7 位构建号，部署 URL 由 `deploy` 输出与表格承载） |
 
 ---
 
@@ -164,7 +164,7 @@
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 8.1 | 建立「变更触发矩阵」：改数据/接口/构建/部署/语言包时，必须同步的文档与校验命令逐项列明 | P1 | 待落地 |
+| 8.1 | 建立「变更触发矩阵」：改数据/接口/构建/部署/语言包时，必须同步的文档与校验命令逐项列明 | P1 | ✅ 已落地（v1.21.22：[`docs/project.md`](project.md) §3.1「变更触发矩阵」按九类改动列明必须同步的文档/产物与必须执行的校验） |
 | 8.2 | 所有数据型数字改为「以脚本实算为准」的表述或生成式写入；无法生成时标注「截至 vX.Y.Z」 | P1 | 部分落地 |
 | 8.3 | 每季度复审一次规范文档，复审日期与结论记入 CHANGELOG；文档与代码冲突时以代码实测为准并当日修正 | P2 | 待落地 |
 | 8.4 | 本文件随版本 bump 同步；「待落地」项须由真实提交与门禁验证后才可改为「已落地」 | P1 | 已落地 |
@@ -179,10 +179,10 @@
 | 测试与覆盖率 | 无覆盖率门槛；E2E 仅 2 条冒烟；无分层定义 | P1 | 2.1–2.4：金字塔、覆盖率门禁、关键路径补全 |
 | 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
 | 性能与可用性 | 无任何量化指标或预算 | P1/P2 | 4.1–4.4：CWV、资源预算、API p95、可用性目标 |
-| 日志监控告警 | 结构化日志已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、错误上报、告警、失败通知 |
+| 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
 | 部署与回滚 | 部署健康检查与回滚 runbook 已具备；无自动回滚、环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验、回滚 runbook（✅）、环境审批、统一平台 |
 | 版本与变更 | 基本完备；hotfix 与回退版本规则未定义 | P2 | 7.1–7.4：变更类型、hotfix、回退版本规则 |
-| 文档完整性 | 责任人与复审周期缺失，历史数字易脱节 | P1/P2 | 8.1–8.4：触发矩阵、数字实算、季度复审、状态可信 |
+| 文档完整性 | 有变更触发矩阵与数字实算规则；季度复审周期未启动 | P1/P2 | 8.1–8.4：触发矩阵（✅）、数字实算、季度复审、状态可信 |
 
 ### P0 落地记录（v1.21.4，2026-11-24）
 

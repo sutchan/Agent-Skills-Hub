@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.21
+> 路径：`docs/project.md` · 版本：1.21.22
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -51,6 +51,20 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
    - **拆分约束**：自有源码（`server/`、`tools/`、`scripts/`、`e2e/`、`api/`、`edge-worker.js`）均须 ≤200 行；`src/index.html` 按 [spec.md §7 红线 10](spec.md) 作为自包含单文件应用豁免；`skills/` 为上游技能包，不纳入本项目源码拆分范围；文档（含 `prototype/*.html` 设计稿）保持完整不拆分。
 4. **发版**：bump `package.json` version → 更新 `CHANGELOG.md` → push main 全绿自动发布为主（CI 校验 → 构建 → E2E → Vercel 部署 → 自动创建 `vX.Y.Z` tag 与 GitHub Release）；`npm run tag` + 推送 tag 仅作手动补发路径。
 5. **归档**：完成后将 `tasks.md` 任务状态更新为「已完成」，移入 `docs/tasks-done.md`；无 `openspec archive` 步骤。
+
+### 3.1 变更触发矩阵（改什么 → 必须同步什么 → 必须跑什么）
+
+| 改动类型 | 必须同步的文档 / 产物 | 必须执行的校验 |
+|---|---|---|
+| 技能数据（`data/skills-data.json`） | `src/index.html` 内联数据、`public/data/skills-data.json`、`server/skill-names.json`、`edge-worker.js` 白名单（均经 `sync:data` 生成）；`README` 数字由脚本写入 | `npm run sync:data`、`npm run check:metrics`、`npm test` |
+| 技能正文（`skills/*/SKILL.md`） | 无（正文即权威）；若有 `data` 元数据变化见上一行 | `node tools/validate-skills.mjs`、`npm run validate:yaml`、`npm run check:metrics` |
+| 繁体字段（`tw` / `twDescription`） | 只能由简中派生，禁止手改 | `npm run sync:tw`、`npm run check:tw` |
+| 前端交互 / 视觉（`src/index.html`） | `prototype/DESIGN.md`、`prototype/COMPONENTS.md`（设计与组件契约）；改 id 时另同步 `prototype/*.html` 与 `e2e/smoke.spec.ts` | `node tools/check-inline-js.mjs`、`npm run lint`、`npm run e2e` |
+| 后端 API / 限流 / 存储（`server/`、`api/`、`edge-worker.js`） | [`docs/spec.md`](spec.md) §4（接口契约与权限矩阵）、[`docs/blob-storage.md`](blob-storage.md)（涉及文件服务时）、[`docs/production-readiness.md`](production-readiness.md) §3/§5 状态 | `npm test`（三后端契约）、`npm run lint`、必要时 `node scripts/verify-storage.mjs` |
+| 日志与可观测性（`server/log.js`） | [`docs/spec.md`](spec.md) §4 结构化日志条目、production-readiness §5 状态 | `npm test`（`tools/lib/log.test.mjs`） |
+| 构建与部署（`scripts/`、`vercel.json`、`.github/workflows/ci.yml`） | [`docs/spec.md`](spec.md) §4 CI/CD 链路、[`docs/runbook-rollback.md`](runbook-rollback.md)（回滚/环境变更时）、[`docs/README.md`](README.md) 配置清单 | `npm run build`、`bun -e` YAML 解析（工作流改动）、`npm run e2e` |
+| 语言包（`src/index.html` i18n） | 三语键位一致（zh/tw/en 三节点互斥） | `npm test`（`i18n-parity`）、`npm run e2e` |
+| 任意文件改动（版本纪律） | `package.json` version + `CHANGELOG.md` + 全部版本展示位 | `node tools/check-version.mjs`、`npm run check:docs` |
 
 ---
 

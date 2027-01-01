@@ -1,9 +1,9 @@
 # Agent-Skills-Hub 能力基线（Spec）
 
-> 路径：`docs/spec.md` · 版本：1.21.21
+> 路径：`docs/spec.md` · 版本：1.21.22
 > 本文件固化**当前已落地能力**的基线规范，是 frontmatter 契约、数据契约与一致性红线的**唯一权威源**（变更起点与回退基准）。
 > 全量文档索引与交叉引用见 [docs/README.md](README.md)；仓库约定见 [project.md](project.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)；贡献指引见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
-> ⚠️ 本 spec 反映**截至 v1.21.21 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
+> ⚠️ 本 spec 反映**截至 v1.21.22 的真实状态**；早期「Next.js 14 / React 18 / build-skills-data / sync-* / src/lib / prototype.html」等描述已被后续迭代移除。
 
 ---
 
@@ -13,7 +13,7 @@
 - **应用形态**：自包含静态单页 `src/index.html`（原生 JS、内联 `window.SKILLS_DATA` + CSS）为站点本体，**无前端框架运行时**（v1.21.0 起移除 Next.js 存根与 react 依赖）；`server/`（Express，薄装配 `server.js`）提供本地静态托管与投票/收藏 API。
 - **生产后端表述**：生产平台为 **Vercel**（v1.21.19 起唯一生产平台）：生产 API 契约由 `api/`（Vercel Serverless Functions）+ `server/blob-store.js`（Vercel Blob）实现，静态 `out/` 与函数同项目部署，`/api/*` 与站点天然同源；CI 以 `vercel pull` → `vercel build` → `vercel deploy --prebuilt` 部署，部署后健康检查覆盖 `/`、`/llms.txt`、`/data/skills-data.json` 及 `/api/votes`、`/api/favorites`（OPTIONS 204 / GET 200）。`edge-worker.js`、`edgeone.config.json`、`edgeone.json` 为 EdgeOne 回退方案，仅作预览与回退，不参与生产部署（见 `docs/tasks.md`）。
 - **设计规范权威源**：`prototype/`（`DESIGN.md` / `COMPONENTS.md` 等）；设计令牌历史上源自 `prototype/src/styles/tokens.css`，现随产物**内联进 `src/index.html`**。
-- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.21**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
+- **版本权威源**：根 `package.json` 的 `version`（当前 **1.21.22**）。README 中/英徽章、CHANGELOG 顶部、各文档头注释须与之一致。
 
 ---
 
@@ -164,6 +164,7 @@ type SkillsData = {
   | 日志 | `server/log.js` 结构化单行 JSON | 同左（`api/*.js` 复用同一模块） | 平台 console 文本（未统一，历史回退） |
 
 - **结构化日志（v1.21.21 落地，§5.1）**：`server/log.js` 统一出口——单行 JSON `{time,level,event,requestId,...}`，`requestLogger()` 注入 `req.requestId` 并回写 `X-Request-Id`，仅记录 `/api` 前缀或 ≥400 的响应（避免静态资源刷屏）；`safeFields()` 对 `token|cookie|authorization|password|secret|api_key` 类键一律写 `[redacted]`，字符串超 300 字符截断，不写堆栈与用户 PII；`errorFields()` 只取 `errorName`/`errorMessage`。本地 Express 与 Vercel Functions 共用，边缘函数（回退）不接入。日志消费者为平台日志（Vercel Runtime Logs），聚合/告警见 `docs/production-readiness.md` §5。
+- **隐私与数据边界（v1.21.22 成文）**：站点无账号体系、无表单收集、不写 Cookie 级标识——投票/收藏的本地态存 `localStorage`（`ash-votes` / `ash-favorites`），云端仅存「技能名 → 计数/布尔」聚合值（Blob `kv-store.json` / Edge KV），**不含 IP、UA、用户 ID 等 PII**；GA4 仅在构建期注入 `GA_MEASUREMENT_ID` 后做页面级匿名统计（用途：访问量与页面行为，不含个人身份），可用浏览器 Do Not Track / 广告拦截器阻断；`server/log.js` 强制 `token|cookie|authorization|password|secret|api_key` 脱敏、值截断，不写请求体与堆栈。许可：全仓代码与文档 **MIT**（见 `LICENSE`）；`skills/` 内技能正文沿用各自上游来源的许可证与出处标注，收录时以 `SKILL.md` 正文/`references/` 标注为准，不擅自改写许可条款。
 - **技能名白名单（三端一致）**：白名单来源优先级 `server/skill-names.json`（构建期生成，随 Serverless Function 打包）→ `data/skills-data.json`（本地回退）→ 空（写接口停用）。边缘函数内联同一名单（`edge-worker.js` 的 `SKILL_NAMES_INLINE`，由 `scripts/sync-inline-data.mjs` 生成），**白名单为空即拒绝写入**，不再退化为「仅格式校验」。
 - **CI/CD**（`.github/workflows/ci.yml`，**Bun + `bun.lock`** `--frozen-lockfile`）：串行流水线 `validate`（`tsc --noEmit` + `bun run test`（node --test tools/lib：data JSON + 三后端契约 + i18n 键位 + 数据链路）+ `tools/validate-skills.mjs` + `tools/check-skill-yaml.mjs` + `bun run check:metrics`（技能指标与磁盘实算一致）+ `npm run check:docs`（版本一致性 + 相对文档链接）+ `tools/check-inline-js.mjs`）→ `build`（生成 `out/`、校验产物（版本注入 + 占位符残留）、上传构件）→ `e2e`（Playwright，`webServer` = `node server.js`，跑 `e2e/smoke.spec.ts`）→ `deploy`（`vercel pull` → `vercel build` → `vercel deploy --prebuilt` 到 Vercel，绑定 GitHub Environment `production`/`preview`，随后健康检查 `/`、`/llms.txt`、`/data/skills-data.json`、`/api/votes`、`/api/favorites`）→ `rollback`（仅 `workflow_dispatch` 且 `action=rollback` 时执行：`vercel promote` 指定历史部署回到生产，见 [`runbook-rollback.md`](runbook-rollback.md)）→ `release`（`refs/tags/v*` 或 main 分支触发，抽 CHANGELOG 发行说明，附 `data/*.json`）。
 - **发版（v1.16.18 起自动，规范：所有工作流全绿后自动发布 Releases）**：bump `package.json` version → 更新 `CHANGELOG.md` → push main；`validate`/`build`/`e2e`/`deploy` 全部通过后，`release` job 幂等检查 `v{version}` Release——不存在则经 GitHub API 自动创建注解 tag（基于本次 HEAD，与部署同一提交）并发布；已存在则跳过（版本未 bump 的普通 push 不重复发版）。手动补发路径：`npm run tag` + 推送 `v*` tag。
