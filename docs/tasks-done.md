@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.33
+> 路径：`docs/tasks-done.md` · 版本：1.21.34
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.33，迭代一至五十八）。
+> 归档时间：2027-01-01（截至 v1.21.34，迭代一至五十九）。
 
 ---
 
@@ -1067,3 +1067,19 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/YAML/单测 66 项/build/budget 全绿 |
 
 > **剩余未完成项**：仍需外部条件——仓库 Settings（1.3 分支保护、3.2 Dependabot alerts/secret push protection、6.4 Environments 审批）、生产侧日志接入与阈值告警（4.3、5.2）、`docs/tasks.md` #1 与 #2。
+
+---
+
+## 迭代五十九：结构化日志落盘与聚合门禁（v1.21.34，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续」——推进 production-readiness §5.2（错误上报与聚合）中可本地落地的部分。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 日志落盘 | P1 | ✅ 已完成 | `server/log.js` 增 `LOG_FILE`：同一行追加 NDJSON，落盘失败只提示一次、不影响请求 |
+| 2 | 聚合口径 | P1 | ✅ 已完成 | `tools/lib/log-stats.mjs` 纯函数：5xx 比率（分母排除 429）、429 次数、p50/p95、热门事件/路径、失败 requestId 采样 |
+| 3 | 报告与门禁 | P1 | ✅ 已完成 | `tools/report-logs.mjs`：Markdown 报告 + `--gate`（错误率 <1%、p95 ≤300ms，阈值 `LOG_MAX_*`，写 Step Summary） |
+| 4 | 测试 | P1 | ✅ 已完成 | `log-stats.test.mjs` 5 例 + `log.test.mjs` 落盘用例；单测 66 → 72，覆盖率门禁通过 |
+| 5 | 文档 | P2 | ✅ 已完成 | spec §4 日志段、production-readiness §5.2 ⚠️（聚合侧落地）、README 工具索引、AGENTS 门禁清单、CHANGELOG 1.21.34 |
+
+> **剩余未完成项**：30 天集中存储与生产 5xx/429 阈值告警仍需平台日志服务接入；仓库 Settings（1.3、3.2、6.4）、生产部署（tasks #2）、技能素材（tasks #1）属外部条件。

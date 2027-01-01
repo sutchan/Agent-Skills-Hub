@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.34] - 2027-01-01
+
+### feat: 结构化日志落盘与聚合门禁（错误率 / p95）
+
+- `server/log.js`：新增 `LOG_FILE` 落盘——日志行同步追加为 NDJSON，落盘失败只提示一次、不影响请求
+- 新增 `tools/lib/log-stats.mjs`（纯函数聚合：5xx 比率、429 次数、p50/p95、热门事件与路径、失败 requestId 采样；**429 不计入错误率分母**）与 `tools/report-logs.mjs`（Markdown 报告 + `--gate` 门禁：错误率 <1%、p95 ≤300ms，阈值 `LOG_MAX_ERROR_RATE` / `LOG_MAX_P95_MS`，结果写 Step Summary）
+- `package.json` 增 `report:logs` / `report:logs:gate`；测试新增 `tools/lib/log-stats.test.mjs`（5 例）与 `log.test.mjs` 落盘用例，单测 66 → 72
+- 文档：`docs/spec.md` §4 日志段、`docs/production-readiness.md` §5.2 标 ⚠️（聚合侧落地、30 天集中存储属外部条件）、`docs/README.md` 工具索引
+
 ## [1.21.33] - 2027-01-01
 
 ### ci: 失败告警外部通道（Slack / 飞书 / 企业微信 / 通用 webhook）

@@ -3,6 +3,7 @@
 // 安全红线：禁止写入 token / Cookie / Authorization / 密码 / secret / PII；超长值截断。
 // 本地 Express 与 Vercel Serverless Functions 共用本模块（边缘函数 edge-worker.js 为单文件回退，单独保留）。
 import { randomUUID } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 
 /** 命中即脱敏的字段名（大小写不敏感） */
 const SENSITIVE_KEY = /token|cookie|authorization|password|passwd|secret|api[-_]?key/i;
@@ -12,6 +13,22 @@ const MAX_VALUE_LENGTH = 300;
 
 /** 请求日志只记录 API 与错误响应，避免静态资源刷屏 */
 const LOGGED_PATH_PREFIX = '/api';
+
+/** 可选落盘路径（v1.21.34）：设置 LOG_FILE 时同一条日志追加写入 NDJSON，供 `npm run report:logs` 聚合 */
+export const LOG_FILE = process.env.LOG_FILE || '';
+
+/** 同步追加一行到 LOG_FILE；落盘失败不影响请求处理，只在 stderr 提示一次 */
+let sinkWarned = false;
+function appendToSink(line) {
+  if (!LOG_FILE) return;
+  try {
+    appendFileSync(LOG_FILE, line + '\n', 'utf8');
+  } catch (err) {
+    if (sinkWarned) return;
+    sinkWarned = true;
+    process.stderr.write(JSON.stringify({ level: 'warn', event: 'log.sink_failed', errorMessage: String(err?.message || err) }) + '\n');
+  }
+}
 
 /**
  * 脱敏 + 截断：只保留可安全落日志的字段值。
@@ -56,6 +73,7 @@ export function logEvent(level, event, fields = {}) {
   if (level === 'error') console.error(line);
   else if (level === 'warn') console.warn(line);
   else console.log(line);
+  appendToSink(line);
   return line;
 }
 

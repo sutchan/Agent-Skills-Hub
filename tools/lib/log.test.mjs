@@ -1,8 +1,14 @@
 // tools/lib/log.test.mjs — 结构化日志契约（v1.21.21）
-// 覆盖：单行 JSON、必填字段、敏感字段脱敏、超长截断、requestId 生成。
+// 覆盖：单行 JSON、必填字段、敏感字段脱敏、超长截断、requestId 生成、LOG_FILE 落盘（v1.21.34）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { safeFields, logEvent, newRequestId, errorFields } from '../../server/log.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 test('logEvent 输出单行合法 JSON，含 time/level/event', () => {
   const line = logEvent('info', 'test.event', { requestId: 'abc123' });
@@ -59,4 +65,19 @@ test('errorFields 只暴露错误类型与消息', () => {
   const fields = errorFields(new TypeError('boom'));
   assert.deepEqual(fields, { errorName: 'TypeError', errorMessage: 'boom' });
   assert.deepEqual(errorFields('plain'), { errorMessage: 'plain' });
+});
+
+test("LOG_FILE：落地为单行 NDJSON 且同样脱敏", async () => {
+  const file = join(tmpdir(), `ash-log-sink-${process.pid}.ndjson`);
+  process.env.LOG_FILE = file;
+  // LOG_FILE 在模块加载时读取，故用带 query 的动态 import 触发重新求值
+  const mod = await import(pathToFileURL(join(root, "server", "log.js")).href + `?sink=${Date.now()}`);
+  mod.logEvent("info", "sink.test", { token: "abc", ok: "yes" });
+  const lines = readFileSync(file, "utf8").trim().split("\n");
+  assert.equal(lines.length, 1);
+  const rec = JSON.parse(lines[0]);
+  assert.equal(rec.event, "sink.test");
+  assert.equal(rec.token, "[redacted]");
+  assert.equal(rec.ok, "yes");
+  delete process.env.LOG_FILE;
 });

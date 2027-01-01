@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.33
+> 路径：`docs/README.md` · 版本：1.21.34
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -18,6 +18,7 @@
 | [`tools/check-doc-links.mjs`](../tools/check-doc-links.mjs) | 仓库内相对链接 | CI `validate` job（`npm run check:docs`）、提交前检查 | `npm run check:docs` |
 | [`tools/check-coverage.mjs`](../tools/check-coverage.mjs) | `node --test` 覆盖率输出（`--experimental-test-coverage`） | CI `validate` job（`npm run test:coverage`） | `npm run test:coverage` |
 | [`tools/check-budget.mjs`](../tools/check-budget.mjs) | `out/index.html` 构建产物 | CI `build` job（`npm run check:budget`） | `npm run check:budget` |
+| [`tools/report-logs.mjs`](../tools/report-logs.mjs) | 结构化日志 NDJSON（`LOG_FILE`） | 日志聚合报告 + 错误率/p95 门禁（§4.3 / §5.2） | `npm run report:logs -- <文件>` / `npm run report:logs:gate -- <文件>` |
 | [`tools/perf-baseline.mjs`](../tools/perf-baseline.mjs) | 本地服务 + Chromium | 性能基线采集 + **CI 性能门禁**（CWV / API p95，§4.1 / §4.3） | `npm run perf:baseline`（人工）/ `npm run check:perf`（门禁） |
 | [`tools/check-style.mjs`](../tools/check-style.mjs) | [`docs/spec.md`](spec.md) §7 红线 10、[`docs/project.md`](project.md) §3.1 | CI `validate` job（`npm run check:style`）、PR 审查 | `npm run check:style` |
 | [`tools/check-numbers.mjs`](../tools/check-numbers.mjs) | [`data/skills-data.json`](../data/skills-data.json) 实算 | README 中英、[`docs/README.md`](README.md)、[`docs/AGENTS.md`](AGENTS.md)、[`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) 的数据型数字 | `npm run check:numbers` |
