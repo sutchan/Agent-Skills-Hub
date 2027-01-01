@@ -2,6 +2,7 @@
 // 校验「package.json 版本 == CHANGELOG 最新小节版本 == (可选) git tag 版本」一致性。
 // 不一致或缺失直接以非 0 退出，阻断 CI 发布流程。
 import { readFileSync } from 'node:fs';
+import { cnToNumber, numberToCn } from './lib/cn-numeral.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const pkgVersion = pkg.version;
@@ -129,6 +130,17 @@ if (!iterTasks || !iterDone) {
 }
 if (!doneSrc.includes(`截至 v${pkgVersion}，`)) {
   stateErrors.push(`docs/tasks-done.md 的「截至 v${pkgVersion}」未同步`);
+}
+
+// v1.21.48：计数与正文交叉校验——`## 迭代七十一：…` 的最高编号必须等于「迭代一至七十一」，
+// 否则说明新增迭代只写了标题、忘改头部计数（历史上有重复编号，故只比最高值不比条数）。
+const iterNumbers = [...doneSrc.matchAll(/^##\s*迭代([一二三四五六七八九十百零]+)/gm)].map((m) => cnToNumber(m[1])).filter(Boolean);
+const statedCount = cnToNumber(iterTasks);
+if (statedCount && iterNumbers.length) {
+  const maxIter = Math.max(...iterNumbers);
+  if (maxIter !== statedCount) {
+    stateErrors.push(`迭代计数与正文不符：头部「一至${iterTasks}」（${statedCount}），正文最高为「${numberToCn(maxIter)}」（${maxIter}）`);
+  }
 }
 
 if (stateErrors.length) {
