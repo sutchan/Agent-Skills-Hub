@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.42
+> 路径：`docs/tasks-done.md` · 版本：1.21.43
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.42，迭代一至六十七）。
+> 归档时间：2027-01-01（截至 v1.21.43，迭代一至六十八）。
 
 ---
 
@@ -1213,3 +1213,20 @@
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / style / coverage / numbers / workflows / tw / docs / build / budget / E2E 11 例全绿 |
 
 > **剩余未完成项**：`blob-store.js` 62.35%、`api-ratelimit.js` 67.35%、`log.js` 70.25% 仍在「最低 5 档」，下一轮补；Blob SDK 真实调用无凭据不可测，仍由集成/生产复测覆盖。
+
+---
+
+## 迭代六十八：状态存储 / 内存限流 / 请求日志补测（v1.21.43，2027-01-01 UTC+8）
+
+> 来源：v1.21.42 收尾时「最低 5 档」仍有 `blob-store.js` 62.35% / `api-ratelimit.js` 67.35% / `log.js` 70.25%，三者决定「投票计数是否落对、限流是否被伪造头绕过、请求日志是否可查」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 状态存储 | P1 | ✅ 已完成 | `store-state.test.mjs`：`saveKv`→`loadKv` 本地往返（备份并还原 `data/kv-store.json`）、`writableStoreIssue` 双分支 |
+| 2 | 内存限流 | P1 | ✅ 已完成 | `allowRequest` 固定窗口计数 + 不同 IP 独立成桶；`clientIp` 本地回退 socket、平台环境采信 `x-real-ip`、忽略 `x-forwarded-for` |
+| 3 | 请求日志 | P1 | ✅ 已完成 | `requestLogger` 只记 `/api` 或 ≥400、回写 `X-Request-Id`、≥500 记 error；`LOG_FILE` 不可写只告警一次 |
+| 4 | 实现优化 | P2 | ✅ 已完成 | `server/log.js` 的落盘路径改调用时读取（`sinkPath()`），去掉「动态 import + query」的测试技巧 |
+| 5 | 实测 | P1 | ✅ 已完成 | 单测 98→104 全绿；all files 行 92.48→93.45% / 分支 84.82% / 函数 93.48%；`blob-store.js` 62.35→77.65% |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / style / coverage / numbers / workflows / tw / docs / build / budget / E2E 全绿 |
+
+> **剩余未完成项**：`log.js` 71.65%、`file-store.js` 72.02% 仍有未覆盖分支（Blob SDK 路径无凭据不可测）；平台侧阻断项见 `docs/launch-readiness.md`。

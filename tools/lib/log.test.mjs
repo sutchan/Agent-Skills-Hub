@@ -3,10 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { safeFields, logEvent, newRequestId, errorFields } from '../../server/log.js';
+import { safeFields, logEvent, newRequestId, errorFields, requestLogger } from '../../server/log.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -80,4 +81,73 @@ test("LOG_FILE：落地为单行 NDJSON 且同样脱敏", async () => {
   assert.equal(rec.token, "[redacted]");
   assert.equal(rec.ok, "yes");
   delete process.env.LOG_FILE;
+});
+test("requestLogger：仅记录 /api 路径或 ≥400 响应，并注入 X-Request-Id", () => {
+  const calls = [];
+  const originalLog = console.log;
+  const originalError = console.error;
+  console.log = (line) => calls.push(line);
+  console.error = (line) => calls.push(line);
+  try {
+    const handler = requestLogger();
+
+    const staticReq = { path: "/assets/app.css", method: "GET" };
+    const staticRes = new EventEmitter();
+    staticRes.statusCode = 200;
+    staticRes.setHeader = () => {};
+    handler(staticReq, staticRes, () => {});
+    staticRes.emit("finish");
+    assert.equal(calls.length, 0, "静态资源 200 不刷日志");
+    assert.match(staticReq.requestId, /^[0-9a-f]{16}$/);
+
+    const apiReq = { path: "/api/votes", method: "POST" };
+    const apiRes = new EventEmitter();
+    apiRes.statusCode = 200;
+    apiRes.setHeader = (key, value) => { apiRes.header = [key, value]; };
+    handler(apiReq, apiRes, () => {});
+    apiRes.emit("finish");
+    assert.deepEqual(apiRes.header[0], "X-Request-Id");
+    assert.equal(apiRes.header[1], apiReq.requestId);
+    const rec = JSON.parse(calls.at(-1));
+    assert.equal(rec.event, "http.request");
+    assert.equal(rec.status, 200);
+    assert.equal(rec.path, "/api/votes");
+
+    const errReq = { path: "/other", method: "GET" };
+    const errRes = new EventEmitter();
+    errRes.statusCode = 502;
+    errRes.setHeader = () => {};
+    handler(errReq, errRes, () => {});
+    errRes.emit("finish");
+    const errRec = JSON.parse(calls.at(-1));
+    assert.equal(errRec.level, "error", "≥500 记为 error");
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+  }
+});
+
+test("LOG_FILE 不可写时不抛错，仅在 stderr 提示一次", async () => {
+  const before = process.env.LOG_FILE;
+  process.env.LOG_FILE = tmpdir(); // 目录路径 → appendFileSync 必然失败
+  
+  const written = [];
+  const originalWrite = process.stderr.write;
+  process.stderr.write = (chunk) => { written.push(String(chunk)); return true; };
+  try {
+    const quietLog = console.log;
+    console.log = () => {};
+    try {
+      logEvent("info", "sink.fail.one");
+      logEvent("info", "sink.fail.two");
+    } finally {
+      console.log = quietLog;
+    }
+  } finally {
+    process.stderr.write = originalWrite;
+    if (before === undefined) delete process.env.LOG_FILE;
+    else process.env.LOG_FILE = before;
+  }
+  assert.equal(written.length, 1, "落盘失败只告警一次，不刷屏");
+  assert.equal(JSON.parse(written[0]).event, "log.sink_failed");
 });

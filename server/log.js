@@ -17,12 +17,18 @@ const LOGGED_PATH_PREFIX = '/api';
 /** 可选落盘路径（v1.21.34）：设置 LOG_FILE 时同一条日志追加写入 NDJSON，供 `npm run report:logs` 聚合 */
 export const LOG_FILE = process.env.LOG_FILE || '';
 
+/** 每次落盘读取当前 LOG_FILE（v1.21.43：改为调用时读取，便于测试与运行时切换） */
+function sinkPath() {
+  return process.env.LOG_FILE || LOG_FILE;
+}
+
 /** 同步追加一行到 LOG_FILE；落盘失败不影响请求处理，只在 stderr 提示一次 */
 let sinkWarned = false;
 function appendToSink(line) {
-  if (!LOG_FILE) return;
+  const target = sinkPath();
+  if (!target) return;
   try {
-    appendFileSync(LOG_FILE, line + '\n', 'utf8');
+    appendFileSync(target, line + '\n', 'utf8');
   } catch (err) {
     if (sinkWarned) return;
     sinkWarned = true;

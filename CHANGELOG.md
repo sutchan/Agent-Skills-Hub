@@ -2,6 +2,18 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.43] - 2027-01-01
+
+### test: 状态存储 / 内存限流 / 请求日志补测（98→104 项），日志落盘路径改惰性读取
+
+- 新增 `tools/lib/store-state.test.mjs` 4 例：`saveKv`→`loadKv` 本地往返（测试前后备份并还原 `data/kv-store.json`）、`writableStoreIssue` 仅在 `VERCEL=1` 且无有效 token 时返回原因、`allowRequest` 固定窗口 40 次内计数且不同 IP 独立成桶、`clientIp` 本地裸跑回退 socket / 平台环境采信 `x-real-ip` 而忽略可伪造的 `x-forwarded-for`
+- `tools/lib/log.test.mjs` 增 2 例：`requestLogger` 仅记录 `/api` 或 ≥400 响应并回写 `X-Request-Id`（静态资源 200 不刷屏、≥500 记 error）；`LOG_FILE` 不可写时不抛错、只告警一次（`log.sink_failed`）
+- `server/log.js`：`LOG_FILE` 改为落盘时惰性读取（`sinkPath()`），模块常量保留兼容；不再需要「动态 import + query 触发重新求值」的测试写法
+- 覆盖率：all files 行 92.48→**93.45%**、分支 **84.82%**、函数 **93.48%**；`blob-store.js` 62.35→77.65%、`log.js` 70.25→71.65%；单测 98→**104 项**全绿
+# Changelog
+
+本项目所有重要变更均记录于此文件。
+
 ## [1.21.42] - 2027-01-01
 
 ### test: 文件服务与 .env 解析补齐单测（81→98 项），并修复本地回读缺 `size`
