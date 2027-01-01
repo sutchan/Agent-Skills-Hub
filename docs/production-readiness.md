@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.39
+> 路径：`docs/production-readiness.md` · 版本：1.21.40
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -215,5 +215,5 @@
 ## 10. 生效与复审
 
 - 本文为**目标规范**：标为「待落地」的条款不构成对当前代码的合规声明；实施后须更新对应条目的状态并 bump 版本。
-- P0 项应在下一个生产发版前完成；P1 项按迭代推进；P2 项纳入技术债清单定期复盘。
+- P0 项应在下一个生产发版前完成；P1 项按迭代推进；P2 项纳入技术债清单定期复盘。\n- 上线放行判定与逐条验收动作统一见 [`docs/launch-readiness.md`](launch-readiness.md)（v1.21.40）：当前结论为「不可上线」，阻断项 3 条均只能在平台侧完成。
 - 复审周期：每季度一次，复审结论写入 CHANGELOG；与代码实测冲突时以实测为准。

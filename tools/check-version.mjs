@@ -68,6 +68,7 @@ const docChecks = [
   { file: 'docs/review-log.md', re: HEADER_RE },
   { file: 'docs/repo-settings.md', re: HEADER_RE },
   { file: 'docs/skill-intake.md', re: HEADER_RE },
+  { file: 'docs/launch-readiness.md', re: HEADER_RE },
 
   { file: '.github/CODE_OF_CONDUCT.md', re: HEADER_RE },
   { file: '.github/CONTRIBUTING.md', re: HEADER_RE },
