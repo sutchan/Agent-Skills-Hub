@@ -1,6 +1,6 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.44
+> 路径：`docs/tasks-done.md` · 版本：1.21.45
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
 > 归档时间：2027-01-01（截至 v1.21.43，迭代一至六十八）。
 
@@ -1230,3 +1230,20 @@
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / style / coverage / numbers / workflows / tw / docs / build / budget / E2E 全绿 |
 
 > **剩余未完成项**：`log.js` 71.65%、`file-store.js` 72.02% 仍有未覆盖分支（Blob SDK 路径无凭据不可测）；平台侧阻断项见 `docs/launch-readiness.md`。
+
+---
+
+## 迭代六十九：发布漂移检测与 CI 离线产物自检（v1.21.45，2027-01-01 UTC+8）
+
+> 来源：`production-readiness.md` §6.2 与 §5.4 的共同盲区——「部署成功」不等于「线上是新版本」；此前只有 CI 里一段内联 node 脚本比对版本，线上侧完全无校验。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 纯逻辑抽离 | P1 | ✅ 已完成 | `tools/lib/release-probe.mjs`：版本/构建号提取、四种比对结论、产物齐备性检查 |
+| 2 | 单测 | P1 | ✅ 已完成 | `release-probe.test.mjs` 5 例，用临时目录造产物，避免依赖 `out/`（CI test 早于 build） |
+| 3 | 线上版本校验 | P1 | ✅ 已完成 | `check:production --expect-version <版本>` 比对线上 `app-version`，不一致即失败并说明是落后还是超前 |
+| 4 | 离线自检 | P1 | ✅ 已完成 | `check:production --local` → `npm run check:artifacts`；CI `build` job 在 budget 之后执行 |
+| 5 | 文档同步 | P2 | ✅ 已完成 | launch-readiness 验收序列、README 工具表、AGENTS 产物门禁、production-readiness §6.2 |
+| 6 | 门禁 | P1 | ✅ 已完成 | 单测 104→109、lint / style / coverage / numbers / workflows / tw / docs / build / budget / E2E 全绿 |
+
+> **剩余未完成项**：线上版本比对需真实部署 URL 才能实跑（当前 `skills.ewuse.com` 仍 NXDOMAIN）；平台侧阻断项见 `docs/launch-readiness.md`。

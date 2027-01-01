@@ -1,3 +1,11 @@
+## [1.21.45] - 2027-01-01
+
+### feat: 发布漂移检测（--expect-version / --local / check:artifacts）
+
+- 新增 `tools/lib/release-probe.mjs` 纯逻辑：`extractVersion` / `extractBuildMeta`（HTML 取 `app-version` / `app-build`）、`compareVersion`（一致 / 落后超前 / 缺元信息 / 无期望值四种结论）、`repoVersion`、`checkArtifacts`（产物齐备 + 版本与 `package.json` 一致）；配套 `tools/lib/release-probe.test.mjs` 5 例，用临时目录造产物，**不依赖仓库 `out/` 是否已构建**（CI 的 test 步骤早于 build）
+- `tools/check-production.mjs` 增两个参数：`--expect-version`（比对线上 HTML 版本，识别「部署成功但产物是旧版」的静默漂移）与 `--local`（不触网，自检 `out/` 三个必需文件 + 产物版本）
+- `package.json` 增 `check:artifacts`；`ci.yml` 的 `build` job 在 `check:budget` 后新增一步执行，结论写 Step Summary
+- 单测 104→**109 项**全绿；`docs/launch-readiness.md` 上线前验收序列改为 `build → check:budget → check:artifacts → check:perf`，生产复测带 `--expect-version`；`docs/README.md` 工具表、`docs/AGENTS.md` 产物门禁、`production-readiness.md` §6.2 同步
 ## [1.21.44] - 2027-01-01
 
 ### docs: 状态基线同步（测试套件数与覆盖率数字）
