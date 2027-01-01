@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.50
+> 路径：`docs/tasks-done.md` · 版本：1.21.51
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.50，迭代一至七十四）。
+> 归档时间：2027-01-01（截至 v1.21.51，迭代一至七十五）。
 
 ---
 
@@ -1330,3 +1330,19 @@
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
 
 > **剩余未完成项**：`tools/`、`scripts/` 尚未纳入 checkJs（隐式 any 与联合类型收窄成本高，按目录逐个推进）；平台侧阻断项见 `docs/launch-readiness.md`。
+
+---
+
+## 迭代七十五：checkJs 扩展到共享工具库（v1.21.51，2027-01-01 UTC+8）
+
+> 来源：上一版只覆盖 `server/` + `api/`，`tools/lib/` 是被服务端脚本与多道门禁共同 import 的共享库，类型错误会以「门禁脚本自己崩了」的形式暴露，最该先纳管。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 扩大范围 | P1 | ✅ 已完成 | `include` 加 `tools/lib/**/*.mjs`；`exclude` 排除 `**/*.test.mjs`（假 SDK/桩对象鸭子类型多，先缓） |
+| 2 | 缺陷修复 | P1 | ✅ 已完成 | `log-stats.mjs` 的 `byLevel` / `statusCounts` 补 `Record<string, number>` 索引签名 |
+| 3 | 反例验证 | P1 | ✅ 已完成 | 造 `const n = 1; n.toUpperCase()` 被 TS2339 拦下，确认 glob 真纳入编译 |
+| 4 | 盲区登记 | P2 | ✅ 已完成 | `noImplicitAny` 关闭 ⇒ `{}.notExist` 这类「访问未声明属性」不报错，已写入 readiness §1 现状 |
+| 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+> **剩余未完成项**：`tools/` 顶层脚本、`tools/lib/*.test.mjs`、`scripts/` 仍未纳入 checkJs；平台侧阻断项见 `docs/launch-readiness.md`。

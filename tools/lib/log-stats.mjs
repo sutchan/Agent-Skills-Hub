@@ -34,7 +34,9 @@ const percentile = (sorted, q) => {
  * }}
  */
 export function summarize(records = []) {
+  /** @type {Record<string, number>} */
   const byLevel = {};
+  /** @type {Record<string, number>} */
   const statusCounts = {};
   const eventCounts = new Map();
   const pathCounts = new Map();

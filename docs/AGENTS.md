@@ -1,6 +1,6 @@
 # AI 协作指引（AGENTS）
 
-> 路径：`docs/AGENTS.md` · 版本：1.21.50
+> 路径：`docs/AGENTS.md` · 版本：1.21.51
 > 本文件供 AI 编码助手（如 CodeBuddy / Claude）在处理本仓库变更时遵循。全量文档索引见 [docs/README.md](README.md)，能力契约见 [spec.md](spec.md)，仓库约定见 [project.md](project.md)，贡献操作见 [CONTRIBUTING.md](../.github/CONTRIBUTING.md)。
 
 ---
@@ -43,7 +43,7 @@
 - 涉及展示效果的改动须对齐 `prototype/DESIGN.md`（配色令牌、响应式、可访问性）；改后确认 `src/index.html` 内联产物一致，并运行 `npm run sync:data` 同步内联数据。
 - 提交前按层跑门禁（完整清单见 [docs/project.md](project.md) §3.1 变更触发矩阵）：
   - 契约与数据：`node tools/validate-skills.mjs`（SKILL.md frontmatter：硬失败=缺 name/description、name≠目录名、category 非法；软警告=缺 en_description/zh_displayName/category/en_category）+ `npm run validate:yaml` + `npm run check:metrics` + `npm run check:tw` + `npm run check:numbers`（文档数字须等于数据实算）
-  - 代码：`npm run lint`（tsc strict，含 e2e）+ `npm run check:js`（checkJs：`server/`、`api/` 的 JS 侧类型检查，须 0 错误）+ `npm run check:style`（≤200 行 / 无 debugger / 服务端禁 console.log / LF）+ `npm test` + `npm run test:coverage`（门槛：行 ≥80% / 分支 ≥75% / 函数 ≥80%；`scripts/` 行均值 ≥60% 且需 ≥3 个文件进入报告）
+  - 代码：`npm run lint`（tsc strict，含 e2e）+ `npm run check:js`（checkJs：`server/`、`api/`、`tools/lib/` 的 JS 侧类型检查，须 0 错误）+ `npm run check:style`（≤200 行 / 无 debugger / 服务端禁 console.log / LF）+ `npm test` + `npm run test:coverage`（门槛：行 ≥80% / 分支 ≥75% / 函数 ≥80%；`scripts/` 行均值 ≥60% 且需 ≥3 个文件进入报告）
   - 产物：`npm run build` + `npm run check:budget`、`npm run check:perf`（CWV + API p95）、`npm run check:workflows`（workflow 结构与供应链固定）、`npm run report:logs:gate -- <NDJSON>`（日志错误率/p95，需 `LOG_FILE`）（gzip ≤200KB、外链脚本 async）+ `node tools/check-inline-js.mjs` + `npm run check:docs`
   - 交互：`npm run e2e`；首屏或外部资源变化后重采 `npm run perf:baseline`
   - 版本：`node tools/check-version.mjs`（`package.json` == 最新 CHANGELOG 小节 == git tag（仅标签触发）），且最新小节首个三级标题须带类型。

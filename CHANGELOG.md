@@ -1,3 +1,13 @@
+## [1.21.51] - 2027-01-01
+
+### chore: checkJs 扩展到共享工具库（`tools/lib/**`）
+
+- `tsconfig.jscheck.json` 的 `include` 增加 `tools/lib/**/*.mjs`，`exclude` 排除 `**/*.test.mjs`（测试桩大量使用鸭子类型假对象，纳入门禁需先补类型，暂缓）
+- 修复 `tools/lib/log-stats.mjs` 的 `byLevel` / `statusCounts` 缺索引签名（`{}` 推成空对象类型，赋值 `Record<string, number>` 报错）
+- 反例验证：在 `tools/lib/` 写入 `const n = 1; n.toUpperCase()` 会被门禁拦下（TS2339），确认 glob 真的纳入编译而非空跑
+- 已知盲区记录进 `docs/production-readiness.md` §1：`noImplicitAny` 关闭时「访问未声明属性」不报错（如 `{}.notExist`），只拦类型不匹配、空值解引用与联合类型不可判别
+- 门禁：单测 119 / E2E 11 不变，覆盖率 96.06% / 87.36% / 94.64%
+
 ## [1.21.50] - 2027-01-01
 
 ### chore: 启用 JS 侧类型检查（checkJs），server/ 与 api/ 归零
