@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.40
+> 路径：`docs/tasks-done.md` · 版本：1.21.41
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.40，迭代一至六十五）。
+> 归档时间：2027-01-01（截至 v1.21.41，迭代一至六十六）。
 
 ---
 
@@ -1180,3 +1180,19 @@
 | 6 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（26 文档 248 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
 
 > **剩余未完成项**：均为凭据/平台侧动作，已按 B1–B3、C1–C2 归并到 `docs/launch-readiness.md`，不再以零散条目存在。
+---
+
+## 迭代六十六：`scripts/` 可测试化与脚本覆盖率门禁（v1.21.41，2027-01-01 UTC+8）
+
+> 来源：`production-readiness.md` §2.2 唯一残留项「`scripts/` ≥60% 待续」——此前 `scripts/` 从不被测试 import，覆盖率报告里连行都不出现，门槛无从谈起。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 抽纯函数 | P1 | ✅ 已完成 | `clean-data-quotes.mjs` → `stripEdgeQuotes` / `cleanSkills`；`sync-tw.mjs` → `FIELD_ORDER` / `shapeSkill` / `deriveTwData(data, convert)`（转换器注入） |
+| 2 | 入口守卫 | P1 | ✅ 已完成 | 新增 `scripts/_main.mjs` 的 `isMain(import.meta.url)`，非法入参 / 无 `argv[1]` 返回 false，import 不再触发读写磁盘 |
+| 3 | 脚本测试 | P1 | ✅ 已完成 | `tools/lib/scripts-data.test.mjs` 5 例（引号剥离、字段白名单 + 幂等、字段序重排、繁体派生回退、isMain），单测 76 → 81 全绿 |
+| 4 | 覆盖率门禁 | P1 | ✅ 已完成 | `check-coverage.mjs` 增分目录解析：`scripts/` 行均值 ≥60%，且 <3 个文件进入报告即判失败（防「门槛形同虚设」） |
+| 5 | 实测 | P1 | ✅ 已完成 | `scripts/` 均值 84.34%（`_main` 100 / `clean-data-quotes` 80 / `sync-tw` 73.03）；all files 85.68 / 81.95 / 87.34 |
+| 6 | 文档同步 | P2 | ✅ 已完成 | production-readiness §2.2 ⚠️→✅、§9 汇总行、project.md 覆盖率口径、AGENTS 门禁清单、CHANGELOG |
+
+> **剩余未完成项**：`scripts/` 内 CLI 主体（读盘 + 打印）按「测试加载视图」不计入分母，其正确性由 `npm run build` / `sync:tw` / `clean:quotes` 每次构建实跑保证；平台侧阻断项仍在 `docs/launch-readiness.md`（B1–B3 / C1–C2 / D1）。

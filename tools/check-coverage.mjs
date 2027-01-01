@@ -7,6 +7,10 @@ import { appendFileSync, readdirSync } from 'node:fs';
 
 /** 当前基线（v1.21.23 实测 all files：line 84.75 / branch 80.67 / funcs 86.49），门槛取略低以免噪声误伤 */
 const THRESHOLDS = { line: 80, branch: 75, funcs: 80 };
+/** scripts/ 目录单独门槛（§2.2）：这些脚本多数是 CLI 主体，无法全量覆盖，取 60% 防止整体被稀释 */
+const SCRIPTS_MIN_LINE = 60;
+/** 至少要有这么多个 scripts 源文件出现在报告里，否则说明测试根本没 import 它们（数字会失真为 0 或空） */
+const SCRIPTS_MIN_FILES = 3;
 
 const testFiles = readdirSync('tools/lib')
   .filter((f) => f.endsWith('.test.mjs'))
@@ -33,11 +37,38 @@ if (!overall) {
 }
 const [linePct, branchPct, funcsPct] = overall.slice(1).map(Number);
 
+// 分目录解析：报告按目录分组，组头行只有文件名（百分列全空），组内文件行缩进 + 文件名
+const sections = {};
+let currentSection = '';
+for (const line of report.split('\n')) {
+  const head = line.match(/^#\s+([A-Za-z0-9_./-]+)\s+\|\s+\|\s+\|\s+\|/);
+  if (head) {
+    currentSection = head[1];
+    continue;
+  }
+  const row = line.match(/^#\s+([A-Za-z0-9_./-]+\.m?js)\s+\|\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+)/);
+  if (row && currentSection) {
+    (sections[currentSection] ||= []).push({ file: row[1], line: Number(row[2]) });
+  }
+}
+const scriptFiles = (sections.scripts || []).filter((f) => !f.file.includes('.test.'));
+const scriptsAvg = scriptFiles.length
+  ? scriptFiles.reduce((sum, f) => sum + f.line, 0) / scriptFiles.length
+  : 0;
+
 const rows = [
   ['行覆盖率', linePct, THRESHOLDS.line],
   ['分支覆盖率', branchPct, THRESHOLDS.branch],
   ['函数覆盖率', funcsPct, THRESHOLDS.funcs],
+  [`scripts/ 行覆盖率均值（${scriptFiles.length} 个文件）`, scriptsAvg, SCRIPTS_MIN_LINE],
 ];
+if (scriptFiles.length < SCRIPTS_MIN_FILES) {
+  console.error(
+    `✗ 覆盖率报告里只出现 ${scriptFiles.length} 个 scripts/ 源文件（需 ≥${SCRIPTS_MIN_FILES}）：` +
+      '说明测试没有 import 这些脚本，scripts/ 门槛形同虚设',
+  );
+  process.exit(1);
+}
 
 // 覆盖率最低的 5 个源文件，便于下一次补测试时定位（测试文件本身不列）
 const perFile = [...report.matchAll(/^#\s+([\w./-]+\.js)\s+\|\s*([\d.]+)\s*\|/gm)]
@@ -52,6 +83,11 @@ const summary = [
   '| 指标 | 实测 | 门槛 | 结果 |',
   '|---|---|---|---|',
   ...rows.map(([name, value, min]) => `| ${name} | ${value.toFixed(2)}% | ≥${min}% | ${value >= min ? '✅' : '❌'} |`),
+  '',
+  'scripts/ 明细：' +
+    (scriptFiles.length
+      ? scriptFiles.map((f) => `\`${f.file}\` ${f.line.toFixed(2)}%`).join('、')
+      : '（报告里没有 scripts/ 文件，测试未 import）'),
   '',
   '覆盖率最低的源文件：' + perFile.map((f) => `\`${f.file}\` ${f.line.toFixed(2)}%`).join('、'),
 ].join('\n');

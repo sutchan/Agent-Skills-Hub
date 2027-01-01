@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.40
+> 路径：`docs/README.md` · 版本：1.21.41
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -20,6 +20,7 @@
 | [`tools/check-budget.mjs`](../tools/check-budget.mjs) | `out/index.html` 构建产物 | CI `build` job（`npm run check:budget`） | `npm run check:budget` |
 | [`tools/check-production.mjs`](../tools/check-production.mjs) | 生产域名 / 部署地址 | 生产复测：DNS 解析 + 7 项 HTTP + 写接口 400 语义（tasks #2 第 ③ 步） | `npm run check:production -- --base https://host` |
 | [`tools/check-workflows.mjs`](../tools/check-workflows.mjs) | `.github/workflows/*.yml` | Workflow 结构门禁（SHA 固定 / 无 `pull_request_target` / permissions / timeout / needs） | `npm run check:workflows` |
+| [`tools/bump-version.mjs`](../tools/bump-version.mjs) | `package.json` 版本、文档版本头、README 徽章、页面版本标记 | 发版时一次性对齐所有版本位（CHANGELOG 历史小节不动） | `node tools/bump-version.mjs 1.21.41 1.21.42` |
 | [`tools/report-logs.mjs`](../tools/report-logs.mjs) | 结构化日志 NDJSON（`LOG_FILE`） | 日志聚合报告 + 错误率/p95 门禁（§4.3 / §5.2） | `npm run report:logs -- <文件>` / `npm run report:logs:gate -- <文件>` |
 | [`tools/perf-baseline.mjs`](../tools/perf-baseline.mjs) | 本地服务 + Chromium | 性能基线采集 + **CI 性能门禁**（CWV / API p95，§4.1 / §4.3） | `npm run perf:baseline`（人工）/ `npm run check:perf`（门禁） |
 | [`tools/check-style.mjs`](../tools/check-style.mjs) | [`docs/spec.md`](spec.md) §7 红线 10、[`docs/project.md`](project.md) §3.1 | CI `validate` job（`npm run check:style`）、PR 审查 | `npm run check:style` |

@@ -1,6 +1,6 @@
 # 上线准入清单（Go / No-Go）
 
-> 路径：`docs/launch-readiness.md` · 版本：1.21.40
+> 路径：`docs/launch-readiness.md` · 版本：1.21.41
 > 定位：把 [`docs/production-readiness.md`](production-readiness.md) 与 [`docs/tasks.md`](tasks.md) 里**仍未闭环**的条目，收敛成一张「谁做、做什么、做到什么算过、怎么验」的上线闸门表。
 > 判定立场：**当前不可上线**。代码侧闸门已全绿，剩下 3 条只能在平台侧／凭据侧完成，缺任何一条都会让线上处于「无保护 + 不可观测」状态。
 

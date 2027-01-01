@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.40
+> 路径：`docs/production-readiness.md` · 版本：1.21.41
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -55,7 +55,7 @@
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 2.1 | 定义测试金字塔：单元测纯函数与数据契约；集成测 API + 存储（本地文件与 Blob 双后端）；E2E 只测关键用户旅程 | P1 | ✅ 已落地（v1.21.26：[`docs/project.md`](project.md) §3.3 给出分层表——单元 / 集成 / 端到端 / 门禁类 / 性能各测什么、在哪个文件、何时补，并写明覆盖率口径与豁免） |
-| 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | ⚠️ 部分落地（v1.21.23：新增 `tools/check-coverage.mjs`（`npm run test:coverage`）以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；当前基线 84.75% / 80.67% / 86.49%。**口径为「测试加载视图」**：未被单测 import 的 `scripts/` 与 `file-store.js` 等不计入分母，其行为由 `validate-skills`、`build`、E2E 覆盖；`scripts/` ≥60% 与 E2E 关键路径补全待续） |
+| 2.2 | 引入覆盖率（`node --experimental-test-coverage` 或 c8）并设门槛：`tools/lib/` 核心 ≥80%、`scripts/` ≥60%、E2E 覆盖搜索/筛选/详情/投票/收藏/语言切换全部关键路径 | P1 | ✅ 已落地（v1.21.23 建 `tools/check-coverage.mjs`（`npm run test:coverage`），门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%；**v1.21.41 补齐 `scripts/` ≥60% 与文件数下限**：`scripts/clean-data-quotes.mjs`、`scripts/sync-tw.mjs` 抽出纯函数 + `scripts/_main.mjs` 的 `isMain` 守卫，新增 `tools/lib/scripts-data.test.mjs` 5 例，`scripts/` 首次进入覆盖率报告并按行均值（≥60%、≥3 个文件）单独设门槛，实跑 84.34% / 3 文件；E2E 11 例已覆盖首页渲染、搜索、标签筛选、空状态、分页、详情（ESC 焦点返回）、投票、收藏、语言 zh→tw→en 切换） |
 | 2.3 | CI 增加覆盖率门禁与趋势输出（写入 `GITHUB_STEP_SUMMARY`），低于门槛即失败 | P1 | ✅ 已落地（v1.21.23：`validate` job 新增「覆盖率门禁」步骤调用 `bun run test:coverage`，三项指标与最低覆盖文件写入 Step Summary，低于门槛即失败） |
 | 2.4 | 新增测试必须覆盖边界：空数据、隐藏技能、非法技能名、限流 429、Blob 不可用 503、token 缺失 | P2 | ✅ 已落地（v1.21.28：E2E 8 例覆盖空结果状态、收藏夹空态、分页翻页、标签筛选收窄/复位、ESC 焦点返回；隐藏技能/非法名称/429/503/缺 token 由 `tools/lib/*.test.mjs` 契约用例覆盖，CI 每次全跑） |
 
@@ -182,7 +182,7 @@
 | 维度 | 现状不足 | 优先级 | 具体改进建议 |
 |---|---|---|---|
 | 代码质量与审查 | tsc strict + 风格门禁 + CODEOWNERS + PR 清单齐备；强制审批待平台开启 | P1 | 1.1–1.4：lint 取舍（✅）、strict（✅）、CODEOWNERS（⚠️）、PR 清单（✅） |
-| 测试与覆盖率 | 有覆盖率门禁与趋势输出；无分层定义，E2E 关键路径未补齐 | P1 | 2.1–2.4：金字塔、覆盖率门禁（✅）、关键路径补全 |
+| 测试与覆盖率 | 覆盖率门禁含 `tools/lib/` 与 `scripts/` 双门槛，E2E 关键路径 11 例齐备 | P1 | 2.1–2.4：金字塔（✅）、覆盖率门禁含 `scripts/` ≥60%（✅ v1.21.41）、E2E 关键路径（✅）、边界用例（✅） |
 | 安全与合规 | CI 漏洞审计 + Dependabot + 权限矩阵 + 隐私与许可说明均已成文 | P0/P1 | 3.1–3.4：audit 门禁（✅）、Dependabot（⚠️ 平台告警开关待开）、权限矩阵（✅）、隐私与许可（✅） |
 | 性能与可用性 | 资源预算门禁 + CI 性能门禁（CWV 与 API p95）；生产侧持续采集交由平台观测 | P1/P2 | 4.1–4.4：CWV（✅）、资源预算（✅）、API p95（⚠️ 本地门禁 + CI 采集）、可用性目标（✅ 记录模板落地） |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |

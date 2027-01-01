@@ -2,6 +2,18 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.41] - 2027-01-01
+
+### test: `scripts/` 可测试化并纳入覆盖率门禁（≥60%，3 文件下限）
+
+- 新增 `scripts/_main.mjs`：`isMain(import.meta.url)` 判断是否作为 CLI 直接执行，非法入参/无 `argv[1]` 一律返回 false，避免 import 触发读写磁盘的副作用
+- `scripts/clean-data-quotes.mjs` 抽出纯函数 `stripEdgeQuotes`、`cleanSkills`（返回变更清单，幂等）；`scripts/sync-tw.mjs` 抽出 `FIELD_ORDER`、`shapeSkill`、`deriveTwData(data, convert)`（转换器注入，便于单测）；两者主体均改为 `isMain` 守卫
+- 新增 `tools/lib/scripts-data.test.mjs` 5 例：首尾引号剥离（成对/不成对/中文引号/非字符串）、只清理两个描述字段且幂等、字段序重排不丢未知字段、繁体派生简中优先与缺简中回退、`isMain` 非入口返回 false
+- `tools/check-coverage.mjs` 增分目录解析：`scripts/` 行覆盖率均值门槛 ≥60%，且必须出现 ≥3 个 `scripts/` 源文件（否则判定「测试未 import、门槛形同虚设」直接失败）；Step Summary 增 `scripts/` 明细
+- 实跑：单测 76 → **81 项全绿**；`scripts/` 首次进入报告 `_main.mjs` 100% / `clean-data-quotes.mjs` 80% / `sync-tw.mjs` 73.03%，均值 **84.34%**；all files 行 85.68% / 分支 81.95% / 函数 87.34%
+- 新增 `tools/bump-version.mjs`：`node tools/bump-version.mjs <old> <new>` 一次性对齐 package.json、25 篇文档版本头、`.github/`/`prototype/` 文档、README 徽章（含 `README.en.md`）、页面版本标记与 HTML 注释头，CHANGELOG 历史小节不动（此前用一次性临时脚本，改坏过引号）
+- `docs/production-readiness.md` §2.2 由 ⚠️ 转 ✅、§9 汇总行同步；`npm run check:tw` 仍检 61 条技能的 `tw`/`twDescription` 一致性
+
 ## [1.21.40] - 2027-01-01
 
 ### docs: 上线准入清单（Go / No-Go），剩余条目收敛为可验收闸门
