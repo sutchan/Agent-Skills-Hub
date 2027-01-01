@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.35
+> 路径：`docs/production-readiness.md` · 版本：1.21.36
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -75,7 +75,7 @@
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
-| 3.1 | CI 增加依赖漏洞审计（`npm audit --audit-level=high` 或 OSV Scanner），高危阻断合并；配套 `package-lock.json` 或可复现的 lockfile | P0 | ✅ 已落地（v1.21.4：validate job 临时生成 `package-lock.json` 并审计，高危阻断；仓库仍只提交 `bun.lock`，构建侧由 frozen lockfile 保证可复现） |
+| 3.1 | CI 增加依赖漏洞审计（`npm audit --audit-level=high` 或 OSV Scanner），高危阻断合并；配套 `package-lock.json` 或可复现的 lockfile | P0 | ✅ 已落地（v1.21.4：validate job 临时生成 `package-lock.json` 并审计，高危阻断；仓库仍只提交 `bun.lock`，构建侧由 frozen lockfile 保证可复现；**v1.21.36**：`npm run check:workflows` 强制所有 `uses:` 按 40 位 SHA 固定、禁 `pull_request_target`、要求顶层 `permissions` 与 job 级 `timeout-minutes`、校验 `needs` 引用，仓库 workflow 结构纳入门禁） |
 | 3.2 | 启用 Dependabot（npm + GitHub Actions）与 secret push protection；每季度人工复核权限与密钥轮换 | P1 | ⚠️ 部分落地（v1.21.18：新增 `.github/dependabot.yml`，覆盖 `bun` 与 `github-actions` 周更；Dependabot alerts、secret push protection 与季度权限/密钥复核属平台设置与运维流程，需在仓库 Settings 开启） |
 | 3.3 | 新增「权限矩阵」：本地服务 / Vercel Functions / EdgeOne 边缘函数各自的读写范围、限流阈值、失败降级行为 | P1 | ✅ 已落地（v1.21.21：矩阵写入 [`docs/spec.md`](spec.md) §4「权限矩阵」条目，覆盖存储、写权限来源、限流阈值、IP 判定、存储不可用降级、白名单与日志七维） |
 | 3.4 | 明确隐私与合规：GA4 数据用途告知、无 PII 写入日志/Blob、技能正文许可证与上游来源标注、MIT 全仓许可 | P2 | ✅ 已落地（v1.21.22：[`docs/spec.md`](spec.md) §4「隐私与数据边界」成文——GA4 仅匿名化页面级统计、日志与 Blob 无 PII、技能正文沿用上游许可证并随 `SKILL.md` 标注、全仓 MIT） |

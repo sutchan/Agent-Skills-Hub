@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.35
+> 路径：`docs/tasks-done.md` · 版本：1.21.36
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.35，迭代一至六十）。
+> 归档时间：2027-01-01（截至 v1.21.36，迭代一至六十一）。
 
 ---
 
@@ -1099,3 +1099,19 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/lint/单测 72 项/build/budget/两个 workflow YAML 解析全绿 |
 
 > **剩余未完成项**：均需外部条件——仓库 Settings（1.3、3.2、6.4）、`PRODUCTION_URL`/`ALERT_WEBHOOK_URL` 与 Vercel 密钥（tasks #2）、技能素材（tasks #1）、30 天日志集中存储（§5.2）。
+
+---
+
+## 迭代六十一：Workflow 结构门禁（v1.21.36，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续」——把 GitHub Actions 供应链与结构约束固化为门禁（§3.1 / §6.1）。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 规则实现 | P1 | ✅ 已完成 | `tools/lib/workflow-rules.mjs` 纯函数：`uses` 须 40 位 SHA 固定、禁 `pull_request_target`（仅事件键位判定）、须顶层 `permissions`、job 须 `timeout-minutes`、`needs` 须存在 |
+| 2 | 只解析 jobs 段 | P1 | ✅ 已完成 | 首版把 `on:` 下的 `push` / `schedule` 误判为 job，改为仅解析 `jobs:` 之后的段落 |
+| 3 | CLI 与 CI | P1 | ✅ 已完成 | `npm run check:workflows` + `validate` job 步骤，结果写 Step Summary |
+| 4 | 测试 | P1 | ✅ 已完成 | `workflow-rules.test.mjs` 4 例含反例（未固定 SHA、`pull_request_target`、缺 permissions、缺 timeout、坏 needs）；单测 72 → 76 |
+| 5 | 文档与门禁 | P1 | ✅ 已完成 | production-readiness §3.1 补门禁说明、README 工具索引、AGENTS 门禁清单；CHANGELOG 1.21.36；全量门禁与 E2E 11 例通过 |
+
+> **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、`PRODUCTION_URL` / `ALERT_WEBHOOK_URL` / Vercel 密钥（tasks #2）、技能素材（tasks #1）。

@@ -124,6 +124,9 @@ jobs:
       - name: 数据型数字实算校验（文档数字须等于 data 实算）
         run: bun run check:numbers
 
+      - name: Workflow 结构门禁（SHA 固定 / 无 pull_request_target / permissions / timeout / needs）
+        run: bun run check:workflows
+
       - name: 校验 SKILL.md frontmatter 契约（§2）
         run: node tools/validate-skills.mjs
 

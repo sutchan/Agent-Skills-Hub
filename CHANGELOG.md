@@ -2,6 +2,15 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.36] - 2027-01-01
+
+### ci: Workflow 结构门禁（供应链 SHA 固定等 5 条规则）
+
+- 新增 `tools/lib/workflow-rules.mjs`（纯函数）+ `tools/check-workflows.mjs`：所有 `uses:` 须按 40 位 SHA 固定（`./` 本地 action 除外）、禁 `pull_request_target`、须有顶层 `permissions`、每个 job 须有 `timeout-minutes`、`needs` 必须指向存在的 job；只解析 `jobs:` 段，避免把 `on:` 触发项误当 job
+- `package.json` 增 `check:workflows`；CI `validate` 增该步骤
+- 测试 `tools/lib/workflow-rules.test.mjs` 4 例（含反例：未固定 SHA、`pull_request_target`、缺 permissions、缺 timeout、坏 `needs`），单测 72 → 76
+- 文档：`docs/production-readiness.md` §3.1 补门禁说明、`docs/README.md` 工具索引、`docs/AGENTS.md` 门禁清单
+
 ## [1.21.35] - 2027-01-01
 
 ### ci: 每日健康检查工作流（7 项探测 + 失败告警）
