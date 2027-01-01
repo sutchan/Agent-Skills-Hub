@@ -108,10 +108,12 @@ export async function readFile(name, { asAttachment = false } = {}) {
   if (!isBlobEnabled()) {
     const target = localPath(full);
     if (!fs.existsSync(target)) throw new FileStoreError(404, 'NOT_FOUND', '文件不存在');
+    const body = fs.readFileSync(target);
     return {
       pathname: full,
-      body: fs.readFileSync(target),
+      body,
       contentType: 'application/octet-stream',
+      size: body.length,
       cacheControl: 'private, no-store',
       storage: 'local',
     };

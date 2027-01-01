@@ -2,6 +2,17 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.42] - 2027-01-01
+
+### test: 文件服务与 .env 解析补齐单测（81→98 项），并修复本地回读缺 `size`
+
+- 新增 `tools/lib/file-store.test.mjs` 6 例：`safePathname`（前缀补全 / 控制字符 / 目录穿越 / 非法字符 / 超长）、`assertUpload`（空文件 / 超限 413 / SVG 等禁用类型 415 / 魔数不符 / 文本含二进制）、本地后端「上传→列表→读取→删除→再删 404」全链、`listFiles` limit 归一、`access` 回退默认值、`errorResponse` 六类映射（含 Blob 限流→503 STORE_UNAVAILABLE）
+- 新增 `tools/lib/file-api.test.mjs` 7 例：原始流上传成功 / 请求体超 2×单文件上限→413 / 非法 pathname→400、`GET /api/files?name=` 三个安全与缓存头 + 正文、缺文件 404、列举带 `count`、`DELETE` 缺参 400 与成功 `deleted`；用最小 res 桩，不启动 HTTP 服务
+- 新增 `tools/lib/env-parse.test.mjs` 4 例：注释/非法行跳过、成对引号剥除与空值丢弃、`BLOB_SKILLS_*` 别名展开且同键先到先得、非字符串入参不抛错
+- `server/env.js` 抽出纯函数 `parseEnvText`（不写 `process.env`），`loadLocalEnv` 复用解析结果
+- **修复**：`server/file-store.js` 本地回读分支缺 `size` 字段，导致 `GET /api/files` 响应不带 `Content-Length`（只能 chunked 传输）；补 `size: body.length`
+- 覆盖率：all files 行 89.08→**91.64%**、分支 83.84→**84.95%**、函数 90.07→**91.67%**；`file-store.js` 39.79→72.02%、`file-api.js` 40.00→脱离开「最低 5 档」、`env.js` 51.43→脱离
+
 ## [1.21.41] - 2027-01-01
 
 ### test: `scripts/` 可测试化并纳入覆盖率门禁（≥60%，3 文件下限）

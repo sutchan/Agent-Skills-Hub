@@ -12,24 +12,35 @@ const ALIASES = {
   BLOB_SKILLS_READ_WRITE_TOKEN: 'BLOB_READ_WRITE_TOKEN',
 };
 
-/** 读取 .env.local 并注入 process.env（仅缺失键）；文件不存在时静默跳过 */
-export function loadLocalEnv() {
-  if (!fs.existsSync(ENV_FILE)) return;
-  const text = fs.readFileSync(ENV_FILE, 'utf8');
-  for (const line of text.split(/\r?\n/)) {
+/**
+ * 解析 .env 文本为键值对（纯函数，便于单测；不做 process.env 写入）。
+ * 规则：跳过注释/空行/非法行；成对引号剥除；空值丢弃；别名键额外展开一份。
+ * @param {string} text
+ * @returns {Record<string, string>}
+ */
+export function parseEnvText(text) {
+  const out = {};
+  for (const line of String(text || '').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
     if (!m) continue;
     const [, key, raw] = m;
     let value = raw;
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
     }
     if (!value) continue;
     for (const target of [key, ALIASES[key]].filter(Boolean)) {
-      if (!process.env[target]) process.env[target] = value;
+      if (out[target] === undefined) out[target] = value;
     }
+  }
+  return out;
+}
+
+/** 读取 .env.local 并注入 process.env（仅缺失键）；文件不存在时静默跳过 */
+export function loadLocalEnv() {
+  if (!fs.existsSync(ENV_FILE)) return;
+  const parsed = parseEnvText(fs.readFileSync(ENV_FILE, 'utf8'));
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!process.env[key]) process.env[key] = value;
   }
 }

@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.41
+> 路径：`docs/tasks-done.md` · 版本：1.21.42
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.41，迭代一至六十六）。
+> 归档时间：2027-01-01（截至 v1.21.42，迭代一至六十七）。
 
 ---
 
@@ -1196,3 +1196,20 @@
 | 6 | 文档同步 | P2 | ✅ 已完成 | production-readiness §2.2 ⚠️→✅、§9 汇总行、project.md 覆盖率口径、AGENTS 门禁清单、CHANGELOG |
 
 > **剩余未完成项**：`scripts/` 内 CLI 主体（读盘 + 打印）按「测试加载视图」不计入分母，其正确性由 `npm run build` / `sync:tw` / `clean:quotes` 每次构建实跑保证；平台侧阻断项仍在 `docs/launch-readiness.md`（B1–B3 / C1–C2 / D1）。
+
+---
+
+## 迭代六十七：文件服务与 .env 解析单测补齐（v1.21.42，2027-01-01 UTC+8）
+
+> 来源：覆盖率报告里 `file-store.js` 39.79%、`file-api.js` 40.00%、`env.js` 51.43% 长期占据「最低 5 档」前三——这三个是文件上传/读取的对外路径，却是测试最薄的地方。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 存储核心 | P1 | ✅ 已完成 | `file-store.test.mjs` 6 例：本地后端上传→列表→读取→删除全链、路径/体积/MIME/魔数校验、`errorResponse` 六类映射 |
+| 2 | 路由契约 | P1 | ✅ 已完成 | `file-api.test.mjs` 7 例：原始流上传、2×上限 413、非法名 400、读取三头、404、列举 count、删除缺参/成功；最小 res 桩不启服务 |
+| 3 | .env 解析 | P2 | ✅ 已完成 | `env.js` 抽 `parseEnvText` 纯函数；`env-parse.test.mjs` 4 例含别名展开与「同键先到先得」 |
+| 4 | 真 bug 修复 | P1 | ✅ 已完成 | 本地回读缺 `size` → `GET /api/files` 无 `Content-Length`（仅 chunked）；补 `size: body.length` |
+| 5 | 实测 | P1 | ✅ 已完成 | 单测 81→98 全绿；all files 行 89.08→91.64% / 分支 84.95% / 函数 91.67%；`file-store.js` 39.79→72.02% |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / style / coverage / numbers / workflows / tw / docs / build / budget / E2E 11 例全绿 |
+
+> **剩余未完成项**：`blob-store.js` 62.35%、`api-ratelimit.js` 67.35%、`log.js` 70.25% 仍在「最低 5 档」，下一轮补；Blob SDK 真实调用无凭据不可测，仍由集成/生产复测覆盖。
