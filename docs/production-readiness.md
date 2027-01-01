@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.43
+> 路径：`docs/production-readiness.md` · 版本：1.21.44
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -43,12 +43,12 @@
 
 ### 现状
 
-- ✅ 单元测试：`npm test` = `node --test tools/lib/*.test.mjs`，现有 7 个套件（skills-data / kv-store / api-contract / i18n-parity / data-sync / edge-worker / ratelimit）。
+- ✅ 单元测试：`npm test` = `node --test tools/lib/*.test.mjs`，现有 18 个套件 / 104 个用例（skills-data / kv-store / api-contract / i18n-parity / data-sync / edge-worker / ratelimit / client-ip / log / log-stats / workflow-rules / scripts-data / file-store / file-api / env-parse / store-state / hash-parse / file-auth）。
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
 - ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果与清除筛选、收藏夹空态、ESC 关闭与焦点返回、分页翻页、标签筛选复位，v1.21.28 起共 8 例），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
-- ✅ 覆盖率门禁（v1.21.23）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80%（基线 84.75% / 80.67% / 86.49%），结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`。
-- ❌ 无测试分层职责定义（单元/集成/E2E 各测什么）；无「新增功能必须补测试」的强制检查；`scripts/` 覆盖率未单列；E2E 仅覆盖渲染、搜索与详情弹窗，未覆盖投票/收藏/语言切换。
+- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-01 基线：93.45% / 84.82% / 93.48%，`scripts/` 84.34% / 3 文件）。
+- ⚠️ 分层职责已在 `docs/project.md` §3.3 定义；「新增功能必须补测试」仍靠 PR 清单人工把关（无自动检查）；Blob SDK 真实调用路径无凭据不可测，交由集成与生产复测覆盖。
 
 ### 目标规范与改进建议
 

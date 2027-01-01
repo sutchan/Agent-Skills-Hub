@@ -1,4 +1,4 @@
-> 路径：`docs/blob-storage.md` · 版本：1.21.43 · 状态：v1.16.25 起生效
+> 路径：`docs/blob-storage.md` · 版本：1.21.44 · 状态：v1.16.25 起生效
 
 # Vercel Blob 文件存储服务
 
