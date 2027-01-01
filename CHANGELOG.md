@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.39] - 2027-01-01
+
+### docs: 技能收录清单（达标线 + 补录序列），tasks #1 转为「等素材」
+
+- 新增 `docs/skill-intake.md`：6 条达标线（真实性 / kebab-case 命名 / 六字段 frontmatter / 正文非占位 / 明确许可 / 体积上限）、`SKILL.md` 头部模板、交付落点（`skills/<name>/`）、补录命令序列（validate → sync:data/tw/metrics/seo → 各门禁 → 归档）、已排除来源（qaskills 占位内容）、与任务清单的关系
+- `tools/check-version.mjs` 纳入该文档版本头；`docs/README.md` 索引、`docs/tasks.md` #1 备注指向该清单
+- 说明：#1 仍为 ⛔（无真实素材不得编造），本版只把「达标判定 + 补录动作」从口头约定变成可执行清单
+
 ## [1.21.38] - 2027-01-01
 
 ### feat: 生产复测脚本（DNS + 7 项 HTTP + 写接口 400 语义）

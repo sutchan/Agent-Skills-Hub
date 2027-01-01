@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.38
+> 路径：`docs/tasks-done.md` · 版本：1.21.39
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.38，迭代一至六十三）。
+> 归档时间：2027-01-01（截至 v1.21.39，迭代一至六十四）。
 
 ---
 
@@ -1147,3 +1147,19 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（24 文档 234 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
 
 > **剩余未完成项**：全部需要凭据或平台访问——`setup:repo --apply` 需 admin token；Vercel 三密钥与项目环境变量；`skills.ewuse.com` 解析；`PRODUCTION_URL` / `ALERT_WEBHOOK_URL`；技能素材（tasks #1）。
+
+---
+
+## 迭代六十四：技能收录清单（v1.21.39，2027-01-01 UTC+8）
+
+> 来源：用户指令「继续所有剩余的任务」——tasks #1 的唯一阻塞是缺达标素材，本迭代把判定与补录动作固化。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 达标线 | P3 | ✅ 已完成 | `docs/skill-intake.md`：真实性 / kebab-case / 六字段 frontmatter / 正文非占位 / 明确许可 / 体积上限 6 条，逐条给判据 |
+| 2 | 交付与模板 | P3 | ✅ 已完成 | `skills/<name>/` 落点 + `SKILL.md` 头部模板（含 `when_to_use` 等六字段与正文分节） |
+| 3 | 补录序列 | P3 | ✅ 已完成 | validate → sync:data/tw/metrics/seo → check:numbers/tw/metrics/inline-js → test/e2e → build/budget → check:version/docs → 归档 |
+| 4 | 已排除来源 | P3 | ✅ 已完成 | qaskills `desktop-app-testing`（模板占位、非 kebab-case）记录在案，避免重复评估 |
+| 5 | 门禁 | P2 | ✅ 已完成 | 版本/数字/链接（25 文档 237 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
+
+> **剩余未完成项**：`tasks.md` #1 需用户提供真实素材（本版不改变 ⛔ 状态）；#2 与 production-readiness 平台项需 admin token、Vercel 三密钥、DNS 解析与告警变量。
