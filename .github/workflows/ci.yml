@@ -112,6 +112,9 @@ jobs:
       - name: 类型检查（strict，含 e2e 与 playwright 配置）
         run: bun run lint
 
+      - name: JS 侧类型检查（checkJs：server/ 与 api/）
+        run: bun run check:js
+
       - name: 风格门禁（≤200 行 / 无 debugger / 服务端无 console.log / LF）
         run: bun run check:style
 

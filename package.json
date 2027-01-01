@@ -1,6 +1,6 @@
 {
   "name": "agent-skills-hub",
-  "version": "1.21.49",
+  "version": "1.21.50",
   "private": true,
   "description": "Agent Skills Hub — 高质量 agent 技能目录与高保真原型（纯静态站点）",
   "type": "module",
@@ -8,6 +8,7 @@
     "dev": "node server.js",
     "build": "npm run sync:data && node scripts/build-static.mjs && node scripts/inject-ga.mjs",
     "lint": "tsc --noEmit",
+    "check:js": "tsc -p tsconfig.jscheck.json",
     "start": "node server.js",
     "sync:data": "node scripts/sync-inline-data.mjs && node scripts/sync-seo-assets.mjs",
     "sync:tw": "node scripts/sync-tw.mjs",

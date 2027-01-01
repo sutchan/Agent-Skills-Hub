@@ -131,7 +131,8 @@ test("429 契约：三端响应体与提示同源，Express 不再返回自造�
 });
 
 test("存储侧限流不占用 429：改判 503 STORE_UNAVAILABLE", () => {
-  const src = read("server/file-store.js");
+  // v1.21.50 起 errorResponse 随 FileStoreError 一同迁到 file-validation.js
+  const src = read("server/file-validation.js");
   const block = src.match(/name\.includes\('RateLimited'\)\)([\s\S]{0,200}?)\n  if /);
   assert.ok(block, "应保留存储限流分支");
   assert.ok(block[1].includes("status: 503"), "存储侧限流应按依赖不可用处理为 503");

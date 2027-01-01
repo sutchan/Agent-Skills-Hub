@@ -1,3 +1,14 @@
+## [1.21.50] - 2027-01-01
+
+### chore: 启用 JS 侧类型检查（checkJs），server/ 与 api/ 归零
+
+- 新增 `tsconfig.jscheck.json`：`checkJs: true` + `strictNullChecks: true` + `noImplicitAny: false`（JS 无注解，隐式 any 不当错误；空值、属性不存在、联合类型收窄照常报错），覆盖 `server/**/*.js` 与 `api/**/*.js`
+- 新增 `npm run check:js`（`tsc -p tsconfig.jscheck.json`），已接入 CI `validate` job 与 `docs/AGENTS.md` 门禁清单
+- 首轮修复 13 处真实类型缺陷：`parseWriteBody` / `checkWriteState` 的 `{ok: true}` 联合类型未收窄（改为在 `strictNullChecks` 下可判别，`api/*.js` 的 `res.status` / `res.error` 分支终于被类型检查覆盖）、`parseEnvText` 与 `safeFields` 的 `{}` 缺索引签名、`deleteFile` 的 `{ ifMatch }` 缺参数类型
+- 为把 `file-store.js` 压回 200 行红线，`errorResponse` 与 `FILE_STORE_CONFIG` 迁至 `server/file-validation.js`（与 `FileStoreError` 同处一文件，职责更内聚），`file-store.js` 原样 re-export，调用方与测试零改动
+- 顺带修掉一处测试污染：`file-store.test.mjs` 的 `limit` 用例改为按独立前缀 `tests/list/` 断言，避免与 `file-api.test.mjs` 并行写同名目录时偶发失败
+- 覆盖率：行 96.06% / 分支 87.36% / 函数 94.64%（门槛 80 / 75 / 80）
+
 ## [1.21.49] - 2027-01-01
 
 ### test: 注入式假 SDK 覆盖 Vercel Blob 生产路径（113→119 项，行覆盖 93.45→96.04%）

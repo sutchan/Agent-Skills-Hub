@@ -1,6 +1,6 @@
 # 仓库约定（Project Conventions）
 
-> 路径：`docs/project.md` · 版本：1.21.49
+> 路径：`docs/project.md` · 版本：1.21.50
 > 本文件定义目录结构、变更工作流与术语表。全量文档索引与交叉引用见 [docs/README.md](README.md)；能力契约（frontmatter/数据/红线）的唯一权威源是 [spec.md](spec.md)；AI 协作流程见 [AGENTS.md](AGENTS.md)。
 
 ---
@@ -81,7 +81,7 @@ Agent Skills Hub 是面向开发、设计、测试、DevOps、Agent 工程及各
 | 单元 | `tools/lib/*.test.mjs`（`npm test`） | 纯函数与数据契约：`data/skills-data.json` 结构、繁体派生一致性、三语键位、KV 计票、`log.js` 脱敏、哈希解析 | 改动 `server/` 纯逻辑或数据结构时，先补用例再改实现 |
 | 集成 | 同上套件中的契约用例（`api-contract` / `edge-worker` / `kv-store` / `client-ip` / `ratelimit`） | 三后端（Express / Vercel Functions / EdgeOne）判定一致：限流 429、白名单 400、存储不可用 503 | 改动接口契约、限流阈值或存储层时 |
 | 端到端 | `e2e/smoke.spec.ts` + `e2e/interactions.spec.ts`（`npm run e2e`） | 关键用户旅程：渲染、搜索、详情、三语切换、投票、收藏 | 新增/改动可见交互时；只测旅程，不测实现细节 |
-| 门禁类 | `validate-skills` / `check:tw` / `check:metrics` / `check:docs` / `check:inline-js` / `check:style` / `check:coverage` / `check:budget` | 契约与预算的机器判定，不写业务断言 | 规则变化时同步调整工具与文档 |
+| 门禁类 | `validate-skills` / `check:tw` / `check:metrics` / `check:docs` / `check:inline-js` / `check:style` / `check:js` / `check:coverage` / `check:budget` | 契约与预算的机器判定，不写业务断言 | 规则变化时同步调整工具与文档 |
 | 性能 | `tools/perf-baseline.mjs`（`npm run perf:baseline`，人工） | FCP / LCP / CLS 与 `/api/*` p50/p95 | 首屏结构或外部资源变化后重采基线 |
 
 覆盖率口径为「测试加载视图」：未被单测 import 的文件不计入分母（如 `server/file-store.js`），其行为由客户端门禁、构建与 E2E 覆盖。`scripts/` 自 v1.21.41 起抽出纯函数并被 `tools/lib/scripts-data.test.mjs` import，单独设行均值 ≥60% 且需 ≥3 个文件进入报告；门槛见 `tools/check-coverage.mjs`。

@@ -18,9 +18,11 @@ import path from 'node:path';
 import { isBlobEnabled } from './blob-store.js';
 import { ROOT_DIR } from './config.js';
 import {
-  FILES_PREFIX, MAX_FILE_BYTES, CACHE_MAX_AGE, DEFAULT_ACCESS, ALLOWED_MIME,
+  FILES_PREFIX, CACHE_MAX_AGE, DEFAULT_ACCESS,
   FileStoreError, safePathname, assertUpload,
 } from './file-validation.js';
+
+export { errorResponse, FILE_STORE_CONFIG } from './file-validation.js';
 
 const LOCAL_DIR = path.join(ROOT_DIR, 'data', 'uploads');
 
@@ -32,7 +34,7 @@ function localPath(fullPathname) {
 /**
  * 上传文件：body 为 Buffer/Uint8Array；返回统一元数据
  * @param {{pathname: string, body: Buffer|Uint8Array, contentType?: string, access?: string}} input
- * @param {{put?: Function}} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
+ * @param {any} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
  */
 export async function uploadFile({ pathname, body, contentType, access }, sdk = null) {
   const full = safePathname(pathname);
@@ -54,7 +56,7 @@ export async function uploadFile({ pathname, body, contentType, access }, sdk = 
     };
   }
 
-  const { put } = sdk || (await import('@vercel/blob'));
+  const { put } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   const result = await put(full, bytes, {
     access: mode,
     contentType: mime,
@@ -76,7 +78,7 @@ export async function uploadFile({ pathname, body, contentType, access }, sdk = 
 
 /** 列出文件（仅 files/ 前缀，排除投票状态对象）
  * @param {{prefix?: string, limit?: number|string}} [options]
- * @param {{list?: Function}} [sdk] 可注入的 Blob SDK（仅单测用）
+ * @param {any} [sdk] 可注入的 Blob SDK（仅单测用）
  */
 export async function listFiles({ prefix, limit } = {}, sdk = null) {
   const take = Math.min(Math.max(Number(limit) || 100, 1), 1000);
@@ -96,7 +98,7 @@ export async function listFiles({ prefix, limit } = {}, sdk = null) {
     walk(LOCAL_DIR);
     return out.slice(0, take);
   }
-  const { list } = sdk || (await import('@vercel/blob'));
+  const { list } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   const filterPrefix = FILES_PREFIX + String(prefix || '').replace(/^\/+/, '');
   const result = await list({ prefix: filterPrefix, limit: take });
   return result.blobs.map((b) => ({
@@ -125,15 +127,14 @@ export async function readFile(name, { asAttachment = false } = {}, sdk = null) 
       storage: 'local',
     };
   }
-  const { get, getDownloadUrl, head } = sdk || (await import('@vercel/blob'));
+  const { get, getDownloadUrl, head } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   let meta;
   try {
     meta = await head(full);
   } catch {
     throw new FileStoreError(404, 'NOT_FOUND', '文件不存在');
   }
-  // public 对象可直接重定向到 Vercel CDN URL（带长期缓存）；private 必须服务端代读（no-store）。
-  // 元数据里的 cacheControl 由 put 时的 cacheControlMaxAge 决定，读取时透传。
+  // public 直连 Vercel CDN（长期缓存透传 cacheControl）；private 与附件下载必须服务端代读（no-store）。
   const isPublic = String(meta.cacheControl || '').startsWith('public');
   if (isPublic && !asAttachment) {
     return {
@@ -161,7 +162,12 @@ export async function readFile(name, { asAttachment = false } = {}, sdk = null) 
   };
 }
 
-/** 删除文件（private/public 均可），支持 ifMatch 乐观锁避免误删已变更对象 */
+/**
+ * 删除文件（private/public 均可），支持 ifMatch 乐观锁避免误删已变更对象
+ * @param {string} name
+ * @param {{ ifMatch?: string }} [options]
+ * @param {any} [sdk]
+ */
 export async function deleteFile(name, { ifMatch } = {}, sdk = null) {
   const full = safePathname(name);
   if (!isBlobEnabled()) {
@@ -170,7 +176,7 @@ export async function deleteFile(name, { ifMatch } = {}, sdk = null) {
     fs.unlinkSync(target);
     return { pathname: full, deleted: true, storage: 'local' };
   }
-  const { list, del } = sdk || (await import('@vercel/blob'));
+  const { list, del } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   const { blobs } = await list({ prefix: full });
   const hit = blobs.find((b) => b.pathname === full);
   if (!hit) throw new FileStoreError(404, 'NOT_FOUND', '文件不存在');
@@ -178,23 +184,4 @@ export async function deleteFile(name, { ifMatch } = {}, sdk = null) {
   return { pathname: full, deleted: true, storage: 'vercel-blob' };
 }
 
-/** 将 FileStoreError 与 SDK 异常统一映射为 API 响应 */
-export function errorResponse(err) {
-  if (err instanceof FileStoreError) return { status: err.status, body: { error: err.code, message: err.message } };
-  const name = err?.constructor?.name || '';
-  if (name.includes('RateLimited'))
-    return { status: 503, body: { error: 'STORE_UNAVAILABLE', message: '存储服务限流，请稍后重试' } };
-  if (name.includes('FileTooLarge')) return { status: 413, body: { error: 'FILE_TOO_LARGE', message: '文件超过存储平台上限' } };
-  if (name.includes('Access') || name.includes('Token')) return { status: 503, body: { error: 'STORE_UNAVAILABLE', message: '存储凭据无效或未配置' } };
-  if (name.includes('NotFound')) return { status: 404, body: { error: 'NOT_FOUND', message: '文件不存在' } };
-  return { status: 500, body: { error: 'STORAGE_ERROR', message: '存储服务内部错误' } };
-}
-
-export const FILE_STORE_CONFIG = {
-  filesPrefix: FILES_PREFIX,
-  maxFileBytes: MAX_FILE_BYTES,
-  allowedMime: ALLOWED_MIME,
-  defaultAccess: DEFAULT_ACCESS,
-  cacheMaxAge: CACHE_MAX_AGE,
-  localDir: LOCAL_DIR,
-};
+export const LOCAL_UPLOAD_DIR = LOCAL_DIR;

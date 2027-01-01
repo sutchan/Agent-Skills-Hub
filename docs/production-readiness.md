@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.49
+> 路径：`docs/production-readiness.md` · 版本：1.21.50
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -26,14 +26,15 @@
 - ✅ `tsconfig.json` 自 v1.21.26 起 `strict: true`，`include` 覆盖 `src/**/*.ts`、`e2e/**/*.ts` 与 `playwright.config.ts`（此前仅含 `src/**/*.ts`，仓库无 TS 源文件，`tsc --noEmit` 实际近乎空跑）。
 - ✅ 风格门禁（v1.21.26）：`tools/check-style.mjs`（`npm run check:style`）机器判定「自有源码 ≤200 行、无 `debugger`、`server/`+`api/`+`edge-worker.js` 禁止 `console.log`、LF 换行」；不引入 ESLint/Prettier 的取舍与理由见 §1.1。
 - ✅ `.github/CODEOWNERS` 声明审查人（全仓 + 生产配置/接口/数据/CI 分路径），PR 模板固化了完整审查清单（§1.3 / §1.4）。
-- ❌ 强制审批人数、分支保护与生产变更批准规则仍属仓库 Settings 平台配置；`checkJs`（JS 侧类型检查）未启用。
+- ❌ 强制审批人数、分支保护与生产变更批准规则仍属仓库 Settings 平台配置。
+- ✅ JS 侧类型检查（v1.21.50）：`tsconfig.jscheck.json` + `npm run check:js` 对 `server/**`、`api/**` 启用 `checkJs`（`strictNullChecks` 开、`noImplicitAny` 关），当前 0 错误；`tools/`、`scripts/` 待逐个目录纳入。
 
 ### 目标规范与改进建议
 
 | # | 建议 | 优先级 | 状态 |
 |---|---|---|---|
 | 1.1 | 制定并启用统一 lint/format 规则（ESLint + Prettier 或明确声明「仅 tsc + 人工审查」并给出理由），规则变更需版本 bump | P1 | ✅ 已落地（v1.21.26：取舍为**不引入 ESLint/Prettier**——自有源码仅约 30 个文件、构建链刻意零运行时依赖，引入两套工具链与其配置漂移的成本高于收益；改为 `npm run lint`（tsc strict）+ `npm run check:style`（无依赖机器规则）双门禁，其余风格由 PR 清单人工把关。规则变更需 bump 版本并同步本文件） |
-| 1.2 | 分阶段推进 `strict: true`：先 `noImplicitAny` / `strictNullChecks`，遗留豁免逐文件登记，禁止新增 any | P2 | ✅ 已落地（v1.21.26：`strict: true` 一次到位并覆盖 `e2e/**/*.ts` 与 `playwright.config.ts`，`tsc --noEmit` 零错误；`allowJs` 下未启用 `checkJs`，JS 侧仍靠单测与人工审查） |
+| 1.2 | 分阶段推进 `strict: true`：先 `noImplicitAny` / `strictNullChecks`，遗留豁免逐文件登记，禁止新增 any | P2 | ✅ 已落地（v1.21.26：`strict: true` 一次到位并覆盖 `e2e/**/*.ts` 与 `playwright.config.ts`，`tsc --noEmit` 零错误；v1.21.50：`server/` 与 `api/` 已启用 `checkJs`（见 §1 现状），`tools/`、`scripts/` 仍靠单测与人工审查） |
 | 1.3 | PR 至少 1 名非作者审查通过；生产配置、数据管线、依赖变更需 CODEOWNERS 指定审查人 | P1 | ⚠️ 部分落地（v1.21.26：新增 `.github/CODEOWNERS`（`/api/`、`/server/`、`/data/`、`/scripts/`、`/.github/`、`/skills/` 分路径指定）；**强制生效需在仓库 Settings → Branches 开启分支保护与 Code Owners 审查**；v1.21.37：该配置已落成 [`docs/repo-settings.md`](repo-settings.md) + `node tools/apply-repo-settings.mjs --apply`，一次执行即写入） |
 | 1.4 | 在 PR 模板固化审查清单：数据型数字实算、三语键位、DOM id 语义化、≤200 行、无 `console.log`/`debugger`、版本号与 CHANGELOG 同步 | P1 | ✅ 已落地（v1.21.26：PR 模板重写为「门禁全跑 / 构建与体积 / 数据与派生 / 版本与展示位 / 前端与 a11y / 风格 / 文档同步 / 审查与合并」四段清单，逐项对应可执行命令） |
 
@@ -47,8 +48,8 @@
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
 - ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果与清除筛选、收藏夹空态、ESC 关闭与焦点返回、分页翻页、标签筛选复位，v1.21.28 起共 8 例），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
-- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-01 基线：93.45% / 84.82% / 93.48%，`scripts/` 84.34% / 3 文件）。
-- ⚠️ 分层职责已在 `docs/project.md` §3.3 定义；「新增功能必须补测试」仍靠 PR 清单人工把关（无自动检查）；Blob SDK 真实调用路径无凭据不可测，交由集成与生产复测覆盖。
+- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-01 基线：96.06% / 87.36% / 94.64%，`scripts/` 84.34% / 3 文件）。
+- ⚠️ 分层职责已在 `docs/project.md` §3.3 定义；「新增功能必须补测试」仍靠 PR 清单人工把关（无自动检查）；Blob SDK 调用路径自 v1.21.49 起可注入假 SDK 单测（`tools/lib/blob-path.test.mjs`），仅真实网络行为（CDN 缓存、token 轮换、限流）交生产复测。
 
 ### 目标规范与改进建议
 

@@ -42,6 +42,7 @@ function appendToSink(line) {
  * @returns {Record<string, unknown>}
  */
 export function safeFields(fields = {}) {
+  /** @type {Record<string, unknown>} */
   const out = {};
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined || value === null) continue;

@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.49
+> 路径：`docs/tasks-done.md` · 版本：1.21.50
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.49，迭代一至七十三）。
+> 归档时间：2027-01-01（截至 v1.21.50，迭代一至七十四）。
 
 ---
 
@@ -1313,3 +1313,20 @@
 | 7 | 真 bug 修复 | P1 | ✅ 已完成 | E2E 偶发失败定位为收藏连点响应乱序覆盖：`toggleFavorite` 加请求序号，只应用最后一次响应 |
 
 > **剩余未完成项**：Blob 真实网络行为（CDN 缓存、token 轮换、限流）仍需生产复测；平台侧阻断项见 `docs/launch-readiness.md`。
+
+---
+
+## 迭代七十四：启用 JS 侧类型检查（checkJs）（v1.21.50，2027-01-01 UTC+8）
+
+> 来源：`docs/production-readiness.md` §1 最后一条 ❌ ——「checkJs 未启用」。`tsconfig.json` 虽 `allowJs`，但 `include` 只有 TS 文件，服务端 JS 全程没有类型检查。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 独立配置 | P1 | ✅ 已完成 | 新增 `tsconfig.jscheck.json`：checkJs + strictNullChecks，关 noImplicitAny（JS 无注解）；只覆盖 `server/`、`api/` |
+| 2 | 门禁接线 | P1 | ✅ 已完成 | `npm run check:js`；CI `validate` job 加一步；`docs/AGENTS.md` 代码门禁清单同步 |
+| 3 | 缺陷修复 | P1 | ✅ 已完成 | 13 处真实问题：联合类型不可判别（`api/*.js` 的 `res.status`/`res.error` 分支此前无人检查）、`{}` 缺索引签名、`deleteFile` 参数无类型 |
+| 4 | 行数红线 | P2 | ✅ 已完成 | `errorResponse` + `FILE_STORE_CONFIG` 迁入 `file-validation.js`（与 `FileStoreError` 同文件），`file-store.js` re-export，调用方零改动 |
+| 5 | 测试污染 | P2 | ✅ 已完成 | `limit` 用例改按 `tests/list/` 前缀断言，消除与 `file-api.test.mjs` 并行写同名目录的偶发失败 |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+> **剩余未完成项**：`tools/`、`scripts/` 尚未纳入 checkJs（隐式 any 与联合类型收窄成本高，按目录逐个推进）；平台侧阻断项见 `docs/launch-readiness.md`。

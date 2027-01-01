@@ -19,6 +19,7 @@ const ALIASES = {
  * @returns {Record<string, string>}
  */
 export function parseEnvText(text) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const line of String(text || '').split(/\r?\n/)) {
     const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);

@@ -54,11 +54,11 @@ export async function parseKvResponse(res) {
 
 /**
  * 读取全量投票/收藏状态
- * @param {{ list?: Function, get?: Function }} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
+ * @param {any} [sdk] 可注入的 Blob SDK（仅单测用，生产不传）
  */
 export async function loadKv(sdk = null) {
   if (!isBlobEnabled()) return readJsonFile(STORE_FILE, emptyKv());
-  const { list, get } = sdk || (await import('@vercel/blob'));
+  const { list, get } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   const token = blobToken();
   const { blobs } = await list({ prefix: BLOB_PATH, token });
   const hit = blobs.find((b) => b.pathname === BLOB_PATH);
@@ -72,7 +72,7 @@ export async function loadKv(sdk = null) {
 /**
  * 写入全量投票/收藏状态（覆盖同一 pathname，URL 保持稳定）
  * @param {object} data
- * @param {{ put?: Function }} [sdk] 可注入的 Blob SDK（仅单测用）
+ * @param {any} [sdk] 可注入的 Blob SDK（仅单测用）
  */
 export async function saveKv(data, sdk = null) {
   const issue = writableStoreIssue();
@@ -81,7 +81,7 @@ export async function saveKv(data, sdk = null) {
     writeJsonAtomic(STORE_FILE, data);
     return;
   }
-  const { put } = sdk || (await import('@vercel/blob'));
+  const { put } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
   await put(BLOB_PATH, JSON.stringify(data), {
     access: 'private',
     addRandomSuffix: false,

@@ -68,9 +68,12 @@ test("本地后端：上传 → 列表可见 → 读取内容一致 → 删除�
 
 test("listFiles：limit 下限 1、上限 1000，非法值回退默认 100", async () => {
   cleanup();
-  await uploadFile({ pathname: NAME, body: Buffer.from("probe"), contentType: "text/plain" });
-  assert.equal((await listFiles({ limit: 0 })).length, 1, "0 归一为 1");
-  assert.equal((await listFiles({ limit: "abc" })).length, 1, "非数字回退 100，但本地只有 1 个文件");
+  // 与其他测试文件并行跑时 data/uploads/tests 可能同时有别的文件，故按独立前缀断言
+  const scoped = "files/tests/list/v1-21-42-limit.txt";
+  await uploadFile({ pathname: scoped, body: Buffer.from("probe"), contentType: "text/plain" });
+  assert.equal((await listFiles({ prefix: "tests/list/", limit: 0 })).length, 1, "0 归一为 1");
+  assert.equal((await listFiles({ prefix: "tests/list/", limit: "abc" })).length, 1, "非数字回退 100，但本地只有 1 个文件");
+  await deleteFile(scoped);
   cleanup();
 });
 

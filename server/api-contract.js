@@ -43,7 +43,7 @@ export const WHITELIST_PAUSED_MESSAGE = '技能名单不可用，写接口已暂
  * @returns {{ ok: true, data: Record<string, unknown> } | { ok: false, error: string }}
  */
 export function parseWriteBody(raw) {
-  if (raw && typeof raw === 'object') return { ok: true, data: raw };
+  if (raw && typeof raw === 'object') return { ok: true, data: /** @type {Record<string, unknown>} */ (raw) };
   if (typeof raw === 'string') {
     try {
       const parsed = JSON.parse(raw);
