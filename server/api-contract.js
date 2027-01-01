@@ -24,6 +24,14 @@ export const UNKNOWN_NAME = 'Skill name not found in whitelist';
 export const WHITELIST_UNAVAILABLE = 'Skill whitelist unavailable';
 /** 限流命中 */
 export const RATE_LIMITED = 'RATE_LIMITED';
+/** 限流命中的用户提示（三端统一文案，改这里即改全部入口） */
+export const RATE_LIMITED_MESSAGE = '请求过于频繁，请稍后再试';
+/** 限流响应建议的重试间隔（秒），写入 `Retry-After` */
+export const RATE_LIMITED_RETRY_AFTER = '60';
+/** 429 响应体（三端唯一来源） */
+export function rateLimitedBody() {
+  return { error: RATE_LIMITED, message: RATE_LIMITED_MESSAGE };
+}
 /** 存储不可用 */
 export const STORE_UNAVAILABLE = 'STORE_UNAVAILABLE';
 /** 白名单不可用时的用户提示 */
@@ -57,7 +65,7 @@ export function checkWriteState({ limited = false, storageIssue = null, whitelis
     return {
       ok: false,
       status: 429,
-      body: { error: RATE_LIMITED, message: '请求过于频繁，请稍后再试' },
+      body: rateLimitedBody(),
     };
   }
   if (storageIssue) {

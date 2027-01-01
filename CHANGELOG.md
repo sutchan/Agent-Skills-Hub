@@ -2,6 +2,17 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.30] - 2027-01-01
+
+### fix: 429 限流响应三端统一，存储侧限流改判 503
+
+- `server/api-contract.js` 新增 `RATE_LIMITED_MESSAGE`、`RATE_LIMITED_RETRY_AFTER`、`rateLimitedBody()`，429 响应体从此有唯一来源
+- `server/ratelimit.js` 的 Express 中间件不再返回自造的 `Too many requests, please slow down.`，改为 `rateLimitedBody()` 并写 `Retry-After: 60`
+- `api/upload.js` 限流分支改用 `rateLimitedBody()`（原「上传过于频繁」文案下线）
+- `server/file-store.js`：Vercel Blob 自身限流不再返回 429，改判 `503 STORE_UNAVAILABLE`，使 429 只表示「客户端被限流」
+- 测试：`tools/lib/api-contract.test.mjs` 增 2 例源码断言（三端同源、file-store 无 429），`tools/lib/client-ip.test.mjs` 补 `Retry-After` 断言，单测 64 → 66
+- 文档：`docs/spec.md` §4 契约段与 §4.1 现状、`docs/production-readiness.md` §3.4 现状同步为 ✅
+
 ## [1.21.29] - 2027-01-01
 
 ### docs: 治理季度复审记录载体（review-log）

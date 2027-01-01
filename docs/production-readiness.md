@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.29
+> 路径：`docs/production-readiness.md` · 版本：1.21.30
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -68,7 +68,7 @@
 - ✅ `.github/SECURITY.md`：漏洞报告渠道、72 小时确认、CVSS 分级、披露流程、安全红线。
 - ✅ 密钥不入库：GA ID 用 `vars`，`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（部署）与 `BLOB_READ_WRITE_TOKEN`（存储）经 Actions secrets 注入、Vercel 项目环境变量承载运行时配置；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
-- ⚠️ 限流响应文案尚待统一：本地 Express 与 Vercel `api/files.js` 对文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体在 Express 与 Serverless/边缘函数间文案不同（见代码审查报告）。
+- ✅ 限流响应统一（v1.21.30）：文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体三端同源 `rateLimitedBody()`（`RATE_LIMITED` + 统一提示 + `Retry-After: 60`），存储侧限流改判 503 `STORE_UNAVAILABLE`，由 `tools/lib/api-contract.test.mjs` 源码断言锁定。三端阈值不同属有意差异（见 `docs/spec.md` §4 权限矩阵）。
 - ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。✅ 权限矩阵已成文（v1.21.21，[`docs/spec.md`](spec.md) §4）；⚠️ 隐私与许可证合规表述仍待补齐。
 
 ### 目标规范与改进建议

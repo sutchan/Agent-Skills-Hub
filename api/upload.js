@@ -9,6 +9,7 @@ import { uploadFile, errorResponse } from '../server/file-store.js';
 import { requireFileApiAccess } from '../server/file-auth.js';
 import { MAX_FILE_BYTES } from '../server/file-validation.js';
 import { allowRequest, clientIp } from '../server/api-ratelimit.js';
+import { rateLimitedBody, RATE_LIMITED_RETRY_AFTER } from '../server/api-contract.js';
 
 // 仅保留安全响应头：文件服务为同源接口，不再以 '*' 开放跨站读写
 const HEADERS = { 'X-Content-Type-Options': 'nosniff' };
@@ -48,7 +49,8 @@ export default async function handler(req, res) {
   const denied = requireFileApiAccess(req);
   if (denied) return send(res, denied.status, denied.body);
   if (!allowRequest(clientIp(req))) {
-    return send(res, 429, { error: 'RATE_LIMITED', message: '上传过于频繁，请稍后再试' });
+    res.setHeader('Retry-After', RATE_LIMITED_RETRY_AFTER);
+    return send(res, 429, rateLimitedBody());
   }
   try {
     const name = req.query?.name;

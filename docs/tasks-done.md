@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.29
+> 路径：`docs/tasks-done.md` · 版本：1.21.30
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.29，迭代一至五十四）。
+> 归档时间：2027-01-01（截至 v1.21.30，迭代一至五十五）。
 
 ---
 
@@ -1005,3 +1005,19 @@
 | 4 | 门禁 | P2 | ✅ 已完成 | `check:version`、`check:docs`（23 文档 / 221 链接）通过 |
 
 > **剩余未完成项**：全部需外部条件——仓库 Settings（1.3 分支保护、3.2 Dependabot alerts/secret push protection、6.4 Environments 审批）、生产侧采集与服务（4.1、4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2（素材、Vercel 三密钥与域名）。
+
+---
+
+## 迭代五十五：429 限流响应三端统一（v1.21.30，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——收尾 production-readiness §3.4 现状中「限流响应文案尚待统一」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 429 单一来源 | P1 | ✅ 已完成 | `server/api-contract.js` 增 `RATE_LIMITED_MESSAGE` / `RATE_LIMITED_RETRY_AFTER` / `rateLimitedBody()` |
+| 2 | Express 与上传入口接入 | P1 | ✅ 已完成 | `server/ratelimit.js` 去掉自造英文文案并写 `Retry-After: 60`；`api/upload.js` 改用共享响应体 |
+| 3 | 存储侧限流改判 | P1 | ✅ 已完成 | `server/file-store.js` 的 Blob `RateLimited` 由 429 改为 503 `STORE_UNAVAILABLE`，429 只表示客户端被限流 |
+| 4 | 测试 | P1 | ✅ 已完成 | `api-contract.test.mjs` +2 例源码断言、`client-ip.test.mjs` 补 `Retry-After` 断言；单测 66 项、E2E 11 例全绿 |
+| 5 | 文档 | P2 | ✅ 已完成 | `docs/spec.md` §4、`docs/production-readiness.md` §3.4 现状标 ✅；CHANGELOG 1.21.30 |
+
+> **剩余未完成项**：均为外部条件阻塞——仓库 Settings（1.3、3.2、6.4）、生产侧采集与告警（4.1、4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。

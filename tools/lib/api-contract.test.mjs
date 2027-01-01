@@ -17,6 +17,9 @@ import {
   UNKNOWN_NAME,
   WHITELIST_UNAVAILABLE,
   RATE_LIMITED,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITED_RETRY_AFTER,
+  rateLimitedBody,
   STORE_UNAVAILABLE,
 } from "../../server/api-contract.js";
 import { validateName, applyVote, applyFavorite } from "../../server/kv-ops.js";
@@ -103,8 +106,7 @@ test("边缘函数：错误文案与共享契约常量一致", () => {
   }
 });
 
-test("边缘函数：内联白名单与权威数据一致", () => {
-  const src = read("edge-worker.js");
+test("边缘函数：内联白名单与权威数据一致", () => {  const src = read("edge-worker.js");
   const block = src.match(/const SKILL_NAMES_INLINE = \[([\s\S]*?)\n\];/);
   assert.ok(block, "边缘函数应包含内联白名单块");
   const names = [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
@@ -112,4 +114,27 @@ test("边缘函数：内联白名单与权威数据一致", () => {
   const expected = data.skills.map((s) => s.name);
   assert.equal(names.length, expected.length, "内联白名单数量应与权威数据一致");
   assert.deepEqual([...names].sort(), [...expected].sort(), "内联白名单应与权威数据一致");
+});
+
+test("429 契约：三端响应体与提示同源，Express 不再返回自造文案", () => {
+  assert.deepEqual(rateLimitedBody(), { error: RATE_LIMITED, message: RATE_LIMITED_MESSAGE });
+  const express = read("server/ratelimit.js");
+  assert.ok(express.includes("rateLimitedBody()"), "Express 限流须复用共享响应体");
+  assert.ok(!express.includes("Too many requests"), "Express 不得返回自造英文文案");
+  assert.ok(express.includes("RATE_LIMITED_RETRY_AFTER"), "Express 限流须写 Retry-After");
+  const upload = read("api/upload.js");
+  assert.ok(upload.includes("rateLimitedBody()"), "上传函数限流须复用共享响应体");
+  assert.ok(!upload.includes("上传过于频繁"), "上传不得另立限流文案");
+  const edge = read("edge-worker.js");
+  assert.ok(edge.includes(RATE_LIMITED_MESSAGE), "边缘函数限流文案须与共享常量一致");
+  assert.equal(RATE_LIMITED_RETRY_AFTER, "60");
+});
+
+test("存储侧限流不占用 429：改判 503 STORE_UNAVAILABLE", () => {
+  const src = read("server/file-store.js");
+  const block = src.match(/name\.includes\('RateLimited'\)\)([\s\S]{0,200}?)\n  if /);
+  assert.ok(block, "应保留存储限流分支");
+  assert.ok(block[1].includes("status: 503"), "存储侧限流应按依赖不可用处理为 503");
+  assert.ok(block[1].includes("STORE_UNAVAILABLE"), "存储侧限流错误码应为 STORE_UNAVAILABLE");
+  assert.ok(!/status: 429/.test(src), "file-store 不应再返回 429（429 仅表示客户端限流）");
 });

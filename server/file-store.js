@@ -173,7 +173,8 @@ export async function deleteFile(name, { ifMatch } = {}) {
 export function errorResponse(err) {
   if (err instanceof FileStoreError) return { status: err.status, body: { error: err.code, message: err.message } };
   const name = err?.constructor?.name || '';
-  if (name.includes('RateLimited')) return { status: 429, body: { error: 'RATE_LIMITED', message: '存储服务限流，请稍后重试' } };
+  if (name.includes('RateLimited'))
+    return { status: 503, body: { error: 'STORE_UNAVAILABLE', message: '存储服务限流，请稍后重试' } };
   if (name.includes('FileTooLarge')) return { status: 413, body: { error: 'FILE_TOO_LARGE', message: '文件超过存储平台上限' } };
   if (name.includes('Access') || name.includes('Token')) return { status: 503, body: { error: 'STORE_UNAVAILABLE', message: '存储凭据无效或未配置' } };
   if (name.includes('NotFound')) return { status: 404, body: { error: 'NOT_FOUND', message: '文件不存在' } };

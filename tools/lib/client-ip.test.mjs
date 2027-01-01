@@ -109,6 +109,8 @@ test("Express 限流中间件：更换伪造 XFF 无法绕过同一 IP 配额", 
   );
   const makeRes = () => ({
     statusCode: 200,
+    headers: {},
+    setHeader(k, v) { this.headers[k] = v; },
     status(code) { this.statusCode = code; return this; },
     json() { return this; },
   });
@@ -121,7 +123,10 @@ test("Express 限流中间件：更换伪造 XFF 无法绕过同一 IP 配额", 
       res,
       () => {}
     );
-    if (res.statusCode === 429) denied++;
+    if (res.statusCode === 429) {
+      denied++;
+      assert.equal(res.headers["Retry-After"], "60", "429 须带 Retry-After");
+    }
   }
   assert.ok(denied >= 1, "伪造 XFF 应共用直连 IP 的限流桶并触发 429");
 });

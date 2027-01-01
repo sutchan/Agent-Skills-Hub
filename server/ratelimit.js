@@ -4,6 +4,7 @@ import { RATELIMIT_FILE } from './config.js';
 import { readJsonFile, writeJsonAtomic } from './fs-util.js';
 import { resolveClientIp, platformIpTrusted } from './client-ip.js';
 import { logEvent, errorFields } from './log.js';
+import { rateLimitedBody, RATE_LIMITED_RETRY_AFTER } from './api-contract.js';
 
 const WINDOW_MS = 60_000; // 计数窗口：1 分钟
 const MAX_REQUESTS = 120; // 每 IP 每窗口上限
@@ -91,13 +92,14 @@ export function checkRateLimit(ip) {
   return record.count <= MAX_REQUESTS;
 }
 
-/** express 中间件：超过配额返回 429 JSON */
+/** express 中间件：超过配额返回 429 JSON（响应体与其余入口同源：server/api-contract.js） */
 export function rateLimitMiddleware(req, res, next) {
   const ip = resolveClientIp(req.headers, req.socket, {
     trustPlatformHeaders: platformIpTrusted(),
   });
   if (!checkRateLimit(ip)) {
-    return res.status(429).json({ error: 'Too many requests, please slow down.' });
+    res.setHeader('Retry-After', RATE_LIMITED_RETRY_AFTER);
+    return res.status(429).json(rateLimitedBody());
   }
   next();
 }
