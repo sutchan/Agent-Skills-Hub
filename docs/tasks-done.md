@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.32
+> 路径：`docs/tasks-done.md` · 版本：1.21.33
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.32，迭代一至五十七）。
+> 归档时间：2027-01-01（截至 v1.21.33，迭代一至五十八）。
 
 ---
 
@@ -1051,3 +1051,19 @@
 | 4 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/lint/单测 66 项/build/budget/check:perf 全绿（实测 FCP 0.66s、LCP 0.96s、CLS 0.007、p95 20ms） |
 
 > **剩余未完成项**：仍需外部条件——仓库 Settings（1.3、3.2、6.4）、生产侧 p95/错误率持续采集与告警（4.3、5.2、5.3）、`docs/tasks.md` #1 与 #2。
+
+---
+
+## 迭代五十八：失败告警外部通道（v1.21.33，2027-01-01 UTC+8）
+
+> 来源：用户指令「自动继续」——收尾 production-readiness §5.3 中「外部告警通道仍待落地」。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | webhook 步骤 | P0 | ✅ 已完成 | `notify` job 增推送步：读 `ALERT_WEBHOOK_URL`，按 host 构造 Slack / 飞书（`msg_type=text`）/ 企业微信（`msgtype=text`）/ 通用 JSON 负载 |
+| 2 | 未配置降级 | P0 | ✅ 已完成 | 无 secret 时跳过并输出说明；推送非 200/204 只 `::warning::`，不掩盖原始失败 |
+| 3 | 合规表述收尾 | P1 | ✅ 已完成 | production-readiness §3.4 隐私与许可证表述标 ✅（引用 spec §4「隐私与数据边界」）；§5.3 与 §9 汇总同步 |
+| 4 | 文档 | P2 | ✅ 已完成 | spec §4 链路补 `notify`、tasks #2 增可选 secret、CHANGELOG 1.21.33 |
+| 5 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接/风格/YAML/单测 66 项/build/budget 全绿 |
+
+> **剩余未完成项**：仍需外部条件——仓库 Settings（1.3 分支保护、3.2 Dependabot alerts/secret push protection、6.4 Environments 审批）、生产侧日志接入与阈值告警（4.3、5.2）、`docs/tasks.md` #1 与 #2。

@@ -2,6 +2,14 @@
 
 本项目所有重要变更均记录于此文件。
 
+## [1.21.33] - 2027-01-01
+
+### ci: 失败告警外部通道（Slack / 飞书 / 企业微信 / 通用 webhook）
+
+- `notify` job 增「推送外部告警」步：读 `ALERT_WEBHOOK_URL` secret，按 host 自动构造负载（Slack `text`、飞书 `msg_type=text`、企业微信 `msgtype=text`，其余按通用 JSON 发 `{text, run_url, ref}`），内容含版本、事件/分支、构建号与运行链接；未配置则跳过并说明，失败仅告警不掩盖原始失败
+- 文档：`docs/production-readiness.md` §5.3 与 §9 汇总同步、§3.4 隐私与许可证表述标 ✅、`docs/spec.md` §4 CI 链路补 `notify`、`docs/tasks.md` #2 增可选 secret 项
+- 说明：运行时 5xx/429/Blob 写入的阈值检测仍依赖生产日志接入（§5.2）
+
 ## [1.21.32] - 2027-01-01
 
 ### ci: CWV 与 API p95 性能门禁进入 CI

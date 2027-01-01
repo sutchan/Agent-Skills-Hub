@@ -673,6 +673,40 @@ jobs:
             echo "- 失败阶段：见上方各 job 状态（validate / build / e2e / deploy / release）"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # 外部告警通道（v1.21.33）：配置 `ALERT_WEBHOOK_URL` 即启用，未配置则跳过（不影响流水线结论）。
+      # 支持 Slack（hooks.slack.com）/ 飞书（open.feishu.cn）/ 企业微信（qyapi.weixin.qq.com）/ 通用 JSON 机器人。
+      - name: 推送外部告警（Slack / 飞书 / 企业微信 / 通用 webhook）
+        continue-on-error: true
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -uo pipefail
+          if [ -z "${ALERT_WEBHOOK_URL:-}" ]; then
+            echo "未配置 ALERT_WEBHOOK_URL，跳过外部告警（Step Summary 与 PR/Commit 留言仍然生效）。"
+            exit 0
+          fi
+          version=$(node -p "require('./package.json').version")
+          text="🚨 CI/CD 失败｜v${version}｜${EVENT_NAME}/${REF_NAME}｜构建号 ${GITHUB_SHA::7}｜${RUN_URL}"
+          payload=$(TEXT="$text" RUN_URL="$RUN_URL" REF_NAME="$REF_NAME" URL="$ALERT_WEBHOOK_URL" node -e '
+            const { TEXT: text, RUN_URL: runUrl, REF_NAME: ref, URL: url } = process.env;
+            let body;
+            if (url.includes("hooks.slack.com")) body = { text };
+            else if (url.includes("open.feishu.cn")) body = { msg_type: "text", content: { text } };
+            else if (url.includes("qyapi.weixin.qq.com")) body = { msgtype: "text", text: { content: text } };
+            else body = { text, run_url: runUrl, ref };
+            process.stdout.write(JSON.stringify(body));
+          ')
+          code=$(curl -sS -m 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$payload" "$ALERT_WEBHOOK_URL" || true)
+          if [ "$code" = "200" ] || [ "$code" = "204" ]; then
+            echo "✓ 外部告警已发送（HTTP $code）"
+            echo "- 外部告警通道：已发送（HTTP $code）" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::外部告警发送未成功（HTTP ${code:-无响应}），已忽略以不掩盖原始失败"
+          fi
+
       # 同仓事件才留言：fork PR 的 GITHUB_TOKEN 为只读，写评论会失败。
       - name: 在 PR 或 Commit 留言告警
         if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'

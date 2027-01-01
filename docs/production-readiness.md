@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.32
+> 路径：`docs/production-readiness.md` · 版本：1.21.33
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -69,7 +69,7 @@
 - ✅ 密钥不入库：GA ID 用 `vars`，`VERCEL_TOKEN` / `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID`（部署）与 `BLOB_READ_WRITE_TOKEN`（存储）经 Actions secrets 注入、Vercel 项目环境变量承载运行时配置；`persist-credentials: false`；第三方 action 固定 SHA。
 - ✅ 输入侧：技能名白名单（`server/store.js`）、IP 限流（本地 Express `server/ratelimit.js` 为 120 次/分；Vercel Serverless `server/api-ratelimit.js` 与 EdgeOne 边缘函数 `edge-worker.js` 默认 30 次/分，可用 `API_RATE_LIMIT` 覆盖）、同源 CORS（无跨站 `Allow-Origin`，OPTIONS 仅 204）、XSS 转义、`Disallow: /api/`。
 - ✅ 限流响应统一（v1.21.30）：文件读取/列举/上传/删除均已通过 `requireFileApiAccess` 强制鉴权；`429` 响应体三端同源 `rateLimitedBody()`（`RATE_LIMITED` + 统一提示 + `Retry-After: 60`），存储侧限流改判 503 `STORE_UNAVAILABLE`，由 `tools/lib/api-contract.test.mjs` 源码断言锁定。三端阈值不同属有意差异（见 `docs/spec.md` §4 权限矩阵）。
-- ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。✅ 权限矩阵已成文（v1.21.21，[`docs/spec.md`](spec.md) §4）；⚠️ 隐私与许可证合规表述仍待补齐。
+- ✅ 依赖治理：CI 自 v1.21.4 起在 `validate` job 执行 `npm audit --audit-level=high`（高危阻断，见 §3.1）；v1.21.18 起 `.github/dependabot.yml` 覆盖 `bun`（读取 `bun.lock`）与 `github-actions` 两个生态、每周检查并以 minor/patch 分组提 PR；`SECURITY.md` 已同步该表述。✅ 权限矩阵已成文（v1.21.21，[`docs/spec.md`](spec.md) §4）；✅ 隐私与许可证合规表述已成文（v1.21.22 起 `docs/spec.md` §4「隐私与数据边界」：无账号/无表单、云端仅技能名计数聚合、GA4 仅匿名页面级、日志不写 PII、MIT 与 `skills/` 正文沿用上游许可）。
 
 ### 目标规范与改进建议
 
@@ -115,7 +115,7 @@
 |---|---|---|---|
 | 5.1 | 统一结构化日志（单行 JSON：time/level/event/requestId/duration），禁止记录 token、Cookie、用户 PII | P1 | ✅ 已落地（v1.21.21：`server/log.js` 统一出口，`requestLogger()` 注入 `requestId`/`X-Request-Id` 且仅记 `/api` 与 ≥400 响应；敏感键写 `[redacted]`、值截断 300 字符；`api/*.js`、`server/fs-util.js`、`server/ratelimit.js`、`server.js` 已全部接入，`tools/lib/log.test.mjs` 覆盖脱敏/截断/单行契约） |
 | 5.2 | 生产错误上报与聚合（如 Sentry 或平台日志服务），保留至少 30 天；API 错误须带可关联 requestId | P1 | 待落地 |
-| 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写入 Step Summary + PR/Commit 留言；运行时 5xx/429 与外部通道仍待落地） |
+| 5.3 | 告警：构建/部署失败、API 5xx 突增、429 激增、Blob 写入失败、每日健康检查失败 → 发送 Slack/飞书/邮件 | P0 | ⚠️ 部分落地（v1.21.4：构建/部署失败写 Step Summary + PR/Commit 留言；**v1.21.33：外部告警通道**——`notify` job 增 webhook 步骤，配置 `ALERT_WEBHOOK_URL` secret 即向 Slack / 飞书 / 企业微信 / 通用 JSON 机器人推送版本、分支、构建号与运行链接，未配置则跳过；运行时 5xx/429/Blob 写入的**阈值检测**需生产侧日志接入，见 §5.2） |
 | 5.4 | CI 增加失败通知 job（`if: failure()`），并在 summary 输出部署 URL/版本/构建号 | P1 | ✅ 已落地（v1.21.4：新增 `notify` job 并在 Step Summary 输出事件/分支/运行链接 + PR/Commit 留言，fork PR 自动跳过；v1.21.22：`deploy` 与 `notify` 的 Step Summary 补版本号与 7 位构建号，部署 URL 由 `deploy` 输出与表格承载） |
 
 ---
@@ -183,7 +183,7 @@
 |---|---|---|---|
 | 代码质量与审查 | tsc strict + 风格门禁 + CODEOWNERS + PR 清单齐备；强制审批待平台开启 | P1 | 1.1–1.4：lint 取舍（✅）、strict（✅）、CODEOWNERS（⚠️）、PR 清单（✅） |
 | 测试与覆盖率 | 有覆盖率门禁与趋势输出；无分层定义，E2E 关键路径未补齐 | P1 | 2.1–2.4：金字塔、覆盖率门禁（✅）、关键路径补全 |
-| 安全与合规 | 有 CI 漏洞审计、Dependabot 与权限矩阵；隐私与许可证表述未成文 | P0/P1 | 3.1–3.4：audit 门禁、Dependabot、权限矩阵（✅）、合规说明 |
+| 安全与合规 | CI 漏洞审计 + Dependabot + 权限矩阵 + 隐私与许可说明均已成文 | P0/P1 | 3.1–3.4：audit 门禁（✅）、Dependabot（⚠️ 平台告警开关待开）、权限矩阵（✅）、隐私与许可（✅） |
 | 性能与可用性 | 资源预算门禁 + CI 性能门禁（CWV 与 API p95）；生产侧持续采集交由平台观测 | P1/P2 | 4.1–4.4：CWV（✅）、资源预算（✅）、API p95（⚠️ 本地门禁 + CI 采集）、可用性目标（✅ 记录模板落地） |
 | 日志监控告警 | 结构化日志与失败通知已具备；无错误聚合/告警通道 | P0/P1 | 5.1–5.4：结构化日志（✅）、失败通知（✅）、错误上报、告警 |
 | 部署与回滚 | 部署健康检查、自动回滚与回滚 runbook 均已具备；环境审批待平台开启 | P0 | 6.1–6.5：硬失败、健康校验与自动回滚（✅）、回滚 runbook（✅）、环境审批、统一平台 |
@@ -197,7 +197,7 @@
 | 3.1 依赖漏洞审计 | ✅ 已落地 | `validate` job 临时生成 `package-lock.json` 并执行 `npm audit --audit-level=high`；高危阻断 |
 | 5.4 失败通知 | ⚠️ 部分落地 | `notify` job：Step Summary + PR/Commit 留言；fork PR 因只读 token 自动跳过；部署 URL/版本/构建号直接输出待补 |
 | 6.1 部署硬失败与发版闸门 | ✅ 已落地 | `deploy` 输出 `deployed`；缺密钥时 push/tag 硬失败；`release` 附带 `deployed == 'true'` 条件 |
-| 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；运行时 5xx/429 与外部告警通道待落地 |
+| 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；外部通道（Slack/飞书/企业微信/通用 webhook）已具备，配 `ALERT_WEBHOOK_URL` 即生效；运行时 5xx/429 阈值检测待生产日志接入 |
 | 6.2 部署后健康检查 | ✅ 已落地 | 7 项检查各 10 次重试；失败即阻断发版并自动 promote 回上一个生产部署（5 项复检写 Summary），人工回滚入口保留 |
 | 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
 
