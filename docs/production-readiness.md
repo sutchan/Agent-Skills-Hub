@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.60
+> 路径：`docs/production-readiness.md` · 版本：1.21.61
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -49,7 +49,7 @@
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
 - ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果与清除筛选、收藏夹空态、ESC 关闭与焦点返回、分页翻页、标签筛选复位，v1.21.28 起共 8 例），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
-- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-02 基线：98.87% / 91.75% / 95.33%，`scripts/` 84.34% / 3 文件）。**测量口径注意**：带 query 的动态 `import()`（如 `log.js?sink=1`）会被覆盖率报告按错误偏移归并，导致真实已覆盖的行被报成未覆盖——v1.21.55 已清除唯一一处此类用法，`log.js` 从 71.88% 回到 100%。
+- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-02 基线：98.91% / 90.73% / 95.41%（分支较上一版回落 1.02 个点：新增 `tools/ci-status.mjs` CLI 的 `--strict`/token 分支属网络壳层，测试只覆盖纯函数层），`scripts/` 84.34% / 3 文件）。**测量口径注意**：带 query 的动态 `import()`（如 `log.js?sink=1`）会被覆盖率报告按错误偏移归并，导致真实已覆盖的行被报成未覆盖——v1.21.55 已清除唯一一处此类用法，`log.js` 从 71.88% 回到 100%。
 - ⚠️ 分层职责已在 `docs/project.md` §3.3 定义；「新增功能必须补测试」仍靠 PR 清单人工把关（无自动检查）；Blob SDK 调用路径自 v1.21.49 起可注入假 SDK 单测（`tools/lib/blob-path.test.mjs`），仅真实网络行为（CDN 缓存、token 轮换、限流）交生产复测。
 
 ### 目标规范与改进建议
@@ -203,6 +203,15 @@
 | 6.2 部署后健康检查 | ✅ 已落地 | 7 项检查各 10 次重试；失败即阻断发版并自动 promote 回上一个生产部署（5 项复检写 Summary），人工回滚入口保留；v1.21.45 增版本漂移检测（`--expect-version`）与 CI 离线产物自检（`check:artifacts`） |
 | 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
 
+### 云端 CI 回看（v1.21.61，2027-01-02）
+
+本地全量门禁全绿**不等于** GitHub Actions 绿：前者只证明本机可跑，后者才是合并/发版依据。此前每轮推送后靠网页肉眼确认，现改为可复现的只读命令：
+
+- `npm run ci:status`（`tools/ci-status.mjs`，GitHub REST 只读）：打印最近 5 次 run 与**最新 run 的异常作业/步骤**；`--strict` 时非 success 退出 1、仍在跑退出 2（不把未完成当绿）。私有仓库或触发限流时设 `GITHUB_TOKEN`
+- 判定口径：作业/步骤的 `skipped` 不计失败；作业整体 failure 与具体失败步骤都列出，避免只看到「部署失败」而不知哪一步
+- 2027-01-02 实测（run 53276604510 / a319cdd8）：**校验（含 `check:js` / `check:tracked` / `check:style` / 覆盖率 / `check:numbers` / `check:workflows` / `check:tw` / `check:docs`）全部 success，生产构建 success，E2E 冒烟 success，失败告警 success**；唯一 failure 是 `deploy` 的「生产环境缺少部署密钥则硬失败」，即 6.1 的既定策略在缺 `VERCEL_TOKEN` 时按设计阻断，Release 因此 skipped
+
+结论：云端 CI 自 v1.21.53 起新增的门禁步骤首次坐实为绿；持续红的原因是平台凭据未配（见 §9 P0 表 6.5 与 `docs/tasks.md` #2），不是代码缺陷。**不得**通过把硬失败改成 warning 来换绿灯——那会把「线上无法部署」伪装成「一切正常」。
 ### P1 落地记录（v1.21.21，2027-01-01）
 
 | 条款 | 状态 | 实现 / 剩余工作 |

@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.60
+> 路径：`docs/README.md` · 版本：1.21.61
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -28,6 +28,7 @@
 | [`tsconfig.jscheck.json`](../tsconfig.jscheck.json) + `tsc` | [`docs/production-readiness.md`](production-readiness.md) §1 | JS 侧类型检查（`server/**`、`api/**`、`tools/**`、`scripts/**` 与全部 `*.test.mjs` 的 `checkJs`，0 错误） | `npm run check:js` |
 | [`tools/check-tracked.mjs`](../tools/check-tracked.mjs) | [`docs/production-readiness.md`](production-readiness.md) §1 | 入库完整性：源码根下被 `.gitignore` 命中的文件、以及「指向未入库文件」的本地 `import` 一律失败（含未跟踪新文件作为扫描源） | `npm run check:tracked` |
 | [`tools/check-numbers.mjs`](../tools/check-numbers.mjs) | [`data/skills-data.json`](../data/skills-data.json) 实算 | README 中英、[`docs/README.md`](README.md)、[`docs/AGENTS.md`](AGENTS.md)、[`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) 的数据型数字 | `npm run check:numbers` |
+| [`tools/ci-status.mjs`](../tools/ci-status.mjs) | GitHub Actions REST（只读） | 云端 CI 回看：最新 run 结论 + 异常作业/步骤（本地门禁全绿 ≠ 云端绿，此前只能靠网页肉眼看） | `npm run ci:status` / `npm run ci:status -- --strict`（非 success 退出 1） |
 
 ## 2. 约定与操作层（引用权威层，不重复定义）
 

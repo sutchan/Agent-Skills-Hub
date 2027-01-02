@@ -1,3 +1,13 @@
+## [1.21.61] - 2027-01-02
+
+### feat: 云端 CI 回看命令（`npm run ci:status`）——顺带查清「CI 一直红」的真实原因
+
+- 此前每轮推送后都没有回看 GitHub Actions，只知道本地全绿。本轮用 GitHub REST 只读核查：run 53276604510 / a319cdd8 的 `校验（check:js / check:tracked / check:style / 覆盖率 / check:numbers / check:workflows / check:tw / check:docs）`、生产构建、E2E、失败告警**全部 success**；唯一 failure 是 `deploy` 的「生产环境缺少部署密钥则硬失败」
+- 结论：v1.21.53 起新增的门禁步骤已在云端坐实为绿；持续红是**平台凭据未配**（`VERCEL_TOKEN` 等），不是代码缺陷。**未**把硬失败降级成 warning 换绿灯——那会把「线上无法部署」伪装成「一切正常」
+- 新增 `tools/lib/ci-status.mjs`（`summarizeRun` / `failingSteps` / `exitCodeFor` / `formatReport`）+ `tools/ci-status.mjs` CLI（`npm run ci:status [-- --strict]`）+ 4 例测试
+- 判定口径刻进测试：作业/步骤 `skipped` 不算失败；作业整体 failure 与具体失败步骤都列出；**仍在跑给退出码 2 而不是 0**，避免把未完成当绿
+- 门禁：单测 152 → **156**，覆盖率 98.87% / 91.75% / 95.33% → **98.91% / 90.73% / 95.41%**（分支回落来自 CLI 网络壳层分支，纯函数层 100%）
+
 ## [1.21.60] - 2027-01-02
 
 ### test: `ratelimit.js` 到 100%：退出落盘跨平台可测 + 写盘失败兜底（96.19% → 100%，全仓唯一未满 100% 只剩 edge-worker 的死分支）
