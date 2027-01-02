@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.62
+> 路径：`docs/tasks-done.md` · 版本：1.21.63
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.62，迭代一至八十六）。
+> 归档时间：2027-01-02（截至 v1.21.63，迭代一至八十七）。
 
 ---
 
@@ -1492,3 +1492,17 @@
 | 3 | 请求次数约束 | P1 | ✅ 已完成 | success / 仍在跑均不拉 `/jobs` |
 | 4 | CLI 瘦身 | P2 | ✅ 已完成 | 只留取数与打印，实测输出不变 |
 | 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十七：本地全量门禁聚合（v1.21.63，2027-01-02 UTC+8）
+
+> 「本地全绿」如果和「云端全绿」不是同一组步骤，那它只是一句安慰。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 门禁表 | P0 | ✅ 已完成 | 18 步按 ci.yml 顺序，含此前人工漏掉的 4 步 |
+| 2 | 失败即停 | P1 | ✅ 已完成 | 只打印失败步骤输出末尾 25 行，避免刷屏 |
+| 3 | 跳过显式化 | P1 | ✅ 已完成 | audit / 无 bun YAML / `--fast` e2e 都标注，不静默当绿 |
+| 4 | 覆盖率假失败 | P0 | ✅ 已完成 | `ℹ ` ↔ `# ` 前缀归一 + 输出走临时文件 + 64MB maxBuffer |
+| 5 | Windows bun shim | P1 | ✅ 已完成 | win32 走 shell，否则 `bun.ps1` 永远 ENOENT |
+| 6 | 文档 | P2 | ✅ 已完成 | docs/README 工具表加行；production-readiness 增 reporter 前缀口径注意 |
+| 7 | 门禁 | P1 | ✅ 已完成 | `npm run gate` 18 步全绿（e2e 含性能门禁） |

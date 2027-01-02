@@ -1,3 +1,14 @@
+## [1.21.63] - 2027-01-02
+
+### feat: 本地全量门禁聚合（`npm run gate`）——顺手修掉覆盖率门禁的「假失败」
+
+- 此前「本地全量门禁绿」是人工逐条敲命令，**漏了 CI 的 4 步**（`validate-skills` / `check-skill-yaml` / `check:metrics` / `check-inline-js`）。也就是说：所谓本地绿，与云端绿并不是同一件事
+- 新增 `tools/gate.mjs` + `tools/lib/gate.mjs`：18 步按 `ci.yml` 顺序执行，失败即停并只打印该步输出末尾；跳过项（audit / 无 bun 时的 YAML 步 / `--fast` 时的 e2e）在汇总里显式标注，不静默当绿；3 例测试锁住「门禁表必须覆盖 CI 每一步」
+- **门禁第一次跑就抓到三个真问题**：① 新测试的 `.find(...).skip` 触发 `TS2532`（strictNullChecks）；② `spawnSync` 默认 1MB `maxBuffer` 会截断覆盖率输出；③ **覆盖率门禁在多层嵌套下必然假失败**——Node 报告前缀随 reporter 在 `# ` / `ℹ ` 之间切换，旧解析只认 `# `
+- 覆盖率门禁修法：`ℹ ` 统一折成 `# ` 后解析；子进程输出改走临时文件（与流式重定向无关，嵌套层数再多也不丢）；`maxBuffer` 提到 64MB。修完 `npm run gate` 18 步全绿，独立跑 `npm run test:coverage` 同样绿
+- 另一个实测坑：Windows 上 `bun` 只是 `bun.ps1` shim，`spawn` 不带 shell 必然 ENOENT，于是 YAML 步骤被误判为「无 bun」。改为 win32 一律走 shell（参数全为静态字面量，无注入面）
+- 门禁：单测 160 → **163**，覆盖率 98.93% / 91.04% / 95.64% → **98.96% / 91.04% / 95.64%**
+
 ## [1.21.62] - 2027-01-02
 
 ### test: `ci-status` 取数逻辑下沉到库层（分支 67.44%，整体分支 90.73% → 90.88%）
