@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",
-    "express": "^4.19.2"
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
