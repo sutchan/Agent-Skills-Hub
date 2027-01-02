@@ -43,14 +43,16 @@ async function collectPageMetrics(browser) {
   });
   const page = await context.newPage();
   await page.addInitScript(() => {
-    window.__perf = { lcp: 0, cls: 0 };
+    const perf = /** @type {any} */ (window);
+    perf.__perf = { lcp: 0, cls: 0 };
     new PerformanceObserver((list) => {
       const entries = list.getEntries();
-      window.__perf.lcp = entries[entries.length - 1].startTime;
+      perf.__perf.lcp = entries[entries.length - 1].startTime;
     }).observe({ type: 'largest-contentful-paint', buffered: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (!entry.hadRecentInput) window.__perf.cls += entry.value;
+        const shift = /** @type {any} */ (entry);
+        if (!shift.hadRecentInput) perf.__perf.cls += shift.value;
       }
     }).observe({ type: 'layout-shift', buffered: true });
   });
@@ -67,7 +69,8 @@ async function collectPageMetrics(browser) {
   await wait(1200); // 让 LCP/CLS 观察器收尾
   const metrics = await page.evaluate(() => {
     const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
-    return { fcp, lcp: window.__perf.lcp, cls: window.__perf.cls };
+    const perf = /** @type {any} */ (window).__perf;
+    return { fcp, lcp: perf.lcp, cls: perf.cls };
   });
   await context.close();
   return metrics;

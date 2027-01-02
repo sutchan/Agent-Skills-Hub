@@ -1,6 +1,6 @@
 # 文档索引与交叉引用（Docs Index）
 
-> 路径：`docs/README.md` · 版本：1.21.51
+> 路径：`docs/README.md` · 版本：1.21.52
 > 本文件是全量文档的唯一索引，定义「权威层 → 约定与操作层 → 派生与展示层」的引用关系，避免多处重复定义导致口径漂移。能力契约以 [`docs/spec.md`](spec.md) 为准，版本单一来源为 [`package.json`](../package.json)，展示数据单一来源为 [`data/skills-data.json`](../data/skills-data.json)。
 
 ---
@@ -24,7 +24,8 @@
 | [`tools/report-logs.mjs`](../tools/report-logs.mjs) | 结构化日志 NDJSON（`LOG_FILE`） | 日志聚合报告 + 错误率/p95 门禁（§4.3 / §5.2） | `npm run report:logs -- <文件>` / `npm run report:logs:gate -- <文件>` |
 | [`tools/perf-baseline.mjs`](../tools/perf-baseline.mjs) | 本地服务 + Chromium | 性能基线采集 + **CI 性能门禁**（CWV / API p95，§4.1 / §4.3） | `npm run perf:baseline`（人工）/ `npm run check:perf`（门禁） |
 | [`tools/check-style.mjs`](../tools/check-style.mjs) | [`docs/spec.md`](spec.md) §7 红线 10、[`docs/project.md`](project.md) §3.1 | CI `validate` job（`npm run check:style`）、PR 审查 | `npm run check:style` |
-| [`tsconfig.jscheck.json`](../tsconfig.jscheck.json) + `tsc` | [`docs/production-readiness.md`](production-readiness.md) §1 | JS 侧类型检查（`server/**`、`api/**`、`tools/lib/**` 的 `checkJs`，0 错误） | `npm run check:js` |
+| [`tsconfig.jscheck.json`](../tsconfig.jscheck.json) + `tsc` | [`docs/production-readiness.md`](production-readiness.md) §1 | JS 侧类型检查（`server/**`、`api/**`、`tools/**`、`scripts/**` 的 `checkJs`，0 错误；不含 `*.test.mjs`） | `npm run check:js` |
+| [`tools/check-tracked.mjs`](../tools/check-tracked.mjs) | [`docs/production-readiness.md`](production-readiness.md) §1 | 入库完整性：本地 `import` 必须指向已被 git 跟踪的文件（防 `.gitignore` 吞源码） | `npm run check:tracked` |
 | [`tools/check-numbers.mjs`](../tools/check-numbers.mjs) | [`data/skills-data.json`](../data/skills-data.json) 实算 | README 中英、[`docs/README.md`](README.md)、[`docs/AGENTS.md`](AGENTS.md)、[`docs/spec.md`](spec.md)、[`docs/project.md`](project.md) 的数据型数字 | `npm run check:numbers` |
 
 ## 2. 约定与操作层（引用权威层，不重复定义）

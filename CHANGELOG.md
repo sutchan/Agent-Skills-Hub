@@ -1,3 +1,14 @@
+## [1.21.52] - 2027-01-01
+
+### fix: `scripts/_main.mjs` 从未入库——补 `.gitignore` 例外并新增入库完整性门禁
+
+- **真实事故**：`.gitignore` 的 `_*.mjs`（本意忽略根目录临时脚本）连带吞掉了 `scripts/_main.mjs`。本地一切正常，但 CI / 任何全新 checkout 会直接 `Cannot find module`——`scripts/clean-data-quotes.mjs`、`scripts/sync-tw.mjs`、`tools/lib/scripts-data.test.mjs` 三处 import 全部指向这个未入库文件
+- `.gitignore` 增加 `!scripts/_main.mjs` 例外（该目录下 `_` 前缀是「共享工具模块」约定，不是临时脚本），`scripts/_main.mjs` 补入版本控制
+- 新增 `tools/check-tracked.mjs`（`npm run check:tracked`）：用 `git ls-files` 对账「源码里每条相对 import 的目标是否已被跟踪」，未入库即失败；非 git 环境自动跳过。接入 CI `validate` job、`docs/AGENTS.md`、`docs/project.md` §3.1 与 `docs/README.md` 工具表
+- 先跑新门禁复现了事故（三处报错），修完再跑为 0，验证门禁不是空转
+- checkJs 同步扩到 `tools/**`、`scripts/**`：`types/bun-globals.d.ts` 补 Bun 最小声明（不引入 `@types/bun`），修 `check-coverage.mjs` 的 `toFixed`、`perf-baseline.mjs` 的 `window.__perf` 与 `PerformanceEntry` 鸭子类型；`*.test.mjs` 仍排除
+- 门禁：单测 119 / E2E 11 全绿，覆盖率 96.06% / 87.36% / 94.64%
+
 ## [1.21.51] - 2027-01-01
 
 ### chore: checkJs 扩展到共享工具库（`tools/lib/**`）

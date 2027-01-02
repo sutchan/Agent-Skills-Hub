@@ -69,6 +69,9 @@ _*.mjs
 *.log
 
 # 构建脚本（核心工具链，必须入库）：显式放行，避免上面规则误伤
+# v1.21.52：`scripts/_main.mjs` 曾被 `_*.mjs` 吞掉，本地能跑、CI 全新 checkout 直接缺文件；
+# 该目录下的 `_` 前缀是「共享工具模块」的命名约定，不是临时脚本。
+!scripts/_main.mjs
 !next.config.mjs
 !tools/**/*.mjs
 !tools/lib/

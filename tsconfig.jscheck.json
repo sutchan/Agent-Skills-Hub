@@ -1,6 +1,6 @@
 {
-  "//": "JS 侧类型检查（checkJs）：覆盖服务端、API 与共享工具库（当前 0 错误）。src/ 走 TS 编译，见 tsconfig.json。",
-  "//scope": "tools/ 顶层脚本、tools/lib/*.test.mjs 与 scripts/ 暂未纳入——多为一次性脚本或测试桩，隐式 any 与联合类型收窄成本高，后续按目录逐个纳入。",
+  "//": "JS 侧类型检查（checkJs）：覆盖服务端、API、工具脚本、构建脚本与共享工具库（当前 0 错误）。src/ 走 TS 编译，见 tsconfig.json。",
+  "//scope": "`**/*.test.mjs` 暂未纳入——测试桩大量用鸭子类型假对象（假 SDK、假 res），要纳管需先给每个桩补形状声明；后续单独一轮处理。",
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
@@ -15,6 +15,12 @@
     "resolveJsonModule": true,
     "target": "ES2022"
   },
-  "include": ["server/**/*.js", "api/**/*.js", "tools/lib/**/*.mjs"],
+  "include": [
+    "types/**/*.d.ts",
+    "server/**/*.js",
+    "api/**/*.js",
+    "tools/**/*.mjs",
+    "scripts/**/*.mjs"
+  ],
   "exclude": ["node_modules", "out", "skills", "prototype", "**/*.test.mjs"]
 }

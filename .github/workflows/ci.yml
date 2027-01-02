@@ -115,6 +115,9 @@ jobs:
       - name: JS 侧类型检查（checkJs：server/ 与 api/）
         run: bun run check:js
 
+      - name: 入库完整性（本地 import 均指向已跟踪文件）
+        run: bun run check:tracked
+
       - name: 风格门禁（≤200 行 / 无 debugger / 服务端无 console.log / LF）
         run: bun run check:style
 

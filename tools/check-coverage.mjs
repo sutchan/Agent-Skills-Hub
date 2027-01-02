@@ -82,7 +82,7 @@ const summary = [
   '',
   '| 指标 | 实测 | 门槛 | 结果 |',
   '|---|---|---|---|',
-  ...rows.map(([name, value, min]) => `| ${name} | ${value.toFixed(2)}% | ≥${min}% | ${value >= min ? '✅' : '❌'} |`),
+  ...rows.map(([name, value, min]) => `| ${name} | ${Number(value).toFixed(2)}% | ≥${min}% | ${value >= min ? '✅' : '❌'} |`),
   '',
   'scripts/ 明细：' +
     (scriptFiles.length
@@ -97,7 +97,7 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 
 const failed = rows.filter(([, value, min]) => value < min);
 if (failed.length) {
-  console.error('✗ 覆盖率低于门槛：' + failed.map(([name, value, min]) => `${name} ${value.toFixed(2)}% < ${min}%`).join('；'));
+  console.error('✗ 覆盖率低于门槛：' + failed.map(([name, value, min]) => `${name} ${Number(value).toFixed(2)}% < ${min}%`).join('；'));
   process.exit(1);
 }
 console.log('✓ 覆盖率门禁通过');

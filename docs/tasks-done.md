@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.51
+> 路径：`docs/tasks-done.md` · 版本：1.21.52
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.51，迭代一至七十五）。
+> 归档时间：2027-01-01（截至 v1.21.52，迭代一至七十六）。
 
 ---
 
@@ -1346,3 +1346,20 @@
 | 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
 
 > **剩余未完成项**：`tools/` 顶层脚本、`tools/lib/*.test.mjs`、`scripts/` 仍未纳入 checkJs；平台侧阻断项见 `docs/launch-readiness.md`。
+
+---
+
+## 迭代七十六：修「源码未入库」事故 + 入库完整性门禁（v1.21.52，2027-01-01 UTC+8）
+
+> 起点是一次反例验证：给 `scripts/_main.mjs` 造类型错误，`git checkout` 却回滚不了——文件根本没被跟踪。`_*.mjs` 规则把它吞了，本地全绿、CI 全新 checkout 必炸。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 事故定位 | P1 | ✅ 已完成 | `git check-ignore -v` 指向 `.gitignore:68 _*.mjs`；三处 import 受影响（clean-data-quotes / sync-tw / scripts-data.test） |
+| 2 | 补例外入库 | P1 | ✅ 已完成 | `.gitignore` 加 `!scripts/_main.mjs`，文件补入索引 |
+| 3 | 新门禁 | P1 | ✅ 已完成 | `tools/check-tracked.mjs`：`git ls-files` 对账每条相对 import 的目标；非 git 环境跳过；接入 CI validate + AGENTS + project §3.1 + README |
+| 4 | 门禁自证 | P1 | ✅ 已完成 | 修复前跑 = 三处报错退出 1，修复后 = 0；证明非空转 |
+| 5 | checkJs 收口 | P2 | ✅ 已完成 | 范围扩到 `tools/**`、`scripts/**`；`types/bun-globals.d.ts` 补 Bun；修 `check-coverage` toFixed、`perf-baseline` 的 `window.__perf` |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+> **剩余未完成项**：`*.test.mjs` 仍未纳入 checkJs（鸭子类型假对象需逐个补形状）；平台侧阻断项见 `docs/launch-readiness.md`。
