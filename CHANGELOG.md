@@ -1,3 +1,14 @@
+## [1.21.55] - 2027-01-02
+
+### fix: 覆盖率被动态 import 的 query 参数污染（`log.js` 假低覆盖 71.88% → 100%）
+
+- **问题**：`log.js` 长期被覆盖率报告列为全仓最低（行 71.88%），但对应测试明明覆盖了 sink 失败、数值/布尔分支、`newRequestId`、`errorFields` 与 `requestLogger`。因此怀疑不是缺测试，而是测量出错
+- **取证**：用 `NODE_V8_COVERAGE` 拿块级原始数据自算行覆盖 → `server/log.js` 非空行 117 行全部命中，**0 行未覆盖**；同一份测试交给 `--experimental-test-coverage` 却报 71.88%。差异只出现在被重复导入的模块上
+- **根因**：`log.test.mjs` 里为了「让 `LOG_FILE` 重新求值」使用了 `import('.../log.js?sink=<ts>')`。带 query 的实例与静态导入的实例是两份模块记录，内置报告器按文件名归并时用错偏移，把真实覆盖的行算成未覆盖。而 v1.21.43 起 `sinkPath()` 已是调用时读取，这个 trick 早已无用
+- **修复**：删掉该动态 import，直接静态 `logEvent` + 设 `process.env.LOG_FILE`，顺手补上临时 NDJSON 的清理；`log.js` 覆盖率 71.88% → **100%**
+- `docs/production-readiness.md` §2 更新基线并记下这条测量口径陷阱（含 query 的动态 import 会污染报告，后续不再使用）
+- 门禁：单测 129 不变，覆盖率 96.37% / 87.89% / 95.17% → **97.16% / 88.75% / 95.82%**；最低档由 `log.js` 71.88% 换成 `ratelimit.js` 83.81%
+
 ## [1.21.54] - 2027-01-02
 
 ### feat: 日志阈值告警（`npm run alert:logs`），补齐 §5.3 的运行时检测段

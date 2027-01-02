@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.54
+> 路径：`docs/tasks-done.md` · 版本：1.21.55
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.54，迭代一至七十八）。
+> 归档时间：2027-01-02（截至 v1.21.55，迭代一至七十九）。
 
 ---
 
@@ -1389,4 +1389,17 @@
 | 3 | 载荷脱敏 | P0 | ✅ 已完成 | 只推指标与失败 `requestId` 采样，不推日志原文（单测断言不含原始字段值） |
 | 4 | CLI | P1 | ✅ 已完成 | `npm run alert:logs -- <文件>`：越阈值退出码 1，可挂任意调度器；`--no-notify` 只判定 |
 | 5 | 文档 | P1 | ✅ 已完成 | README 工具表 + runbook §7.1 处置流程 + §5.3 状态；顺带修正 checkJs 范围的过期描述 |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代七十九：修覆盖率测量污染（v1.21.55，2027-01-02 UTC+8）
+
+> 起点是「最低覆盖文件」名单长期挂着一个测试明明覆盖过的文件。先证明数据真相，再改代码——否则会去给已覆盖的分支补无用测试。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 取证 | P1 | ✅ 已完成 | `NODE_V8_COVERAGE` 自算 `server/log.js`：117 非空行全命中，与报告器的 71.88% 冲突 |
+| 2 | 定位 | P1 | ✅ 已完成 | 唯一差异是有 query 的动态 `import()` 造成同文件两份模块记录，报告器归并时偏移错位 |
+| 3 | 修复 | P1 | ✅ 已完成 | 删除该 trick（v1.21.43 起 `sinkPath()` 已惰性读取），改静态调用 + 临时文件清理 |
+| 4 | 复测 | P1 | ✅ 已完成 | `log.js` 100%；全仓 97.16% / 88.75% / 95.82% |
+| 5 | 文档 | P2 | ✅ 已完成 | §2 基线更新 + 测量口径陷阱记录 |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

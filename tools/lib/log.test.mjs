@@ -2,7 +2,7 @@
 // 覆盖：单行 JSON、必填字段、敏感字段脱敏、超长截断、requestId 生成、LOG_FILE 落盘（v1.21.34）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -72,9 +72,9 @@ test('errorFields 只暴露错误类型与消息', () => {
 test("LOG_FILE：落地为单行 NDJSON 且同样脱敏", async () => {
   const file = join(tmpdir(), `ash-log-sink-${process.pid}.ndjson`);
   process.env.LOG_FILE = file;
-  // LOG_FILE 在模块加载时读取，故用带 query 的动态 import 触发重新求值
-  const mod = await import(pathToFileURL(join(root, "server", "log.js")).href + `?sink=${Date.now()}`);
-  mod.logEvent("info", "sink.test", { token: "abc", ok: "yes" });
+  // v1.21.43 起 sinkPath() 在调用时读取 LOG_FILE，无需再用带 query 的动态 import 重新求值；
+  // 带 query 的实例会被覆盖率报告按错误偏移归并（log.js 曾被报成 71.88%），是真实的测量噪声
+  logEvent("info", "sink.test", { token: "abc", ok: "yes" });
   const lines = readFileSync(file, "utf8").trim().split("\n");
   assert.equal(lines.length, 1);
   const rec = JSON.parse(lines[0]);
@@ -82,6 +82,7 @@ test("LOG_FILE：落地为单行 NDJSON 且同样脱敏", async () => {
   assert.equal(rec.token, "[redacted]");
   assert.equal(rec.ok, "yes");
   delete process.env.LOG_FILE;
+  rmSync(file, { force: true });
 });
 test("requestLogger：仅记录 /api 路径或 ≥400 响应，并注入 X-Request-Id", () => {
   const calls = [];
