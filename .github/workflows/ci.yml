@@ -523,7 +523,7 @@ jobs:
           echo "target=${INPUT_URL}" >> "$GITHUB_OUTPUT"
 
       - name: 安装 Node.js（固定版本）
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -603,7 +603,7 @@ jobs:
           persist-credentials: false
 
       - name: 安装 Node.js（固定版本，避免依赖 runner 自带 Node）
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ env.NODE_VERSION }}
 
