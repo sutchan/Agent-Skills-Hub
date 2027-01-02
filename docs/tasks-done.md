@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.59
+> 路径：`docs/tasks-done.md` · 版本：1.21.60
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.59，迭代一至八十三）。
+> 归档时间：2027-01-02（截至 v1.21.60，迭代一至八十四）。
 
 ---
 
@@ -1454,4 +1454,16 @@
 | 2 | 原子写约定 | P1 | ✅ 已完成 | 建多级目录、单尾随换行、tmp 清理、indent=0 |
 | 3 | IPv4-mapped 归一 | P1 | ✅ 已完成 | `::ffff:1.2.3.4` → `1.2.3.4`，大小写不敏感 |
 | 4 | 覆盖率基线同步 | P2 | ✅ 已完成 | production-readiness 98.36% / 91.52% / 94.64% |
+| 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十四：限流退出落盘与写盘失败兜底（v1.21.60，2027-01-02 UTC+8）
+
+> 退出落盘是「重启丢配额」的唯一保险，但它此前只在 CI 的 ubuntu 上跑过；写盘失败兜底更是从未执行。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 跨平台信号派发 | P0 | ✅ 已完成 | 子进程 `process.emit('SIGTERM'/'SIGINT')`，win32 skip 归零 |
+| 2 | 定时器写盘失败 | P1 | ✅ 已完成 | 不可写路径注入，warn `ratelimit.save_failed`（stderr），进程存活 |
+| 3 | flush 写盘失败 | P1 | ✅ 已完成 | `flushRatelimit()` 静默吞错，不得中断退出 |
+| 4 | 覆盖率基线同步 | P2 | ✅ 已完成 | production-readiness 98.87% / 91.75% / 95.33% |
 | 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

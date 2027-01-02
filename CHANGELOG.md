@@ -1,3 +1,13 @@
+## [1.21.60] - 2027-01-02
+
+### test: `ratelimit.js` 到 100%：退出落盘跨平台可测 + 写盘失败兜底（96.19% → 100%，全仓唯一未满 100% 只剩 edge-worker 的死分支）
+
+- 退出落盘那例此前在 Windows 上 skip：本地发 `process.kill(pid,'SIGTERM')` 是**无条件终止**，处理器根本不跑，等于这两个分支只有 CI 见过
+- 改在子进程里 `process.emit('SIGTERM')` / `process.emit('SIGINT')` 派发同名事件（EventEmitter 语义等价），Windows 本地也真实跑到 54-61 两段，**skip 归零**
+- 顺手把「本地不可注入」的 40-41 / 50-51 两个写盘失败 catch 也测了：让 `RATELIMIT_FILE` 指到一个**同名普通文件**下面，1s 节流定时器与 `flushRatelimit()` 都必然抛错，断言进程退出码仍是 0、warn 记为 `ratelimit.save_failed`
+- 两个实测细节纠正原先的判断：`fs.existsSync(dir)` 对普通文件返回 true，所以 `mkdirSync` 不执行、真正失败点是 `writeFileSync`；warn 走 **stderr**（`process.stderr.write`）而非 stdout
+- 门禁：单测 150 → **152**（skip 1 → 0），覆盖率 98.36% / 91.52% / 94.64% → **98.87% / 91.75% / 95.33%**
+
 ## [1.21.59] - 2027-01-02
 
 ### test: JSON 落盘与 IP 归一补测（`fs-util.js` / `client-ip.js` → 100%）

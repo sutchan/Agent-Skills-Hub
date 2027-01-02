@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { join as pathJoin } from "node:path";
-import { readFileSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { pathToFileURL as toUrl } from "node:url";
 
@@ -116,14 +116,15 @@ test("rateLimitMiddleware：未超限直接 next，超限返回 429 且带 Retry
   rateLimitMap.clear();
 });
 
-// Windows 不支持 POSIX 信号：process.kill(pid,'SIGTERM') 会直接终止进程而不触发处理器，
-// 故本地 Windows 跳过（CI 是 ubuntu-latest，正常覆盖 54-61 两段）。
-test("SIGTERM / SIGINT：进程退出前强制落盘（用子进程验证，不污染当前进程）", { skip: process.platform === "win32" }, () => {
+// Windows 不支持 POSIX 信号：process.kill(pid,'SIGTERM') 会直接终止进程而不触发处理器。
+// 改为在子进程里用 EventEmitter 派发同名事件（process.emit('SIGTERM')），语义等价且跨平台，
+// 这样 54-61 两段退出落盘逻辑在 Windows 本地也能真实跑到，不再依赖 CI 的 ubuntu 覆盖。
+test("SIGTERM / SIGINT：进程退出前强制落盘（用子进程验证，不污染当前进程）", () => {
   const modUrl = toUrl(join(root, "server", "ratelimit.js")).href;
   for (const signal of ["SIGTERM", "SIGINT"]) {
     const file = pathJoin(tmpdir(), `ratelimit-signal-${signal}-${process.pid}.json`);
     rmSync(file, { force: true });
-    const script = `import { checkRateLimit } from ${JSON.stringify(modUrl)}; checkRateLimit('signal-ip'); process.kill(process.pid, '${signal}');`;
+    const script = `import { checkRateLimit } from ${JSON.stringify(modUrl)}; checkRateLimit('signal-ip'); process.emit('${signal}');`;
     const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
       env: { ...process.env, RATELIMIT_FILE: file },
       encoding: "utf8",
@@ -133,4 +134,29 @@ test("SIGTERM / SIGINT：进程退出前强制落盘（用子进程验证，不�
     assert.deepEqual(saved.map(([ip]) => ip), ["signal-ip"], `${signal} 退出前应落盘当前表`);
     rmSync(file, { force: true });
   }
+});
+
+// 覆盖 ratelimit.js 40-41 / 50-51 两个「写盘失败」catch：此前登记为本地不可注入。
+// 手法：让 RATELIMIT_FILE 落到一个「同名的普通文件」下面，mkdir 必失败 → writeJsonAtomic 抛错，
+// 于是 1s 节流定时器与 flushRatelimit 的兜底分支都能真实走到，且进程不得崩溃。
+test("写盘失败：节流定时器与 flush 抛错都被吞掉并只记 warn，进程存活", () => {
+  const modUrl = toUrl(join(root, "server", "ratelimit.js")).href;
+  const blocker = pathJoin(tmpdir(), `ratelimit-blocker-${process.pid}`);
+  rmSync(blocker, { force: true });
+  writeFileSync(blocker, "not a directory", "utf8");
+  const badPath = pathJoin(blocker, "ratelimit.json");
+  const script = [
+    `import { checkRateLimit, flushRatelimit } from ${JSON.stringify(modUrl)};`,
+    "checkRateLimit('blocked-ip');",
+    "flushRatelimit();",
+    "setTimeout(() => { console.log('alive'); process.exit(0); }, 1300);",
+  ].join("\n");
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], {
+    env: { ...process.env, RATELIMIT_FILE: badPath },
+    encoding: "utf8",
+  });
+  rmSync(blocker, { force: true });
+  assert.equal(r.status, 0, `写盘失败不得拖垮进程：${r.stderr}`);
+  assert.match(r.stderr, /"event":"ratelimit\.save_failed"/, "定时器写盘失败应记 warn（warn 走 stderr）");
+  assert.match(r.stdout, /alive/, "进程应继续存活到定时器触发后");
 });
