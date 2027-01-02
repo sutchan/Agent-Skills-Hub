@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..", "..");
 const apiRateLimitUrl = pathToFileURL(join(root, "server", "api-ratelimit.js")).href;
-const { resolveClientIp } = await import("../../server/client-ip.js");
+const { resolveClientIp, normalizeIp } = await import("../../server/client-ip.js");
 
 /** 在指定平台环境的隔离子进程中调用 api-ratelimit.clientIp */
 function callClientIp(req, env = {}) {
@@ -138,4 +138,14 @@ test("server.js 关闭裸 trust proxy 1，edge-worker.js 不采信 XFF", () => {
     /headers\.get\(["']x-forwarded-for["']\)/,
     "edge-worker.js 不得读取伪造的 x-forwarded-for 头"
   );
+});
+
+test("normalizeIp：IPv4-mapped IPv6 归一为 IPv4，非法映射保留原值", () => {
+  // Node 双栈 socket 报 ::ffff:127.0.0.1，若不归一，同一个客户端会分裂成两个限流桶
+  assert.equal(normalizeIp("::ffff:127.0.0.1"), "127.0.0.1");
+  assert.equal(normalizeIp("::FFFF:203.0.113.7"), "203.0.113.7");
+  assert.equal(normalizeIp("::ffff:not-an-ip"), "", "非 IPv6 文本 isIP 前置拦截，返回空串");
+  assert.equal(normalizeIp("2001:db8::1"), "2001:db8::1", "纯 IPv6 原样返回");
+  assert.equal(normalizeIp(["198.51.100.4", "10.0.0.1"]), "198.51.100.4", "数组取首项");
+  assert.equal(normalizeIp(undefined), "");
 });

@@ -1,3 +1,13 @@
+## [1.21.59] - 2027-01-02
+
+### test: JSON 落盘与 IP 归一补测（`fs-util.js` / `client-ip.js` → 100%）
+
+- `server/fs-util.js` 此前没有任何专属测试，94.29%：**文件被写坏**这一支（`JSON.parse` 抛错 → `store.read_failed` warn → 回退 fallback）从未被触发，正是「脏数据导致服务启动崩溃」的唯一入口
+- 新增 `tools/lib/fs-util.test.mjs` 3 例：文件不存在回退 fallback；非法 JSON 回退且吐 warn；`writeJsonAtomic` 自动建多级目录、只留一个尾随换行、`.tmp` 被 rename 掉、`indent=0` 输出紧凑形式
+- `server/client-ip.js` 95.38% → 100%：补 `normalizeIp` 的 IPv4-mapped IPv6 归一段（`::ffff:127.0.0.1` → `127.0.0.1`）。Node 双栈 socket 报这个形态，不归一则同一客户端会在限流表里分裂成两个桶
+- 实测修正一个想当然的断言：`::ffff:not-an-ip` 并非「非法映射」，`isIP` 在入口就判假返回空串，已改为断言空串
+- 门禁：单测 146 → **150**，覆盖率 98.22% / 90.87% / 94.59% → **98.36% / 91.52% / 94.64%**
+
 ## [1.21.58] - 2027-01-02
 
 ### test: `.env.local` 注入补测（`env.js` 91.49% → 100%）

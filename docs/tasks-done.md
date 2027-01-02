@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.58
+> 路径：`docs/tasks-done.md` · 版本：1.21.59
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.58，迭代一至八十二）。
+> 归档时间：2027-01-02（截至 v1.21.59，迭代一至八十三）。
 
 ---
 
@@ -1443,3 +1443,15 @@
 | 4 | 别名展开 | P1 | ✅ 已完成 | `BLOB_SKILLS_READ_WRITE_TOKEN` → `BLOB_READ_WRITE_TOKEN` |
 | 5 | 文档 | P2 | ✅ 已完成 | blob-storage 环境变量表补 `DOTENV_PATH` |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十三：JSON 落盘与 IP 归一补测（v1.21.59，2027-01-02 UTC+8）
+
+> 两处都是「平时走不到、一出事就致命」的分支：数据文件被写坏后的回退，以及双栈 socket 的 IP 形态归一。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 损坏 JSON 回退 | P0 | ✅ 已完成 | 非法 JSON → warn + fallback，不抛错 |
+| 2 | 原子写约定 | P1 | ✅ 已完成 | 建多级目录、单尾随换行、tmp 清理、indent=0 |
+| 3 | IPv4-mapped 归一 | P1 | ✅ 已完成 | `::ffff:1.2.3.4` → `1.2.3.4`，大小写不敏感 |
+| 4 | 覆盖率基线同步 | P2 | ✅ 已完成 | production-readiness 98.36% / 91.52% / 94.64% |
+| 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
