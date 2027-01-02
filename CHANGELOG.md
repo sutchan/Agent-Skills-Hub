@@ -1,3 +1,15 @@
+## [1.21.56] - 2027-01-02
+
+### test: 限流表补测——429 中间件、周期清理、退出落盘（`ratelimit.js` 72.38% → 92.38%）
+
+- 补 4 例（`tools/lib/ratelimit.test.mjs` 从 2 例到 6 例）：
+  - **同 IP 计数与上限**：1–120 次放行、第 121 次拒绝并断言 `count`，覆盖此前只走唯一 IP 路径而永远走不到的累加分支
+  - **周期清理**：用 `node:test` 的 `mock.timers`（仅 Date）把时间推进一个窗口，验证过期条目在 `checkRateLimit` 内被回收
+  - **429 中间件**：假 req/res 断言 `Retry-After` 与 `RATE_LIMITED` 响应体，未超限时只 `next()` 不写状态码
+  - **退出前落盘**：子进程发 `SIGTERM` / `SIGINT`，断言退出码 0 且 `ratelimit.json` 含当前表。Windows 不支持 POSIX 信号（`process.kill` 直接终止、不触发处理器），该例在 win32 上 skip，CI（ubuntu-latest）照常覆盖
+- 剩余未覆盖仅两处「写盘失败」catch（`saveRatelimitAtomic` / `flushRatelimit`）：本地无法可靠注入 `writeJsonAtomic` 失败，登记为已知不可测，靠真实磁盘故障暴露
+- 门禁：单测 129 → **133**（1 skip 为 Windows 信号例），覆盖率 97.16% / 88.75% / 95.82% → **97.10% / 88.82% / 95.23%**，最低档由 `ratelimit.js` 换成 `edge-worker.js` 85.23%
+
 ## [1.21.55] - 2027-01-02
 
 ### fix: 覆盖率被动态 import 的 query 参数污染（`log.js` 假低覆盖 71.88% → 100%）

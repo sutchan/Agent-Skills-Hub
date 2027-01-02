@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.55
+> 路径：`docs/tasks-done.md` · 版本：1.21.56
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.55，迭代一至七十九）。
+> 归档时间：2027-01-02（截至 v1.21.56，迭代一至八十）。
 
 ---
 
@@ -1402,4 +1402,17 @@
 | 3 | 修复 | P1 | ✅ 已完成 | 删除该 trick（v1.21.43 起 `sinkPath()` 已惰性读取），改静态调用 + 临时文件清理 |
 | 4 | 复测 | P1 | ✅ 已完成 | `log.js` 100%；全仓 97.16% / 88.75% / 95.82% |
 | 5 | 文档 | P2 | ✅ 已完成 | §2 基线更新 + 测量口径陷阱记录 |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十：限流表补测（v1.21.56，2027-01-02 UTC+8）
+
+> `ratelimit.js` 是 429 语义的判定源，却只有「表有界」两例：计数累加、周期清理、429 响应体、退出落盘全在覆盖盲区。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 计数与上限 | P0 | ✅ 已完成 | 同 IP 120 次放行 / 第 121 次拒绝 + `count` 断言 |
+| 2 | 周期清理 | P1 | ✅ 已完成 | `mock.timers`（Date）推进窗口，验证 `checkRateLimit` 内回收 |
+| 3 | 429 中间件 | P0 | ✅ 已完成 | `Retry-After` + `RATE_LIMITED` 体；未超限只 `next()` |
+| 4 | 退出落盘 | P1 | ✅ 已完成 | 子进程发信号，断言码 0 与落盘内容；win32 skip（无 POSIX 信号） |
+| 5 | 已知不可测登记 | P2 | ✅ 已完成 | 两处写盘失败 catch 无法本地注入，写进 CHANGELOG 说明 |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
