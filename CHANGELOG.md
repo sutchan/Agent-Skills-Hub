@@ -1,3 +1,13 @@
+## [1.21.62] - 2027-01-02
+
+### test: `ci-status` 取数逻辑下沉到库层（分支 67.44%，整体分支 90.73% → 90.88%）
+
+- v1.21.61 的判定逻辑虽在 `tools/lib/ci-status.mjs`，**取数编排**却留在 CLI：`--strict`、token 头、`/jobs` 二次请求三处分支全靠人眼，分支覆盖只有 58.82%
+- 新增 `collectStatus({ repo, getJson, perPage })`：网络以 `getJson` 注入，编排逻辑可单测；`authHeaders(env)` 收口 Authorization 语义（无 token 不带该头）
+- 4 例新测试锁口径：success **不得**再打 `/jobs`（省一次请求、避免半成品状态）；failure 必须按 run id 精确拉取；**仍在跑（conclusion 空）也不拉 jobs**；空列表不抛错
+- CLI 瘦成三行编排，行为不变：实测仍输出「最新运行 CI/CD 2e4a7df8 → failure / 部署（Vercel）缺密钥」
+- 门禁：单测 156 → **160**，覆盖率 98.91% / 90.73% / 95.41% → **98.93% / 90.88% / 95.51%**
+
 ## [1.21.61] - 2027-01-02
 
 ### feat: 云端 CI 回看命令（`npm run ci:status`）——顺带查清「CI 一直红」的真实原因

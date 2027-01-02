@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.61
+> 路径：`docs/tasks-done.md` · 版本：1.21.62
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.61，迭代一至八十五）。
+> 归档时间：2027-01-02（截至 v1.21.62，迭代一至八十六）。
 
 ---
 
@@ -1480,3 +1480,15 @@
 | 4 | 云端实测 | P0 | ✅ 已完成 | run 53276604510：校验/构建/E2E/告警 success，仅 deploy 缺密钥硬失败（既定策略） |
 | 5 | 文档 | P2 | ✅ 已完成 | production-readiness 新增「云端 CI 回看」小节；docs/README 工具表加行 |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十六：ci-status 取数编排可测（v1.21.62，2027-01-02 UTC+8）
+
+> 判定逻辑可测、编排逻辑不可测，是个半成品：分支一旦写错（比如仍在跑也去拉 jobs），测试抓不到。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 取数下沉 | P0 | ✅ 已完成 | `collectStatus({ repo, getJson, perPage })`，网络注入 |
+| 2 | 请求头收口 | P1 | ✅ 已完成 | `authHeaders(env)`，无 token 不带 Authorization |
+| 3 | 请求次数约束 | P1 | ✅ 已完成 | success / 仍在跑均不拉 `/jobs` |
+| 4 | CLI 瘦身 | P2 | ✅ 已完成 | 只留取数与打印，实测输出不变 |
+| 5 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

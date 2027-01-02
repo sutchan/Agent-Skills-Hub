@@ -1,6 +1,21 @@
-// tools/lib/ci-status.mjs — 云端 CI 状态回看（纯函数，便于单测；不做网络请求）
+// tools/lib/ci-status.mjs — 云端 CI 状态回看（判定逻辑集中在此，网络由调用方注入）
 // 背景：本地门禁全绿不等于 GitHub Actions 绿。此前每轮推送后只能靠网页肉眼看，容易被「红了却没人知道」蒙混。
 // 口径：只做只读判断——取最近一次运行结论 + 列失败作业/步骤，不触发、不重跑、不改仓库设置。
+
+/** GitHub REST 前缀 */
+export const API = "https://api.github.com";
+
+/**
+ * 只读请求头：公共仓库无需 token；私有仓库或触发限流时由 GITHUB_TOKEN 提供
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {Record<string, string>}
+ */
+export function authHeaders(env = process.env) {
+  /** @type {Record<string, string>} */
+  const headers = { Accept: "application/vnd.github+json", "User-Agent": "agent-skills-hub-ci-status" };
+  if (env.GITHUB_TOKEN) headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  return headers;
+}
 
 /**
  * 归一化一次 workflow run（GitHub REST /actions/runs 列表项）
@@ -75,4 +90,19 @@ export function formatReport(runs, failures = []) {
     for (const r of rest) lines.push(`- ${r.sha} ${r.conclusion || r.status} ${r.createdAt}`);
   }
   return lines.join("\n");
+}
+
+/**
+ * 采集一次回看结果：最近 N 次 run + 最新 run 的异常步骤（网络通过 getJson 注入，便于单测）
+ * @param {{ repo: string, getJson: (url: string) => Promise<any>, perPage?: number }} opts
+ * @returns {Promise<{ runs: Array<Record<string, any>>, failures: Array<{ job: string, step: string, conclusion: string }> }>}
+ */
+export async function collectStatus({ repo, getJson, perPage = 5 }) {
+  const runsPayload = await getJson(`${API}/repos/${repo}/actions/runs?per_page=${perPage}`);
+  const runs = (runsPayload?.workflow_runs || []).map(summarizeRun);
+  const latest = runs[0];
+  // 只有「已完成且非 success」才值得再拉 /jobs：仍在跑时拉 jobs 只会拿到一堆半成品状态
+  const needJobs = latest && latest.conclusion && latest.conclusion !== "success";
+  const failures = needJobs ? failingSteps(await getJson(`${API}/repos/${repo}/actions/runs/${latest.id}/jobs`)) : [];
+  return { runs, failures };
 }
