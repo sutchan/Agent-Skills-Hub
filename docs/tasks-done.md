@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.57
+> 路径：`docs/tasks-done.md` · 版本：1.21.58
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.57，迭代一至八十一）。
+> 归档时间：2027-01-02（截至 v1.21.58，迭代一至八十二）。
 
 ---
 
@@ -1430,3 +1430,16 @@
 | 5 | Serverless 限流 | P1 | ✅ 已完成 | 窗口边界 / 过期回收 / `clientIp` 两套信任语义 → 100% |
 | 6 | 已知不可测登记 | P2 | ✅ 已完成 | 白名单为空分支本地不可构造 |
 | 7 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十二：`.env.local` 注入补测（v1.21.58，2027-01-02 UTC+8）
+
+> 配置加载是最容易「在生产上悄悄错」的一段：文件在不在、键覆盖顺序、别名映射，三条约定此前零测试。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 路径可注入 | P1 | ✅ 已完成 | `DOTENV_PATH`（调用时读取），默认仓库根 `.env.local`；避免测试碰真实凭据文件 |
+| 2 | 缺失键补齐 | P1 | ✅ 已完成 | 临时文件写入 → 注入成功 |
+| 3 | 覆盖顺序 | P0 | ✅ 已完成 | 断言已有 env 不被文件覆盖（系统/CI 优先） |
+| 4 | 别名展开 | P1 | ✅ 已完成 | `BLOB_SKILLS_READ_WRITE_TOKEN` → `BLOB_READ_WRITE_TOKEN` |
+| 5 | 文档 | P2 | ✅ 已完成 | blob-storage 环境变量表补 `DOTENV_PATH` |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

@@ -1,3 +1,13 @@
+## [1.21.58] - 2027-01-02
+
+### test: `.env.local` 注入补测（`env.js` 91.49% → 100%）
+
+- `loadLocalEnv()` 此前一行测试都没有：它「文件不存在静默跳过」「只补缺失键」「别名键展开」三条约定全靠人工读代码
+- 新增 2 例：文件不存在时不抛错且不写 env；存在时只注入缺失键、**系统/CI 环境变量优先**、`BLOB_SKILLS_READ_WRITE_TOKEN` 别名展开为 `BLOB_READ_WRITE_TOKEN`
+- 为不碰到真实的 `.env.local`（本机可能有令牌），路径改为调用时读 `DOTENV_PATH`（默认仍是仓库根 `.env.local`），测试用 `tmpdir()` 临时文件
+- `docs/blob-storage.md` 环境变量表补 `DOTENV_PATH`
+- 门禁：单测 144 → **146**，覆盖率 98.11% / 90.72% / 94.56% → **98.22% / 90.87% / 94.59%**
+
 ## [1.21.57] - 2027-01-02
 
 ### test: 边缘回退实现与 Serverless 限流补测（`edge-worker.js` 85.23% → 98.31%，`api-ratelimit.js` 89.80% → 100%）

@@ -6,7 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ENV_FILE = path.join(ROOT, '.env.local');
+
+/** `.env.local` 路径：默认仓库根，可用 `DOTENV_PATH` 覆盖（单测隔离 / 多环境部署） */
+function envFile() {
+  return process.env.DOTENV_PATH || path.join(ROOT, '.env.local');
+}
 
 const ALIASES = {
   BLOB_SKILLS_READ_WRITE_TOKEN: 'BLOB_READ_WRITE_TOKEN',
@@ -39,8 +43,9 @@ export function parseEnvText(text) {
 
 /** 读取 .env.local 并注入 process.env（仅缺失键）；文件不存在时静默跳过 */
 export function loadLocalEnv() {
-  if (!fs.existsSync(ENV_FILE)) return;
-  const parsed = parseEnvText(fs.readFileSync(ENV_FILE, 'utf8'));
+  const file = envFile();
+  if (!fs.existsSync(file)) return;
+  const parsed = parseEnvText(fs.readFileSync(file, 'utf8'));
   for (const [key, value] of Object.entries(parsed)) {
     if (!process.env[key]) process.env[key] = value;
   }

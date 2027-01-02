@@ -1,4 +1,4 @@
-> 路径：`docs/blob-storage.md` · 版本：1.21.57 · 状态：v1.16.25 起生效
+> 路径：`docs/blob-storage.md` · 版本：1.21.58 · 状态：v1.16.25 起生效
 
 # Vercel Blob 文件存储服务
 
@@ -31,6 +31,7 @@ Vercel Blob **没有传统对象存储的"桶（Bucket）"概念**——一个 *
 | `BLOB_ALLOWED_MIME` | 否 | 见下 | 允许上传的 MIME 白名单（逗号分隔） |
 | `BLOB_ACCESS` | 否 | `private` | 缺省访问控制：`public` 或 `private` |
 | `BLOB_CACHE_MAX_AGE` | 否 | `2592000`（30 天） | public 对象的 CDN/浏览器缓存秒数（`server/file-validation.js` 仅要求 >0，无 60 秒下限） |
+| `DOTENV_PATH` | 否 | `<repo>/.env.local` | `.env.local` 的位置，调用时读取（单测隔离用临时文件，不碰真实凭据文件） |
 | `FILE_STORE_DIR` | 否 | `data/uploads/` | 本地回退存储的根目录，调用时读取（单测用 `data/uploads-tests/<套件>-<pid>` 隔离，互不干扰） |
 | `FILE_API_TOKEN` | 生产必填 | — | 上传/读取/列举/删除的 Bearer 令牌：本地 Express `server/file-api.js` 与 Vercel `api/files.js` 的 GET 读取、列举及写操作均受 `requireFileApiAccess` 保护；`VERCEL=1` 且缺失时返回 503，本地不填保持零配置 |
 

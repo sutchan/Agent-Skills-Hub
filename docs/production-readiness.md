@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.57
+> 路径：`docs/production-readiness.md` · 版本：1.21.58
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -49,7 +49,7 @@
 - ✅ 契约校验：`validate-skills.mjs`、`validate:yaml`、`check:metrics`、`check-version`、`check-inline-js` 均在 CI `validate` job 执行。
 - ✅ E2E：`npm run e2e` = Playwright，`smoke.spec.ts`（网格渲染、搜索过滤、详情弹窗）+ `interactions.spec.ts`（三语切换、投票累加/撤销、收藏切换、空结果与清除筛选、收藏夹空态、ESC 关闭与焦点返回、分页翻页、标签筛选复位，v1.21.28 起共 8 例），CI `e2e` job 执行并在失败时上传报告。
 - ✅ 存储联调：`node scripts/verify-storage.mjs` 验证 votes/favorites API 与持久化。
-- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-02 基线：98.11% / 90.72% / 94.56%，`scripts/` 84.34% / 3 文件）。**测量口径注意**：带 query 的动态 `import()`（如 `log.js?sink=1`）会被覆盖率报告按错误偏移归并，导致真实已覆盖的行被报成未覆盖——v1.21.55 已清除唯一一处此类用法，`log.js` 从 71.88% 回到 100%。
+- ✅ 覆盖率门禁（v1.21.23；v1.21.41–v1.21.43 扩充）：`npm run test:coverage` = `tools/check-coverage.mjs`，以 `node --experimental-test-coverage` 采集，门槛行 ≥80% / 分支 ≥75% / 函数 ≥80% / `scripts/` 行均值 ≥60%，结果与最低覆盖文件写入 `GITHUB_STEP_SUMMARY`（2027-01-02 基线：98.22% / 90.87% / 94.59%，`scripts/` 84.34% / 3 文件）。**测量口径注意**：带 query 的动态 `import()`（如 `log.js?sink=1`）会被覆盖率报告按错误偏移归并，导致真实已覆盖的行被报成未覆盖——v1.21.55 已清除唯一一处此类用法，`log.js` 从 71.88% 回到 100%。
 - ⚠️ 分层职责已在 `docs/project.md` §3.3 定义；「新增功能必须补测试」仍靠 PR 清单人工把关（无自动检查）；Blob SDK 调用路径自 v1.21.49 起可注入假 SDK 单测（`tools/lib/blob-path.test.mjs`），仅真实网络行为（CDN 缓存、token 轮换、限流）交生产复测。
 
 ### 目标规范与改进建议
