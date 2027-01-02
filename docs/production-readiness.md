@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.53
+> 路径：`docs/production-readiness.md` · 版本：1.21.54
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -28,7 +28,7 @@
 - ✅ `.github/CODEOWNERS` 声明审查人（全仓 + 生产配置/接口/数据/CI 分路径），PR 模板固化了完整审查清单（§1.3 / §1.4）。
 - ❌ 强制审批人数、分支保护与生产变更批准规则仍属仓库 Settings 平台配置。
 - ✅ JS 侧类型检查（v1.21.50 起步，v1.21.53 收口）：`tsconfig.jscheck.json` + `npm run check:js` 对 `server/**`、`api/**`、`tools/**`、`scripts/**` 与全部 `*.test.mjs` 启用 `checkJs`（`strictNullChecks` 开、`noImplicitAny` 关），当前 0 错误；`types/bun-globals.d.ts` 补 Bun 运行时最小声明。测试文件与产品代码同一套门禁：断言里的 `err`（`unknown`）用 `errOf` 收窄、鸭子类型假对象在桩边界 `/** @type {any} */`。已知盲区：`noImplicitAny` 关闭时「访问未声明属性」不报错，仅类型不匹配/空值/联合不可判别会拦。
-- ✅ 入库完整性门禁（v1.21.52）：`npm run check:tracked` 用 `git ls-files` 对账「源码 import 的目标是否已入库」。事故来源：`scripts/_main.mjs` 被 `.gitignore` 的 `_*.mjs` 静默忽略，本地全绿、CI 全新 checkout 直接缺文件。
+- ✅ 入库完整性门禁（v1.21.52）：`npm run check:tracked` 用 `git ls-files` 对账「源码 import 的目标是否已入库」。事故来源：`scripts/_main.mjs` 被 `.gitignore` 的 `_*.mjs` 静默忽略，本地全绿、CI 全新 checkout 直接缺文件。v1.21.54 补两处盲区：源码根（`server/ api/ tools/ scripts/ src/ types/`）下被忽略的文件直接失败；扫描源含「未跟踪但未被忽略」的新文件，故新增模块忘记 `git add` 也会被拦。
 
 ### 目标规范与改进建议
 
@@ -199,7 +199,7 @@
 | 3.1 依赖漏洞审计 | ✅ 已落地 | `validate` job 临时生成 `package-lock.json` 并执行 `npm audit --audit-level=high`；高危阻断 |
 | 5.4 失败通知 | ✅ 已落地 | `notify` job：Step Summary + 外部 webhook + PR/Commit 留言三出口均带版本、7 位构建号与部署地址（无部署时显式标注）；fork PR 因只读 token 自动跳过 |
 | 6.1 部署硬失败与发版闸门 | ✅ 已落地 | `deploy` 输出 `deployed`；缺密钥时 push/tag 硬失败；`release` 附带 `deployed == 'true'` 条件 |
-| 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；外部通道（Slack/飞书/企业微信/通用 webhook）已具备，配 `ALERT_WEBHOOK_URL` 即生效；运行时 5xx/429 阈值检测待生产日志接入 |
+| 5.3 告警 | ⚠️ 部分落地 | 构建/部署失败已覆盖；外部通道（Slack/飞书/企业微信/通用 webhook）已具备，配 `ALERT_WEBHOOK_URL` 即生效；运行时阈值检测已本地落地（v1.21.54：`npm run alert:logs` 吃平台导出的 NDJSON，5xx 比率/次数、429、p95 越界即推 `ALERT_WEBHOOK_URL`），仍缺的是「自动定时拉日志」这一步——需平台日志查询 API 或定时导出 |
 | 6.2 部署后健康检查 | ✅ 已落地 | 7 项检查各 10 次重试；失败即阻断发版并自动 promote 回上一个生产部署（5 项复检写 Summary），人工回滚入口保留；v1.21.45 增版本漂移检测（`--expect-version`）与 CI 离线产物自检（`check:artifacts`） |
 | 6.5 统一生产平台 | ✅ 已落地 | v1.21.19 确定 Vercel 为唯一生产平台，CI 部署与健康检查随之切换；域名解析与 Vercel 项目/Blob 凭据配置属平台侧操作，待配置完成后复测 |
 

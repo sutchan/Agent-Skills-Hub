@@ -24,11 +24,16 @@ import {
 
 export { errorResponse, FILE_STORE_CONFIG } from './file-validation.js';
 
-const LOCAL_DIR = path.join(ROOT_DIR, 'data', 'uploads');
+const DEFAULT_LOCAL_DIR = path.join(ROOT_DIR, 'data', 'uploads');
+
+/** 本地回退目录：默认 `data/uploads`，可用 `FILE_STORE_DIR` 覆盖（单测隔离 / 运维改盘位） */
+function localDir() {
+  return process.env.FILE_STORE_DIR || DEFAULT_LOCAL_DIR;
+}
 
 function localPath(fullPathname) {
   const rel = fullPathname.startsWith(FILES_PREFIX) ? fullPathname.slice(FILES_PREFIX.length) : fullPathname;
-  return path.join(LOCAL_DIR, rel);
+  return path.join(localDir(), rel);
 }
 
 /**
@@ -95,7 +100,7 @@ export async function listFiles({ prefix, limit } = {}, sdk = null) {
         }
       }
     };
-    walk(LOCAL_DIR);
+    walk(localDir());
     return out.slice(0, take);
   }
   const { list } = /** @type {any} */ (sdk || (await import('@vercel/blob')));
@@ -189,4 +194,4 @@ export async function deleteFile(name, { ifMatch } = {}, sdk = null) {
   return { pathname: full, deleted: true, storage: 'vercel-blob' };
 }
 
-export const LOCAL_UPLOAD_DIR = LOCAL_DIR;
+export const LOCAL_UPLOAD_DIR = DEFAULT_LOCAL_DIR;

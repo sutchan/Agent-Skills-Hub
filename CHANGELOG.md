@@ -1,3 +1,20 @@
+## [1.21.54] - 2027-01-02
+
+### feat: 日志阈值告警（`npm run alert:logs`），补齐 §5.3 的运行时检测段
+
+- 新增 `tools/lib/log-alert.mjs`：`detect`（5xx 比率 / 5xx 次数 / 429 次数 / p95 四项阈值，**等于阈值不告警**）、`classifyHost`（Slack / 飞书 / 企业微信 / 通用 JSON 四类通道）、`buildWebhookPayload`（载荷只带指标与失败 `requestId` 采样，不带日志原文）、`sendAlert`（`fetch` 可注入 + 5s 超时，失败归为 `ok: false` 不抛）
+- 新增 `tools/alert-logs.mjs`：读平台导出的 NDJSON → 聚合（复用 `log-stats.mjs`）→ 越阈值退出码 1，配置 `ALERT_WEBHOOK_URL` 时同时推送；`--no-notify` 只判定不推送
+- 与 CI 失败告警共用同一个 `ALERT_WEBHOOK_URL`，不引入第二套通知配置
+- 新增 `tools/lib/log-alert.test.mjs` 5 例（阈值边界、多项越界、四类通道识别、载荷形状与「不泄漏日志字段」、注入 fetch 的成功/抛错/超时）
+- 文档：`docs/README.md` 工具表补一行并修正「checkJs 不含 `*.test.mjs`」的过期描述（v1.21.53 已纳入）；`docs/runbook-rollback.md` 新增 §7.1 告警处置（阈值表 + 收到告警后的处置顺序）；`docs/production-readiness.md` §5.3 状态改写为「本地判定与推送已落地，仅缺平台侧自动拉日志」
+- **顺带修门禁盲区**：`npm run check:tracked` 原先只扫「已跟踪文件」的 import，本轮新增的 `tools/lib/log-alert.mjs` 明明未 `git add` 却仍然报绿——盲区有两处：被 `.gitignore` 命中的源码本身不在扫描集合里；未入库的新文件作为 import 源也不在集合里
+- 判定逻辑抽到 `tools/lib/tracked-check.mjs`（纯函数）：`findIgnoredSources` 只看 `server/ api/ tools/ scripts/ src/ types/` 六个源码根（`.tmp/` 之类临时目录不算事故），`checkImports` 接受「已跟踪 + 未跟踪但未被忽略」的全部源码作扫描源
+- 修复后立刻复现三处：两个新模块未入库、以及被忽略的 `.tmp/bump-version.mjs`（源码根之外的临时文件，按新规则不再误报）；`git add` 后归零
+- 新增 `tools/lib/tracked-check.test.mjs` 5 例（源码判定、忽略判定、已跟踪源引用未入库、未跟踪源受检、解析不到不报）
+- **测试污染收口**：`file-store` 与 `file-api` 两套测试原先共用 `data/uploads/tests/`，并行跑时互相删除夹具（本轮新增两个测试文件后立刻暴露两例偶发失败）。`server/file-store.js` 的本地回退目录改为调用时读 `FILE_STORE_DIR`（默认仍是 `data/uploads`），两套测试各用 `data/uploads-tests/<套件>-<pid>`，`.gitignore` 忽略该目录；连跑三次 129 例全绿
+- 文档：`docs/blob-storage.md` 环境变量表补 `FILE_STORE_DIR` 一行
+- 门禁：单测 119 → **129**，覆盖率 96.37% / 87.89% / 95.17%
+
 ## [1.21.53] - 2027-01-02
 
 ### chore: 单测文件纳入 checkJs，checkJs 覆盖到全仓 JS

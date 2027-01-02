@@ -1,6 +1,6 @@
 # 生产回滚 Runbook（Rollback Runbook）
 
-> 路径：`docs/runbook-rollback.md` · 版本：1.21.53
+> 路径：`docs/runbook-rollback.md` · 版本：1.21.54
 > 适用平台：**Vercel 唯一生产平台**（v1.21.19 起；EdgeOne 配置仅作回退，不参与 CI）。能力契约以 [`docs/spec.md`](spec.md) §4 为准，治理目标见 [`docs/production-readiness.md`](production-readiness.md) §6.3 / §6.4。
 
 ---
@@ -77,6 +77,27 @@
 - 根因与后续动作：（是否需新增 CI 断言、补测试、调限流）
 - 发起人 / 审批人：
 ```
+
+## 7.1 日志阈值告警（`npm run alert:logs`）
+
+平台日志保留 30 天后导出为 NDJSON，用本仓库工具判定并推送，避免人工盯盘：
+
+```bash
+# 只判定（越阈值退出码 1，适合挂到任何调度器）
+npm run alert:logs -- export.ndjson
+
+# 越阈值时推送到 ALERT_WEBHOOK_URL（Slack / 飞书 / 企业微信 / 通用 JSON 自动识别）
+ALERT_WEBHOOK_URL=https://... npm run alert:logs -- export.ndjson
+```
+
+| 阈值（可用环境变量覆盖） | 默认值 | 变量 |
+|---|---|---|
+| 5xx 比率 | 1% | `LOG_MAX_ERROR_RATE` |
+| 5xx 次数 | 5 | `LOG_MAX_SERVER_ERRORS` |
+| 429 次数 | 50 | `LOG_MAX_RATE_LIMITED` |
+| p95 | 300ms | `LOG_MAX_P95_MS` |
+
+收到告警先按输出里的采样 `requestId` 回查同一条链路，再判断是回滚（§2）还是修补；429 属预期行为，激增先查客户端重试风暴或额度。
 
 ## 8. 演练要求
 

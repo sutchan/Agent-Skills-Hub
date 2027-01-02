@@ -11,11 +11,14 @@ import { uploadRoute, mountFileApi } from "../../server/file-api.js";
 import { FILE_STORE_CONFIG } from "../../server/file-store.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+// 存储根隔离：与其他测试文件并行跑时不共享 data/uploads（v1.21.54）
+const STORE_DIR = path.join(root, "data", "uploads-tests", `file-api-${process.pid}`);
+process.env.FILE_STORE_DIR = STORE_DIR;
+
 const NAME = "files/tests/v1-21-42-api.txt";
 
 function cleanup() {
-  const target = path.join(root, "data", "uploads", "tests", "v1-21-42-api.txt");
-  if (fs.existsSync(target)) fs.unlinkSync(target);
+  if (fs.existsSync(STORE_DIR)) fs.rmSync(STORE_DIR, { recursive: true, force: true });
 }
 
 /** 构造可 emit 的原始请求流 */

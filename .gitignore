@@ -62,6 +62,9 @@ node_modules/
 data/kv-store.json
 data/ratelimit.json
 
+# 单测隔离的本地回退存储（FILE_STORE_DIR 指向 data/uploads-tests/<套件>-<pid>）
+data/uploads-tests/
+
 # 注意：切勿用 *.txt / *.mjs / *.md 这类宽泛通配忽略"临时脚本"，
 # 会误伤技能 LICENSE.txt、next.config.mjs（部署必需）、skills/**/*.mjs（技能脚本）、技能文档。
 # 改为仅精确忽略根目录下以下划线开头的临时脚本与各类日志。

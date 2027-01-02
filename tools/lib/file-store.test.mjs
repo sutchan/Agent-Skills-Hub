@@ -16,16 +16,20 @@ import { FileStoreError, safePathname, assertUpload, MAX_FILE_BYTES } from "../.
 const errOf = (e) => /** @type {any} */ (e);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+// 存储根隔离：与其他测试文件并行跑时不共享 data/uploads（v1.21.54）
+const STORE_DIR = path.join(root, "data", "uploads-tests", `file-store-${process.pid}`);
+process.env.FILE_STORE_DIR = STORE_DIR;
+
 const NAME = "files/tests/v1-21-42-probe.txt";
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
 
 function cleanup() {
-  const target = path.join(root, "data", "uploads", "tests", "v1-21-42-probe.txt");
-  if (fs.existsSync(target)) fs.unlinkSync(target);
+  if (fs.existsSync(STORE_DIR)) fs.rmSync(STORE_DIR, { recursive: true, force: true });
 }
 
-/** listFiles 断言用的独立目录：带 pid，避免并行测试或上次失败残留把计数抬高 */
-const LIST_DIR = `tests/list-${process.pid}/`;
+/** listFiles 断言用的独立目录（pid 已隔离，再加固定子目录便于断言） */
+const LIST_DIR = "tests/list/";
 
 test("safePathname：自动补 files/ 前缀，拒绝空值、控制字符、目录穿越与非法字符", () => {
   assert.equal(safePathname("a.txt"), "files/a.txt");
@@ -67,14 +71,13 @@ test("本地后端：上传 → 列表可见 → 读取内容一致 → 删除�
 
   const removed = await deleteFile(NAME);
   assert.equal(removed.deleted, true);
-  assert.throws(() => fs.readFileSync(path.join(root, "data", "uploads", "tests", "v1-21-42-probe.txt")), /ENOENT/);
+  assert.throws(() => fs.readFileSync(path.join(STORE_DIR, "tests", "v1-21-42-probe.txt")), /ENOENT/);
   await assert.rejects(() => readFile(NAME), (e) => errOf(e).status === 404 && errOf(e).code === "NOT_FOUND");
   await assert.rejects(() => deleteFile(NAME), (e) => errOf(e).status === 404);
 });
 
 test("listFiles：limit 下限 1、上限 1000，非法值回退默认 100", async () => {
   cleanup();
-  // 与其他测试文件并行跑时 data/uploads 下可能有别的文件，故按 pid 独立前缀断言
   const scoped = `files/${LIST_DIR}v1-21-42-limit.txt`;
   await uploadFile({ pathname: scoped, body: Buffer.from("probe"), contentType: "text/plain" });
   assert.equal((await listFiles({ prefix: LIST_DIR, limit: 0 })).length, 1, "0 归一为 1");

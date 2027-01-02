@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.53
+> 路径：`docs/tasks-done.md` · 版本：1.21.54
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.53，迭代一至七十七）。
+> 归档时间：2027-01-02（截至 v1.21.54，迭代一至七十八）。
 
 ---
 
@@ -1177,7 +1177,8 @@
 | 3 | 有条件项 C1–C2 | P1 | ✅ 已完成 | 域名可先不切（先用 Vercel 默认域 + `check:production` 全绿）；生产观测首周用 `report:logs:gate` 兜底，7 天内跑满 3 次并写入 review-log |
 | 4 | 上线前后动线 | P0 | ✅ 已完成 | 上线前 11 步验收序列；上线后 24h：每日检查 → 自动回滚判断 → 429 归因 → 季度复审 |
 | 5 | 决策建议 | P1 | ✅ 已完成 | 先 B1 再 push，避免「红色 CI + 无保护 main」；建议顺序 B1 → push → B2 → B3 → C1 → C2 |
-| 6 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（26 文档 248 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
+| 6 | 门禁盲区 | P1 | ✅ 已完成 | 新版工具未 `git add` 而 `check:tracked` 仍报绿 → 抽出 `tools/lib/tracked-check.mjs`（纯函数）+ 5 例，扫描集合补入未跟踪源码与「源码根下被忽略文件」 |
+| 7 | 门禁 | P1 | ✅ 已完成 | 版本/数字/链接（26 文档 248 链接）/风格/workflow/单测 76 项/build/budget 全绿 |
 
 > **剩余未完成项**：均为凭据/平台侧动作，已按 B1–B3、C1–C2 归并到 `docs/launch-readiness.md`，不再以零散条目存在。
 ---
@@ -1375,4 +1376,17 @@
 | 3 | 契约形状 | P1 | ✅ 已完成 | `parseWriteBody` 失败体 `{ error }` 与 `checkWriteState` 的 `{ status, body }` 分开处理，并纠正一处读错字段的断言 |
 | 4 | JSDoc 对齐实现 | P2 | ✅ 已完成 | `cnToNumber` / `parseEnvText` 入参改 `unknown`，`isMain` 改 `string \| URL`（实现本就支持） |
 | 5 | 测试污染 | P1 | ✅ 已完成 | `limit` 用例改按 pid 独立目录，消除并行/残留导致的偶发失败 |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代七十八：日志阈值告警（v1.21.54，2027-01-02 UTC+8）
+
+> §5.3 的缺口是「5xx / 429 突增无人知道」。生产日志拉不动（平台权限），能落地的是判定与推送这一段：导出 → 判阈值 → 走已有 webhook 通道。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 阈值判定 | P0 | ✅ 已完成 | `detect`：5xx 比率/次数、429、p95；等于阈值不告警，避免边界抖动 |
+| 2 | 通道复用 | P0 | ✅ 已完成 | 按 host 识别 Slack / 飞书 / 企业微信 / 通用 JSON，复用 CI 的 `ALERT_WEBHOOK_URL` |
+| 3 | 载荷脱敏 | P0 | ✅ 已完成 | 只推指标与失败 `requestId` 采样，不推日志原文（单测断言不含原始字段值） |
+| 4 | CLI | P1 | ✅ 已完成 | `npm run alert:logs -- <文件>`：越阈值退出码 1，可挂任意调度器；`--no-notify` 只判定 |
+| 5 | 文档 | P1 | ✅ 已完成 | README 工具表 + runbook §7.1 处置流程 + §5.3 状态；顺带修正 checkJs 范围的过期描述 |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
