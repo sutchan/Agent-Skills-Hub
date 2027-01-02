@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * @param {string} importMetaUrl 调用方的 `import.meta.url`
+ * @param {string | URL} importMetaUrl 调用方的 `import.meta.url`（或等价的 URL）
  * @returns {boolean} 为 true 时才应执行脚本主体
  */
 export function isMain(importMetaUrl) {

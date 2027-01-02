@@ -10,6 +10,9 @@ import { loadKv, saveKv, isBlobEnabled } from "../../server/blob-store.js";
 const TOKEN_ENV = "BLOB_READ_WRITE_TOKEN";
 const FAKE_TOKEN = "vercel_blob_rw_test_token_1234567890";
 
+// checkJs：assert.rejects 的 err 是 unknown，取 status/code 前先收窄
+const errOf = (e) => /** @type {any} */ (e);
+
 /** 打开 Blob 模式（token + USE_BLOB=1），返回还原函数 */
 function useBlobMode() {
   const before = { token: process.env[TOKEN_ENV], useBlob: process.env.USE_BLOB, vercel: process.env.VERCEL };
@@ -106,11 +109,11 @@ test("readFile：private 对象服务端代读并强制 no-store；head 失败�
 
     await assert.rejects(
       () => readFile("files/priv.txt", {}, { head: async () => { throw new Error("NotFound"); }, get: async () => null }),
-      (e) => e.status === 404 && e.code === "NOT_FOUND",
+      (e) => errOf(e).status === 404 && errOf(e).code === "NOT_FOUND",
     );
     await assert.rejects(
       () => readFile("files/priv.txt", {}, { head: async () => privateMeta, get: async () => ({ statusCode: 403 }) }),
-      (e) => e.status === 404,
+      (e) => errOf(e).status === 404,
     );
   } finally {
     restore();
@@ -136,7 +139,7 @@ test("listFiles / deleteFile：Blob 模式按 files/ 前缀列举，删除带 if
     assert.equal(ok.deleted, true);
     assert.deepEqual(deleted[0].opts, { ifMatch: "e" });
 
-    await assert.rejects(() => deleteFile("files/ghost.txt", {}, sdk), (e) => e.status === 404);
+    await assert.rejects(() => deleteFile("files/ghost.txt", {}, sdk), (e) => errOf(e).status === 404);
   } finally {
     restore();
   }
@@ -145,6 +148,7 @@ test("listFiles / deleteFile：Blob 模式按 files/ 前缀列举，删除带 if
 test("loadKv / saveKv：Blob 模式绕缓存读取、以私有 access 覆盖同 pathname", async () => {
   const restore = useBlobMode();
   const payload = { votes: { "a-skill": { up: 5 } }, favorites: {} };
+  /** @type {{ get: any[], put: any[] }} */
   const seen = { get: [], put: [] };
   const sdk = {
     list: async () => ({ blobs: [{ pathname: "kv-store.json", url: "https://blob.example/kv", etag: "e" }] }),

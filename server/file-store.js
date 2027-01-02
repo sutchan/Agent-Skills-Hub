@@ -111,7 +111,12 @@ export async function listFiles({ prefix, limit } = {}, sdk = null) {
   }));
 }
 
-/** 读取/下载：public 返回 302 目标；private 返回流 + no-store 头，由服务端代理 */
+/**
+ * 读取/下载：public 返回 302 目标；private 返回流 + no-store 头，由服务端代理
+ * @param {string} name
+ * @param {{ asAttachment?: boolean }} [options]
+ * @param {any} [sdk] 可注入的 Blob SDK（仅单测用）
+ */
 export async function readFile(name, { asAttachment = false } = {}, sdk = null) {
   const full = safePathname(name);
   if (!isBlobEnabled()) {

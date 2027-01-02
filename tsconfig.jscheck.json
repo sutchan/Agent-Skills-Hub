@@ -1,6 +1,6 @@
 {
-  "//": "JS 侧类型检查（checkJs）：覆盖服务端、API、工具脚本、构建脚本与共享工具库（当前 0 错误）。src/ 走 TS 编译，见 tsconfig.json。",
-  "//scope": "`**/*.test.mjs` 暂未纳入——测试桩大量用鸭子类型假对象（假 SDK、假 res），要纳管需先给每个桩补形状声明；后续单独一轮处理。",
+  "//": "JS 侧类型检查（checkJs）：覆盖服务端、API、工具脚本、构建脚本、共享工具库与单测文件（当前 0 错误）。src/ 走 TS 编译，见 tsconfig.json。",
+  "//scope": "`*.test.mjs` 已纳入：断言里的 err 是 unknown、测试桩是鸭子类型假对象，统一用 `/** @type {any} */` 在桩边界收窄，不放松检查强度。",
   "compilerOptions": {
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
@@ -22,5 +22,5 @@
     "tools/**/*.mjs",
     "scripts/**/*.mjs"
   ],
-  "exclude": ["node_modules", "out", "skills", "prototype", "**/*.test.mjs"]
+  "exclude": ["node_modules", "out", "skills", "prototype"]
 }

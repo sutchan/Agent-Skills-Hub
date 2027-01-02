@@ -41,9 +41,10 @@ test('敏感字段一律脱敏，不落原文', () => {
 
 test('超长字符串截断到 300 字符以内', () => {
   const out = safeFields({ path: 'x'.repeat(900) });
-  assert.equal(typeof out.path, 'string');
-  assert.ok(out.path.length <= 301, `实际 ${out.path.length}`);
-  assert.ok(out.path.endsWith('…'));
+  const p = /** @type {string} */ (out.path);
+  assert.equal(typeof p, 'string');
+  assert.ok(p.length <= 301, `实际 ${p.length}`);
+  assert.ok(p.endsWith('…'));
 });
 
 test('undefined / null 字段被丢弃，数值与布尔保留类型', () => {
@@ -92,29 +93,29 @@ test("requestLogger：仅记录 /api 路径或 ≥400 响应，并注入 X-Reque
     const handler = requestLogger();
 
     const staticReq = { path: "/assets/app.css", method: "GET" };
-    const staticRes = new EventEmitter();
+    const staticRes = /** @type {any} */ (new EventEmitter());
     staticRes.statusCode = 200;
     staticRes.setHeader = () => {};
     handler(staticReq, staticRes, () => {});
     staticRes.emit("finish");
     assert.equal(calls.length, 0, "静态资源 200 不刷日志");
-    assert.match(staticReq.requestId, /^[0-9a-f]{16}$/);
+    assert.match(/** @type {any} */ (staticReq).requestId, /^[0-9a-f]{16}$/);
 
     const apiReq = { path: "/api/votes", method: "POST" };
-    const apiRes = new EventEmitter();
+    const apiRes = /** @type {any} */ (new EventEmitter());
     apiRes.statusCode = 200;
     apiRes.setHeader = (key, value) => { apiRes.header = [key, value]; };
     handler(apiReq, apiRes, () => {});
     apiRes.emit("finish");
     assert.deepEqual(apiRes.header[0], "X-Request-Id");
-    assert.equal(apiRes.header[1], apiReq.requestId);
+    assert.equal(apiRes.header[1], /** @type {any} */ (apiReq).requestId);
     const rec = JSON.parse(calls.at(-1));
     assert.equal(rec.event, "http.request");
     assert.equal(rec.status, 200);
     assert.equal(rec.path, "/api/votes");
 
     const errReq = { path: "/other", method: "GET" };
-    const errRes = new EventEmitter();
+    const errRes = /** @type {any} */ (new EventEmitter());
     errRes.statusCode = 502;
     errRes.setHeader = () => {};
     handler(errReq, errRes, () => {});

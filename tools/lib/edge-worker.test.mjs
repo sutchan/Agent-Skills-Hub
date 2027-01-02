@@ -39,7 +39,7 @@ const listeners = {};
 globalThis.addEventListener = (type, fn) => {
   listeners[type] = fn;
 };
-globalThis.ASH_KV = makeKv({
+/** @type {any} */ (globalThis).ASH_KV = makeKv({
   "vote:ad-creative": JSON.stringify({ up: 3 }),
   "fav:ad-creative": "1",
 });
@@ -50,7 +50,7 @@ await import(pathToFileURL(join(root, "edge-worker.js")).href);
 function callWorker(request) {
   let respPromise;
   listeners.fetch({ request, respondWith: (p) => { respPromise = p; } });
-  return respPromise;
+  return /** @type {Response} */ (/** @type {unknown} */ (respPromise));
 }
 
 test("GET /api/votes 按 EdgeOne KV 契约（ListKey 为对象）返回投票，而非 500", async () => {
@@ -75,7 +75,7 @@ test("POST /api/votes 累加并持久化到 KV", async () => {
   );
   assert.equal(resp.status, 200);
   assert.deepEqual(await resp.json(), { name: "ad-creative", up: 4 });
-  const val = await globalThis.ASH_KV.get("vote:ad-creative", { type: "json" });
+  const val = await /** @type {any} */ (globalThis).ASH_KV.get("vote:ad-creative", { type: "json" });
   assert.equal(val.up, 4);
 });
 
@@ -91,8 +91,8 @@ test("POST /api/votes 拒绝非法技能名（防 KV key 注入）", async () =>
 });
 
 test("ASH_KV 未绑定时 POST 写接口返回 503 STORE_UNAVAILABLE（不返回假成功）", async () => {
-  const saved = globalThis.ASH_KV;
-  globalThis.ASH_KV = null;
+  const saved = /** @type {any} */ (globalThis).ASH_KV;
+  /** @type {any} */ (globalThis).ASH_KV = null;
   try {
     for (const path of ["/api/votes", "/api/favorites"]) {
       const resp = await callWorker(
@@ -109,7 +109,7 @@ test("ASH_KV 未绑定时 POST 写接口返回 503 STORE_UNAVAILABLE（不返回
       });
     }
   } finally {
-    globalThis.ASH_KV = saved;
+    /** @type {any} */ (globalThis).ASH_KV = saved;
   }
 });
 

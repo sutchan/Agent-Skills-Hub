@@ -19,8 +19,8 @@ function cleanup() {
 }
 
 /** 构造可 emit 的原始请求流 */
-function rawReq({ query = {}, headers = {}, chunks = [] }) {
-  const req = new EventEmitter();
+function rawReq({ query = {}, headers = {}, chunks = /** @type {Buffer[]} */ ([]) }) {
+  const req = /** @type {any} */ (new EventEmitter());
   req.query = query;
   req.headers = headers;
   process.nextTick(() => {
@@ -32,7 +32,7 @@ function rawReq({ query = {}, headers = {}, chunks = [] }) {
 
 /** 构造 Express 风格响应桩，记录状态/头/体 */
 function fakeRes() {
-  const res = {
+  const res = /** @type {any} */ ({
     statusCode: 200,
     headers: {},
     body: undefined,
@@ -41,7 +41,7 @@ function fakeRes() {
     json(payload) { this.body = payload; return this; },
     end(payload) { this.body = payload; return this; },
     redirect(code, url) { this.statusCode = code; this.redirectTo = url; return this; },
-  };
+  });
   return res;
 }
 

@@ -1,6 +1,6 @@
 # 仓库平台设置（Settings as Code）
 
-> 路径：`docs/repo-settings.md` · 版本：1.21.52
+> 路径：`docs/repo-settings.md` · 版本：1.21.53
 > 用途：把 [`docs/production-readiness.md`](production-readiness.md) §1.3（强制审查）、§3.2（Dependabot 与 secret push protection）、§6.4（Environments 审批）里**只能在 GitHub 平台侧操作**的项，落成一条可复跑的命令 + 一份可核对的清单。
 > 脚本：[`tools/apply-repo-settings.mjs`](../tools/apply-repo-settings.mjs)（默认 dry-run，不触网）。
 

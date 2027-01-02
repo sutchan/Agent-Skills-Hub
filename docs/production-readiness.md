@@ -1,6 +1,6 @@
 # 生产就绪工程规范与完善清单
 
-> 路径：`docs/production-readiness.md` · 版本：1.21.52
+> 路径：`docs/production-readiness.md` · 版本：1.21.53
 > 定位：面向生产环境的**工程规范目标 + 现状差距 + 改进清单**。本文描述「应当达到的标准」，不覆盖 `docs/spec.md` 的「当前能力真相」语义；凡标为「待落地」的条款，须在真实实现并验证后才可改为「已落地」。
 > 权威源：能力契约 [spec.md](spec.md)；仓库约定 [project.md](project.md)；AI 协作 [AGENTS.md](AGENTS.md)；贡献流程 [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md)；安全政策 [.github/SECURITY.md](../.github/SECURITY.md)。
 
@@ -27,7 +27,7 @@
 - ✅ 风格门禁（v1.21.26）：`tools/check-style.mjs`（`npm run check:style`）机器判定「自有源码 ≤200 行、无 `debugger`、`server/`+`api/`+`edge-worker.js` 禁止 `console.log`、LF 换行」；不引入 ESLint/Prettier 的取舍与理由见 §1.1。
 - ✅ `.github/CODEOWNERS` 声明审查人（全仓 + 生产配置/接口/数据/CI 分路径），PR 模板固化了完整审查清单（§1.3 / §1.4）。
 - ❌ 强制审批人数、分支保护与生产变更批准规则仍属仓库 Settings 平台配置。
-- ✅ JS 侧类型检查（v1.21.50）：`tsconfig.jscheck.json` + `npm run check:js` 对 `server/**`、`api/**`、`tools/**`、`scripts/**` 启用 `checkJs`（`strictNullChecks` 开、`noImplicitAny` 关），当前 0 错误；`types/bun-globals.d.ts` 补 Bun 运行时最小声明。已知盲区：`noImplicitAny` 关闭时「访问未声明属性」不报错，仅类型不匹配/空值/联合不可判别会拦；`*.test.mjs` 因鸭子类型假对象暂未纳入（v1.21.52 起）。
+- ✅ JS 侧类型检查（v1.21.50 起步，v1.21.53 收口）：`tsconfig.jscheck.json` + `npm run check:js` 对 `server/**`、`api/**`、`tools/**`、`scripts/**` 与全部 `*.test.mjs` 启用 `checkJs`（`strictNullChecks` 开、`noImplicitAny` 关），当前 0 错误；`types/bun-globals.d.ts` 补 Bun 运行时最小声明。测试文件与产品代码同一套门禁：断言里的 `err`（`unknown`）用 `errOf` 收窄、鸭子类型假对象在桩边界 `/** @type {any} */`。已知盲区：`noImplicitAny` 关闭时「访问未声明属性」不报错，仅类型不匹配/空值/联合不可判别会拦。
 - ✅ 入库完整性门禁（v1.21.52）：`npm run check:tracked` 用 `git ls-files` 对账「源码 import 的目标是否已入库」。事故来源：`scripts/_main.mjs` 被 `.gitignore` 的 `_*.mjs` 静默忽略，本地全绿、CI 全新 checkout 直接缺文件。
 
 ### 目标规范与改进建议

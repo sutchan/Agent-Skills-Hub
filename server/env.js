@@ -15,7 +15,7 @@ const ALIASES = {
 /**
  * 解析 .env 文本为键值对（纯函数，便于单测；不做 process.env 写入）。
  * 规则：跳过注释/空行/非法行；成对引号剥除；空值丢弃；别名键额外展开一份。
- * @param {string} text
+ * @param {unknown} text 非字符串按空处理
  * @returns {Record<string, string>}
  */
 export function parseEnvText(text) {

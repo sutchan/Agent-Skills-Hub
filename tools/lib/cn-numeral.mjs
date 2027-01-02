@@ -6,7 +6,7 @@ const UNITS = { 十: 10, 百: 100 };
 
 /**
  * 中文数字 → 整数；非法或空串返回 0。
- * @param {string} text 例如「七十一」「十」「一百零五」
+ * @param {unknown} text 例如「七十一」「十」「一百零五」（非字符串按空处理）
  * @returns {number}
  */
 export function cnToNumber(text) {

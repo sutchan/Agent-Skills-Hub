@@ -12,6 +12,9 @@ import {
 } from "../../server/file-store.js";
 import { FileStoreError, safePathname, assertUpload, MAX_FILE_BYTES } from "../../server/file-validation.js";
 
+// checkJs：assert.throws / rejects 的 err 是 unknown，取 status/code 前先收窄
+const errOf = (e) => /** @type {any} */ (e);
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const NAME = "files/tests/v1-21-42-probe.txt";
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
@@ -20,6 +23,9 @@ function cleanup() {
   const target = path.join(root, "data", "uploads", "tests", "v1-21-42-probe.txt");
   if (fs.existsSync(target)) fs.unlinkSync(target);
 }
+
+/** listFiles 断言用的独立目录：带 pid，避免并行测试或上次失败残留把计数抬高 */
+const LIST_DIR = `tests/list-${process.pid}/`;
 
 test("safePathname：自动补 files/ 前缀，拒绝空值、控制字符、目录穿越与非法字符", () => {
   assert.equal(safePathname("a.txt"), "files/a.txt");
@@ -36,11 +42,11 @@ test("assertUpload：空文件 / 超限 / 类型不在白名单 / 魔数不符 /
   assert.equal(assertUpload(Buffer.from("hello"), "text/plain"), "text/plain");
   assert.equal(assertUpload(Buffer.from("a,b\n1,2"), "text/csv; charset=utf-8"), "text/csv");
   assert.equal(assertUpload(PNG, "image/png"), "image/png");
-  assert.throws(() => assertUpload(Buffer.alloc(0), "text/plain"), (e) => e.code === "EMPTY_FILE" && e.status === 400);
-  assert.throws(() => assertUpload(Buffer.alloc(MAX_FILE_BYTES + 1), "text/plain"), (e) => e.code === "FILE_TOO_LARGE" && e.status === 413);
-  assert.throws(() => assertUpload(Buffer.from("x"), "image/svg+xml"), (e) => e.code === "TYPE_NOT_ALLOWED" && e.status === 415);
-  assert.throws(() => assertUpload(Buffer.from("not png"), "image/png"), (e) => e.code === "MIME_MISMATCH");
-  assert.throws(() => assertUpload(Buffer.from([0x61, 0x00]), "text/plain"), (e) => e.code === "MIME_MISMATCH");
+  assert.throws(() => assertUpload(Buffer.alloc(0), "text/plain"), (e) => errOf(e).code === "EMPTY_FILE" && errOf(e).status === 400);
+  assert.throws(() => assertUpload(Buffer.alloc(MAX_FILE_BYTES + 1), "text/plain"), (e) => errOf(e).code === "FILE_TOO_LARGE" && errOf(e).status === 413);
+  assert.throws(() => assertUpload(Buffer.from("x"), "image/svg+xml"), (e) => errOf(e).code === "TYPE_NOT_ALLOWED" && errOf(e).status === 415);
+  assert.throws(() => assertUpload(Buffer.from("not png"), "image/png"), (e) => errOf(e).code === "MIME_MISMATCH");
+  assert.throws(() => assertUpload(Buffer.from([0x61, 0x00]), "text/plain"), (e) => errOf(e).code === "MIME_MISMATCH");
 });
 
 test("本地后端：上传 → 列表可见 → 读取内容一致 → 删除后 404", async () => {
@@ -62,17 +68,17 @@ test("本地后端：上传 → 列表可见 → 读取内容一致 → 删除�
   const removed = await deleteFile(NAME);
   assert.equal(removed.deleted, true);
   assert.throws(() => fs.readFileSync(path.join(root, "data", "uploads", "tests", "v1-21-42-probe.txt")), /ENOENT/);
-  await assert.rejects(() => readFile(NAME), (e) => e.status === 404 && e.code === "NOT_FOUND");
-  await assert.rejects(() => deleteFile(NAME), (e) => e.status === 404);
+  await assert.rejects(() => readFile(NAME), (e) => errOf(e).status === 404 && errOf(e).code === "NOT_FOUND");
+  await assert.rejects(() => deleteFile(NAME), (e) => errOf(e).status === 404);
 });
 
 test("listFiles：limit 下限 1、上限 1000，非法值回退默认 100", async () => {
   cleanup();
-  // 与其他测试文件并行跑时 data/uploads/tests 可能同时有别的文件，故按独立前缀断言
-  const scoped = "files/tests/list/v1-21-42-limit.txt";
+  // 与其他测试文件并行跑时 data/uploads 下可能有别的文件，故按 pid 独立前缀断言
+  const scoped = `files/${LIST_DIR}v1-21-42-limit.txt`;
   await uploadFile({ pathname: scoped, body: Buffer.from("probe"), contentType: "text/plain" });
-  assert.equal((await listFiles({ prefix: "tests/list/", limit: 0 })).length, 1, "0 归一为 1");
-  assert.equal((await listFiles({ prefix: "tests/list/", limit: "abc" })).length, 1, "非数字回退 100，但本地只有 1 个文件");
+  assert.equal((await listFiles({ prefix: LIST_DIR, limit: 0 })).length, 1, "0 归一为 1");
+  assert.equal((await listFiles({ prefix: LIST_DIR, limit: "abc" })).length, 1, "非数字回退 100，但本地只有 1 个文件");
   await deleteFile(scoped);
   cleanup();
 });
@@ -81,7 +87,7 @@ test("uploadFile：access 仅在 public/private 时生效，其余走默认值�
   cleanup();
   const meta = await uploadFile({ pathname: NAME, body: Buffer.from("x"), contentType: "text/plain", access: "weird" });
   assert.equal(meta.access, FILE_STORE_CONFIG.defaultAccess);
-  await assert.rejects(() => uploadFile({ pathname: "files/tests/empty.txt", body: Buffer.alloc(0), contentType: "text/plain" }), (e) => e.status === 400);
+  await assert.rejects(() => uploadFile({ pathname: "files/tests/empty.txt", body: Buffer.alloc(0), contentType: "text/plain" }), (e) => errOf(e).status === 400);
   cleanup();
 });
 

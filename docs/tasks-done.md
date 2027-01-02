@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.52
+> 路径：`docs/tasks-done.md` · 版本：1.21.53
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-01（截至 v1.21.52，迭代一至七十六）。
+> 归档时间：2027-01-02（截至 v1.21.53，迭代一至七十七）。
 
 ---
 
@@ -1363,3 +1363,16 @@
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
 
 > **剩余未完成项**：`*.test.mjs` 仍未纳入 checkJs（鸭子类型假对象需逐个补形状）；平台侧阻断项见 `docs/launch-readiness.md`。
+
+## 迭代七十七：单测纳入 checkJs（v1.21.53，2027-01-02 UTC+8）
+
+> 上一版留下的「测试文件排除在外」是门禁缺口：产品代码被类型检查、测试代码不被检查，测试里的假对象一旦与真实契约偏离，门禁察觉不到。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 摸底 | P1 | ✅ 已完成 | 去排除后用临时 config 试跑：约 45 个错误集中在断言 `unknown` 与鸭子类型假对象 |
+| 2 | 断言收窄 | P1 | ✅ 已完成 | `errOf` 助手统一处理 `assert.throws/rejects` 的 `unknown` |
+| 3 | 契约形状 | P1 | ✅ 已完成 | `parseWriteBody` 失败体 `{ error }` 与 `checkWriteState` 的 `{ status, body }` 分开处理，并纠正一处读错字段的断言 |
+| 4 | JSDoc 对齐实现 | P2 | ✅ 已完成 | `cnToNumber` / `parseEnvText` 入参改 `unknown`，`isMain` 改 `string \| URL`（实现本就支持） |
+| 5 | 测试污染 | P1 | ✅ 已完成 | `limit` 用例改按 pid 独立目录，消除并行/残留导致的偶发失败 |
+| 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

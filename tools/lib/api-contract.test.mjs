@@ -29,21 +29,32 @@ const root = join(__dirname, "..", "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// checkJs 下联合类型要先判别再取字段：这两个助手一次断言 + 收窄，测试读起来也更直白
+// checkWriteState 的失败体是 { status, body }，parseWriteBody 的失败体是 { error }，
+// 故这里统一返回 any，只保留「必须 ok === false」这一条约束
+const denied = (r) => {
+  assert.equal(r.ok, false);
+  return /** @type {any} */ (r);
+};
+const granted = (r) => {
+  assert.equal(r.ok, true);
+  return /** @type {{ data: Record<string, unknown> }} */ (r);
+};
+
 test("checkWriteState：限流优先于存储与白名单", () => {
-  const state = checkWriteState({ limited: true, storageIssue: "no token", whitelistSize: 0 });
-  assert.equal(state.ok, false);
+  const state = denied(checkWriteState({ limited: true, storageIssue: "no token", whitelistSize: 0 }));
   assert.equal(state.status, 429);
   assert.equal(state.body.error, RATE_LIMITED);
 });
 
 test("checkWriteState：存储不可用返回 503", () => {
-  const state = checkWriteState({ storageIssue: "BLOB_READ_WRITE_TOKEN 未配置", whitelistSize: 10 });
+  const state = denied(checkWriteState({ storageIssue: "BLOB_READ_WRITE_TOKEN 未配置", whitelistSize: 10 }));
   assert.equal(state.status, 503);
   assert.equal(state.body.error, STORE_UNAVAILABLE);
 });
 
 test("checkWriteState：白名单不可用时 fail-closed 返回 503", () => {
-  const state = checkWriteState({ whitelistSize: 0 });
+  const state = denied(checkWriteState({ whitelistSize: 0 }));
   assert.equal(state.status, 503);
   assert.equal(state.body.error, STORE_UNAVAILABLE);
 });
@@ -53,11 +64,10 @@ test("checkWriteState：全部正常时放行", () => {
 });
 
 test("parseWriteBody：对象直接返回，字符串解析，非法字符串报错", () => {
-  assert.deepEqual(parseWriteBody({ name: "a" }).data, { name: "a" });
-  assert.deepEqual(parseWriteBody("{\"name\":\"a\"}").data, { name: "a" });
-  assert.equal(parseWriteBody("{oops").ok, false);
-  assert.equal(parseWriteBody("{oops").error, INVALID_JSON);
-  assert.deepEqual(parseWriteBody(undefined).data, {});
+  assert.deepEqual(granted(parseWriteBody({ name: "a" })).data, { name: "a" });
+  assert.deepEqual(granted(parseWriteBody('{"name":"a"}')).data, { name: "a" });
+  assert.equal(denied(parseWriteBody("{oops")).error, INVALID_JSON);
+  assert.deepEqual(granted(parseWriteBody(undefined)).data, {});
 });
 
 test("validateName：格式非法 / 白名单为空 / 不在白名单 均拒绝", () => {

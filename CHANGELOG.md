@@ -1,3 +1,18 @@
+## [1.21.53] - 2027-01-02
+
+### chore: 单测文件纳入 checkJs，checkJs 覆盖到全仓 JS
+
+- `tsconfig.jscheck.json` 移除 `**/*.test.mjs` 排除：checkJs 现在覆盖 `server/`、`api/`、`tools/`、`scripts/` 与全部 `*.test.mjs`，测试代码与产品代码同一套类型门禁
+- 修 6 类真实类型缺陷（均为「测试在跑但类型不成立」，不是噪声）：
+  - 断言谓词的 `err` 是 `unknown`：统一用 `const errOf = (e) => /** @type {any} */ (e)` 在断言边界收窄，涉及 `file-store` / `blob-path` / `log` 三个测试
+  - `parseWriteBody` 与 `checkWriteState` 的失败体形状不同（`{ error }` vs `{ status, body }`），`api-contract` 测试助手改为「只断言 `ok === false`，其余 any」，顺带纠正一处断言读错了字段
+  - `cnToNumber` / `parseEnvText` / `isMain` 的 JSDoc 入参比实现更严（实现本就接受非字符串），改为 `unknown` / `string | URL`
+  - `assert.ok(x)` 不收窄类型：`hash-parse` 测试在取 `[0]` 前显式断言为 `RegExpMatchArray`
+  - `html.match(...)[1]` 可能为 null：`data-sync` 测试改为 `?.[1] ?? ""`
+  - 假 res 对象（`new EventEmitter()` 挂 `statusCode` / `setHeader`）在桩边界 cast 为 any
+- 修测试污染：`file-store` 的 `limit` 用例改用带 pid 的独立目录 `tests/list-<pid>/`，避免上次失败残留与并行用例把计数抬高
+- 门禁：单测 119 全绿，checkJs 0 错误，覆盖率 96.09% / 87.31% / 94.69%
+
 ## [1.21.52] - 2027-01-01
 
 ### fix: `scripts/_main.mjs` 从未入库——补 `.gitignore` 例外并新增入库完整性门禁

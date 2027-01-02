@@ -66,6 +66,6 @@ test("Serverless 白名单清单与权威数据一致", () => {
 });
 
 test("内联数据中不含未转义的 </script>", () => {
-  const raw = html.match(/<script>window\.SKILLS_DATA = ([\s\S]*?);<\/script>/)[1];
+  const raw = html.match(/<script>window\.SKILLS_DATA = ([\s\S]*?);<\/script>/)?.[1] ?? "";
   assert.doesNotMatch(raw, /<\/script/i, "内联 JSON 必须转义 < 以免提前闭合脚本标签");
 });

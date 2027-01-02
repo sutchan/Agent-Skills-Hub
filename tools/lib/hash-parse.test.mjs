@@ -16,6 +16,9 @@ const sortDecl = html.match(/const SORT_OPTIONS = new Set\(\[[^\]]+\]\);/);
 const parseHashSrc = html.match(/function parseHash\(\) \{[\s\S]*?\n\}/);
 assert.ok(sortDecl, "src/index.html 应定义 SORT_OPTIONS 白名单");
 assert.ok(parseHashSrc, "src/index.html 应定义 parseHash");
+// checkJs：assert.ok 不收窄类型，取 [0] 前显式断言
+const sortSrc = /** @type {RegExpMatchArray} */ (sortDecl);
+const parseSrc = /** @type {RegExpMatchArray} */ (parseHashSrc);
 
 /** 在隔离上下文中执行真实的 parseHash 源码，返回可控的桩环境与解析函数 */
 function makeHarness() {
@@ -26,7 +29,7 @@ function makeHarness() {
     $: () => null,
   };
   const exported = vm.runInNewContext(
-    `${sortDecl[0]}\nlet pendingSkill = null;\n${parseHashSrc[0]}\n({ parseHash, getPendingSkill: () => pendingSkill })`,
+    `${sortSrc[0]}\nlet pendingSkill = null;\n${parseSrc[0]}\n({ parseHash, getPendingSkill: () => pendingSkill })`,
     ctx
   );
   return {
@@ -60,7 +63,7 @@ test("parseHash：sort 仅接受白名单枚举值", () => {
   const selectOptions = [...html.matchAll(/<option value="([^"]+)"/g)]
     .map((m) => m[1])
     .filter((v) => ["name", "name-desc", "votes", "cat", "zh"].includes(v));
-  const allowed = [...sortDecl[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  const allowed = [...sortSrc[0].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(allowed.sort(), selectOptions.sort(), "SORT_OPTIONS 应与排序下拉框选项一致");
 });
 
