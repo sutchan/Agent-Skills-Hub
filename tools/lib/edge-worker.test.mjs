@@ -4,54 +4,14 @@
 // （云同步完全失效）。运行：npm test（node --test tools/lib/*.test.mjs）
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, join } from "node:path";
+import { makeKv, installWorker } from "./edge-worker-harness.mjs";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, "..", "..");
-
-/** 模拟 EdgeOne KV：list() 返回 { keys: [{ key }] }（官方契约），get/put/delete 同步内存态 */
-function makeKv(initial) {
-  const store = new Map(Object.entries(initial));
-  return {
-    async list({ prefix }) {
-      const keys = [...store.keys()]
-        .filter((k) => k.startsWith(prefix))
-        .map((k) => ({ key: k }));
-      return { complete: true, cursor: null, keys };
-    },
-    async get(key, opts) {
-      const v = store.get(key);
-      if (v == null) return null;
-      return opts && opts.type === "json" ? JSON.parse(v) : v;
-    },
-    async put(key, value) {
-      store.set(key, String(value));
-    },
-    async delete(key) {
-      store.delete(key);
-    },
-  };
-}
-
-// 先注入 worker 全局（fetch 监听器与 ASH_KV），再加载 edge-worker.js
-const listeners = {};
-globalThis.addEventListener = (type, fn) => {
-  listeners[type] = fn;
-};
-/** @type {any} */ (globalThis).ASH_KV = makeKv({
-  "vote:ad-creative": JSON.stringify({ up: 3 }),
-  "fav:ad-creative": "1",
-});
-
-await import(pathToFileURL(join(root, "edge-worker.js")).href);
-
-/** 调用 worker 的 fetch 处理器并取回响应 Promise */
-function callWorker(request) {
-  let respPromise;
-  listeners.fetch({ request, respondWith: (p) => { respPromise = p; } });
-  return /** @type {Response} */ (/** @type {unknown} */ (respPromise));
-}
+const { callWorker, post } = await installWorker(
+  makeKv({
+    "vote:ad-creative": JSON.stringify({ up: 3 }),
+    "fav:ad-creative": "1",
+  })
+);
 
 test("GET /api/votes 按 EdgeOne KV 契约（ListKey 为对象）返回投票，而非 500", async () => {
   const resp = await callWorker(new Request("http://localhost/api/votes"));
@@ -132,4 +92,18 @@ test("伪造 X-Forwarded-For 无法绕过边缘写接口限流", async () => {
     else assert.equal(resp.status, 200, `第 ${i + 1} 次请求应正常放行`);
   }
   assert.equal(denied, 1, "第 31 次请求应命中 429，伪造头不产生新限流桶");
+});
+
+test("非法 JSON 请求体返回 400 Invalid JSON body（不抛出、不动 KV）", async () => {
+  const resp = await post("/api/votes", "{oops", "198.51.100.11");
+  assert.equal(resp.status, 400);
+  assert.deepEqual(await resp.json(), { error: "Invalid JSON body" });
+});
+
+test("POST /api/votes undo 清零并删除键", async () => {
+  /** @type {any} */ (globalThis).ASH_KV = makeKv({ "vote:code-review": JSON.stringify({ up: 9 }) });
+  const resp = await post("/api/votes", { name: "code-review", action: "undo" }, "198.51.100.12");
+  assert.equal(resp.status, 200);
+  assert.deepEqual(await resp.json(), { name: "code-review", up: 0 });
+  assert.equal(await /** @type {any} */ (globalThis).ASH_KV.get("vote:code-review"), null, "undo 应删除键而非写 0");
 });

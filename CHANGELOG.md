@@ -1,3 +1,21 @@
+## [1.21.57] - 2027-01-02
+
+### test: 边缘回退实现与 Serverless 限流补测（`edge-worker.js` 85.23% → 98.31%，`api-ratelimit.js` 89.80% → 100%）
+
+- `tools/lib/edge-worker.test.mjs` 6 例 → 14 例，补齐此前完全没走到的分支：
+  - 非法 JSON 体 → 400 `Invalid JSON body`（不动 KV）
+  - `undo` 清零并**删除键**（而非写 0），断言 `kv.get` 为 null
+  - 收藏 `add` / `remove` / `toggle` 三态与回读列表（含「已收藏时 toggle 取消」）
+  - KV 抛异常 → 500 `Internal server error`（不产生未捕获 rejection）
+  - 坏 IPv6 平台头 → 回退下一个可信头，且永不采信 `x-forwarded-for`
+  - KV `list` 返回混合形态（字符串 / `{name}` / `{key}` / 无键对象 / 数字）时按契约取键名
+  - 非 `/api` 路径回源 `fetch`（静态资源不被吞）；`OPTIONS` 预检
+- **顺带修语义**：`OPTIONS` 预处理原先返回 `200`（`new Response(null)` 默认码），HTTP 语义应为 `204`——改为显式 `status: 204`
+- 新增 `tools/lib/api-ratelimit.test.mjs` 3 例：固定窗口边界（`API_RATE_LIMIT` 次放行、超限拒绝、窗口过期重置）、`mock.timers` 推进后的过期桶回收、`clientIp` 在「可信环境采信平台头 / 本地裸跑只用 socket」两套语义下的取值（含非法头回退与 `unknown`）
+- `edge-worker.js` 仅剩 132–135（白名单为空 → 503）：内联白名单在源码里恒非空，本地无法构造，登记为已知不可测
+- 夹具拆到 `tools/lib/edge-worker-harness.mjs`（`makeKv` / `installWorker` / `callWorker` / `post`），用例拆成 `edge-worker.test.mjs`（KV 契约与写接口）与 `edge-worker-http.test.mjs`（三态、故障、IP、回源、预检）——原单文件 249 行触到 200 行红线
+- 门禁：单测 133 → **144**（1 skip 为 Windows 信号例），覆盖率 97.10% / 88.82% / 95.23% → **98.11% / 90.72% / 94.56%**
+
 ## [1.21.56] - 2027-01-02
 
 ### test: 限流表补测——429 中间件、周期清理、退出落盘（`ratelimit.js` 72.38% → 92.38%）

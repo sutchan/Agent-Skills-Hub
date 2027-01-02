@@ -1,8 +1,8 @@
 # 任务清单（已完成归档）— Agent Skills Hub
 
-> 路径：`docs/tasks-done.md` · 版本：1.21.56
+> 路径：`docs/tasks-done.md` · 版本：1.21.57
 > 本文件归档已完成的迭代任务。进行中 / 待处理的任务见 `docs/tasks.md`。
-> 归档时间：2027-01-02（截至 v1.21.56，迭代一至八十）。
+> 归档时间：2027-01-02（截至 v1.21.57，迭代一至八十一）。
 
 ---
 
@@ -1416,3 +1416,17 @@
 | 4 | 退出落盘 | P1 | ✅ 已完成 | 子进程发信号，断言码 0 与落盘内容；win32 skip（无 POSIX 信号） |
 | 5 | 已知不可测登记 | P2 | ✅ 已完成 | 两处写盘失败 catch 无法本地注入，写进 CHANGELOG 说明 |
 | 6 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |
+
+## 迭代八十一：边缘与 Serverless 限流补测（v1.21.57，2027-01-02 UTC+8）
+
+> 两个「平时不跑、出事才跑」的实现长期低覆盖：EdgeOne 回退 worker（85.23%）与 Serverless 内存限流（89.80%）。回退路径没人测，等于没有回退。
+
+| # | 任务 | 优先级 | 状态 | 备注 |
+|---|------|--------|------|------|
+| 1 | 边缘写接口 | P0 | ✅ 已完成 | 非法 JSON / undo 删键 / 收藏三态 / 混合 list 形态 |
+| 2 | 边缘异常 | P0 | ✅ 已完成 | KV 抛错 → 500，验证不产生未捕获 rejection |
+| 3 | OPTIONS 语义 | P1 | ✅ 已完成 | 由 200 改 204（`new Response(null)` 默认码陷阱） |
+| 4 | 边缘 IP 可信链 | P1 | ✅ 已完成 | 坏 IPv6 头回退、XFF 永不采信 |
+| 5 | Serverless 限流 | P1 | ✅ 已完成 | 窗口边界 / 过期回收 / `clientIp` 两套信任语义 → 100% |
+| 6 | 已知不可测登记 | P2 | ✅ 已完成 | 白名单为空分支本地不可构造 |
+| 7 | 门禁 | P1 | ✅ 已完成 | lint / check:js / check:tracked / style / test / coverage / numbers / workflows / tw / docs / build / budget / artifacts / E2E 全绿 |

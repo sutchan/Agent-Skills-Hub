@@ -218,7 +218,7 @@ async function handleFavorites(request, kv) {
 async function handleRequest(request) {
   const url = new URL(request.url);
   const kv = typeof ASH_KV !== "undefined" ? ASH_KV : null;
-  if (request.method === "OPTIONS") return new Response(null, { headers: JSON_HEADERS });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: JSON_HEADERS });
   try {
     if (url.pathname === "/api/votes") return await handleVotes(request, kv);
     if (url.pathname === "/api/favorites") return await handleFavorites(request, kv);
